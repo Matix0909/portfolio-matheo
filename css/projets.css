@@ -433,3 +433,17 @@ kbd {
 .d-grid > * { min-width: 0; }
 #jeu, #code { scroll-margin-top: 100px; }
 .som-item { width: 100%; }
+
+/* Code repliable */
+.code-panel.ferme .code-corps, .code-panel.ferme .recherche, .code-panel.ferme #codeCopier { display: none; }
+.code-panel.ferme .bloc-intro { margin-bottom: 0; }
+.outil.ouvrir { font-weight: 600; color: #06121a; background: rgb(var(--c)); border-color: transparent; }
+.outil.ouvrir:hover { color: #06121a; border-color: transparent; box-shadow: 0 6px 18px -8px rgba(var(--c), 0.8); }
+.extrait.ferme .mini-code { display: none; }
+.extrait-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 10px; }
+.extrait.ferme .extrait-actions { margin-bottom: 0; }
+.extrait-actions .lien-code { margin-top: 0; }
+.voir-extrait { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; padding: 6px 12px; border-radius: 9px; font-family: 'IBM Plex Mono', monospace; font-size: 0.74rem; color: rgb(var(--c)); background: rgba(var(--c), 0.08); border: 1px solid rgba(var(--c), 0.3); transition: background 0.15s ease; }
+.voir-extrait:hover { background: rgba(var(--c), 0.16); }
+.voir-extrait svg { width: 14px; height: 14px; }
+.extraits { gap: 22px; }
