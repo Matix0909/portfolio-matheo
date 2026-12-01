@@ -428,3 +428,8 @@ kbd {
   .som-item small { display: none; }
   .recherche input { width: 110px; }
 }
+
+/* Corrections : colonnes qui ne débordent pas, ancres sous l’en-tête, sommaire aligné */
+.d-grid > * { min-width: 0; }
+#jeu, #code { scroll-margin-top: 100px; }
+.som-item { width: 100%; }
