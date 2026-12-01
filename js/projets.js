@@ -325,26 +325,34 @@
 
   /* ================= BLOC « LE CODE COMPLET » ================= */
   function blocCode(p, d) {
-    return '<section class="panel code-panel" id="code" style="--c:' + d.c + '">' +
+    return '<section class="panel code-panel ferme" id="code" style="--c:' + d.c + '">' +
       '<div class="bloc-tete"><h2>Le code complet</h2><div class="outils">' +
+      '<button class="outil ouvrir" id="codeOuvrir" type="button" aria-expanded="false">' + CODE + 'Afficher le code</button>' +
       '<label class="recherche">' + LOUPE + '<input id="codeRech" type="search" placeholder="Rechercher…" autocomplete="off" spellcheck="false" aria-label="Rechercher dans le code"><span id="codeRes"></span></label>' +
       '<button class="outil" id="codeCopier" type="button">Copier</button>' +
       '<a class="outil" id="codeDl" href="' + p.code[0].src + '" download="' + esc(p.code[0].nom) + '">Télécharger</a></div></div>' +
-      '<p class="bloc-intro">Tout le code est là, lisible directement. Clique sur une partie du sommaire pour y aller.</p>' +
-      '<div class="code-onglets" id="codeOnglets" role="tablist">' + p.code.map(function (f, i) {
+      '<p class="bloc-intro">Tout le code du jeu, lisible directement ici, avec un sommaire pour aller à chaque partie.</p>' +
+      '<div class="code-corps"><div class="code-onglets" id="codeOnglets" role="tablist">' + p.code.map(function (f, i) {
         return '<button class="code-onglet" type="button" role="tab" data-i="' + i + '" aria-selected="' + (i === 0) + '">' + CODE +
           '<span><b>' + esc(f.nom) + '</b><small>' + esc(f.note || '') + ' · <span class="nl">…</span> lignes</small></span></button>';
       }).join('') + '</div>' +
       '<div class="code-vue" id="codeVue"><nav class="sommaire" id="codeSommaire" aria-label="Sommaire du code"></nav>' +
       '<div class="code-scroll" id="codeScroll"><div class="code-int"><pre class="gouttiere" id="codeNums"></pre>' +
       '<pre class="code-texte" id="codeTexte">Chargement du code…</pre></div><div class="surlignage" id="codeSurl"></div></div></div>' +
-      '<button class="code-agrandir" id="codeAgrandir" type="button">Agrandir la zone de code</button></section>';
+      '<button class="code-agrandir" id="codeAgrandir" type="button">Agrandir la zone de code</button></div></section>';
   }
 
   function initCode(p) {
     var LH = 20, PAD = 14;
     var fichiers = p.code, textes = [], actif = 0, brutes = [], sections = [], trouve = [], iTrouve = -1;
     var scr = $('codeScroll'), surl = $('codeSurl'), som = $('codeSommaire'), rech = $('codeRech'), res = $('codeRes');
+    var panneau = $('code'), btnOuvrir = $('codeOuvrir');
+    function ouvrir(o) {
+      panneau.classList.toggle('ferme', !o);
+      btnOuvrir.setAttribute('aria-expanded', String(o));
+      btnOuvrir.innerHTML = CODE + (o ? 'Réduire le code' : 'Afficher le code');
+    }
+    btnOuvrir.onclick = function () { ouvrir(panneau.classList.contains('ferme')); };
 
     function aller(ligne, nb) {
       var top = PAD + (ligne - 1) * LH;
@@ -410,7 +418,9 @@
     };
 
     codeActuel = {
+      ouvrir: ouvrir,
       voir: function (i, ligne, nb) {
+        ouvrir(true);
         if (actif !== i) afficher(i);
         $('code').scrollIntoView({ behavior: 'smooth', block: 'start' });
         setTimeout(function () { aller(ligne, nb); }, 500);
@@ -454,6 +464,9 @@
       for (var n = d + 1; n <= f + 1; n++) nums += n + '\n';
       el.innerHTML = '<div class="mini-tete"><span>' + esc(x.fichier) + '</span><span>lignes ' + (d + 1) + '–' + (f + 1) + (coupe ? ' · début de la fonction' : '') + '</span></div>' +
         '<div class="code-scroll mini"><div class="code-int"><pre class="gouttiere">' + nums + '</pre><pre class="code-texte">' + lignes.join('\n') + '\n</pre></div></div>';
+      var bv = el.parentNode.querySelector('.voir-extrait');
+      bv.dataset.n = f - d + 1;
+      if (el.parentNode.classList.contains('ferme')) bv.querySelector('span').textContent = 'Afficher le code (' + (f - d + 1) + ' lignes)';
       var b = el.parentNode.querySelector('.lien-code');
       b.hidden = false;
       b.onclick = function () { if (codeActuel) codeActuel.voir(fi, d + 1, Math.min(fin - d + 1, 60)); };
@@ -469,9 +482,10 @@
       return '<li>' + (e.titre ? '<strong>' + e.titre + '</strong>' : '') + (e.texte || '') + '</li>'; }).join('') + '</ol></div>';
     if (has(p.extraits) && has(p.code)) main += '<div class="panel"><h2>Le code expliqué</h2><p class="bloc-intro">Les morceaux les plus importants, avec ce qu’ils font. Chaque extrait vient directement des fichiers du jeu.</p><div class="extraits">' +
       p.extraits.map(function (x, k) {
-        return '<article class="extrait"><h3><span class="no">' + String(k + 1).padStart(2, '0') + '</span>' + x.titre + '</h3><p>' + x.texte + '</p>' +
-          '<div class="mini-code" id="ex-' + k + '"><p class="som-vide">Chargement du code…</p></div>' +
-          '<button class="lien-code" type="button" hidden>Voir dans le code complet ↓</button></article>';
+        return '<article class="extrait ferme"><h3><span class="no">' + String(k + 1).padStart(2, '0') + '</span>' + x.titre + '</h3><p>' + x.texte + '</p>' +
+          '<div class="extrait-actions"><button class="voir-extrait" type="button" aria-expanded="false">' + CODE + '<span>Afficher le code</span></button>' +
+          '<button class="lien-code" type="button" hidden>Voir dans le code complet ↓</button></div>' +
+          '<div class="mini-code" id="ex-' + k + '"><p class="som-vide">Chargement du code…</p></div></article>';
       }).join('') + '</div></div>';
     if (has(p.images)) main += '<div class="panel"><h2>Captures</h2><div class="gallery">' + p.images.map(function (im) {
       return '<figure><img src="' + im.src + '" alt="' + (im.legende || '') + '" loading="lazy">' + (im.legende ? '<figcaption>' + im.legende + '</figcaption>' : '') + '</figure>'; }).join('') + '</div></div>';
@@ -503,11 +517,19 @@
     $('view-detail').querySelectorAll('.gallery img').forEach(function (img) {
       img.onclick = function () { var lb = $('lightbox'); lb.querySelector('img').src = img.src; lb.classList.add('open'); };
     });
+    $('view-detail').querySelectorAll('.voir-extrait').forEach(function (b) {
+      b.onclick = function () {
+        var art = b.closest('.extrait'), o = art.classList.toggle('ferme') === false, n = b.dataset.n;
+        b.setAttribute('aria-expanded', String(o));
+        b.querySelector('span').textContent = o ? 'Masquer le code' : 'Afficher le code' + (n ? ' (' + n + ' lignes)' : '');
+      };
+    });
     $('view-detail').querySelectorAll('[data-cible]').forEach(function (b) {
       b.onclick = function () {
         var c = b.dataset.cible;
         $(c).scrollIntoView({ behavior: 'smooth', block: 'start' });
         if (c === 'jeu' && jeuActuel) jeuActuel.lancer();
+        if (c === 'code' && codeActuel) codeActuel.ouvrir(true);
       };
     });
     if (p.jeu) initJeu(p);
