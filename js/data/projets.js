@@ -232,6 +232,7 @@ var PROJETS = [
         { t: ["Échap"], a: "menu" },
         { t: ["M"], a: "couper le son" }
       ],
+      mobile: "Sur téléphone et tablette : utilise les boutons ▲ ▼ affichés à l’écran.",
       note: "Le mode « En ligne » ne fonctionne pas ici : il a besoin de la plateforme sur laquelle le jeu a été créé. Tous les autres modes marchent."
     },
     etapes: [
