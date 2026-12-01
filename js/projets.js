@@ -1,6 +1,9 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var has = function (v) { return Array.isArray(v) ? v.length > 0 : !!(v && String(v).trim()); };
+  var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  var fmt = function (n) { return Number(n).toLocaleString('fr-FR'); };
+  var uid = 0, jeuActuel = null, codeActuel = null;
 
   var ICONS = {
     reseau: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-3h14v3"/></svg>',
@@ -8,17 +11,24 @@
     virtualisation: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>',
     bdd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>',
     securite: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>',
-    autre: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>'
+    autre: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>',
+    jeu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59l-.7 6.2A3 3 0 0 0 7.12 17.2L9 15h6l1.88 2.2a3 3 0 0 0 5.12-2.41l-.7-6.2A4 4 0 0 0 17.32 5Z"/></svg>'
   };
   var DOM = {
-    reseau:         { nom: 'Réseau',         c: '95,211,163' },
-    systeme:        { nom: 'Système',        c: '139,127,232' },
+    reseau: { nom: 'Réseau', c: '95,211,163' },
+    systeme: { nom: 'Système', c: '139,127,232' },
     virtualisation: { nom: 'Virtualisation', c: '96,165,250' },
-    securite:       { nom: 'Sécurité',       c: '224,166,73' },
-    bdd:            { nom: 'Base de données', c: '244,114,182' },
-    autre:          { nom: 'Autre',          c: '148,163,184' }
+    securite: { nom: 'Sécurité', c: '224,166,73' },
+    bdd: { nom: 'Base de données', c: '244,114,182' },
+    jeu: { nom: 'Jeu vidéo', c: '56,214,232' },
+    autre: { nom: 'Autre', c: '148,163,184' }
   };
   var DOC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>';
+  var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>';
+  var CODE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>';
+  var PLEIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  var EXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+  var LOUPE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
 
   function dom(p) { return DOM[p.domaine] || DOM.autre; }
 
@@ -44,10 +54,73 @@
       '<defs><radialGradient id="g-' + p.id + '"><stop offset="0" style="stop-color:rgba(var(--c),0.35)"/><stop offset="1" style="stop-color:rgba(var(--c),0)"/></radialGradient></defs>' +
       '<circle cx="' + gx + '" cy="' + gy + '" r="170" fill="url(#g-' + p.id + ')"/>' + s + '</svg>';
   }
+
+  /* ---- Visuels dessinés pour les jeux (cartes et bouton « Lancer ») ---- */
+  function ciel(r, n) {
+    var s = '';
+    for (var i = 0; i < n; i++) {
+      var t = r();
+      s += '<circle cx="' + (r() * 400).toFixed(1) + '" cy="' + (r() * 200).toFixed(1) + '" r="' + (t < 0.15 ? 1.3 : 0.7) + '" fill="#fff" opacity="' + (0.25 + t * 0.6).toFixed(2) + '"' +
+        (t > 0.85 ? ' class="v-scint" style="animation-delay:' + (r() * 3).toFixed(2) + 's"' : '') + '/>';
+    }
+    return s;
+  }
+  function lueurDefs(k) {
+    return '<filter id="' + k + 'f" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+  }
+  function nebuleuse(k, n, c, o) {
+    return '<radialGradient id="' + k + n + '"><stop offset="0" stop-color="' + c + '" stop-opacity="' + o + '"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
+  }
+  var VISUELS = {
+    esquive: function (p) {
+      var r = seed(p.id), k = 'v' + (++uid);
+      function roche(cx, cy, rr, d) {
+        var pts = [];
+        for (var i = 0; i < 9; i++) { var a = i / 9 * 6.283, m = 0.75 + r() * 0.3; pts.push((cx + Math.cos(a) * rr * m).toFixed(1) + ',' + (cy + Math.sin(a) * rr * m).toFixed(1)); }
+        return '<polygon class="v-roche" style="animation-delay:' + d + 's" points="' + pts.join(' ') + '" fill="#3a3358" stroke="#8b7fe8" stroke-opacity=".7" stroke-width="1.2"/>';
+      }
+      function etoile(cx, cy, rr) {
+        var pts = [];
+        for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, m = i % 2 ? rr * 0.45 : rr; pts.push((cx + Math.cos(a) * m).toFixed(1) + ',' + (cy + Math.sin(a) * m).toFixed(1)); }
+        return '<polygon points="' + pts.join(' ') + '" fill="#ffd166" filter="url(#' + k + 'f)"/>';
+      }
+      return '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
+        nebuleuse(k, 'a', '#7a3cff', 0.55) + nebuleuse(k, 'b', '#28a0ff', 0.45) + lueurDefs(k) +
+        '<linearGradient id="' + k + 'c" x1="0" x2="1"><stop offset="0" stop-color="#ff7840" stop-opacity="0"/><stop offset=".7" stop-color="#ffaa50"/><stop offset="1" stop-color="#fff3c4"/></linearGradient>' +
+        '</defs><rect width="400" height="200" fill="#07061a"/>' +
+        '<circle cx="300" cy="50" r="150" fill="url(#' + k + 'a)"/><circle cx="70" cy="170" r="140" fill="url(#' + k + 'b)"/>' +
+        ciel(r, 70) +
+        roche(305, 68, 22, 0) + roche(352, 150, 14, -2) + roche(238, 158, 10, -4) +
+        etoile(196, 96, 7) + etoile(222, 86, 7) + etoile(248, 80, 7) + etoile(274, 82, 7) +
+        '<g class="v-vaisseau"><path d="M118 97 L78 102 L118 107 Z" fill="url(#' + k + 'c)"/>' +
+        '<path d="M156 102 L117 86 L123.5 102 L117 118 Z" fill="#46f2ff" stroke="#fff" stroke-opacity=".7" filter="url(#' + k + 'f)"/>' +
+        '<ellipse cx="140" cy="102" rx="5" ry="3" fill="#0b0820"/></g></svg>';
+    },
+    pong: function (p) {
+      var r = seed(p.id), k = 'v' + (++uid), traine = '';
+      for (var i = 1; i <= 6; i++) {
+        var t = i / 7;
+        traine += '<circle cx="' + (60 + 240 * t).toFixed(1) + '" cy="' + (140 - 70 * t).toFixed(1) + '" r="' + (2 + i * 0.7).toFixed(1) + '" fill="#fff" opacity="' + (i * 0.09).toFixed(2) + '"/>';
+      }
+      return '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
+        nebuleuse(k, 'a', '#ff4fb8', 0.42) + nebuleuse(k, 'b', '#46f2ff', 0.4) + lueurDefs(k) +
+        '</defs><rect width="400" height="200" fill="#080616"/>' +
+        '<circle cx="330" cy="40" r="150" fill="url(#' + k + 'a)"/><circle cx="60" cy="170" r="140" fill="url(#' + k + 'b)"/>' +
+        ciel(r, 55) +
+        '<line x1="200" y1="8" x2="200" y2="192" stroke="#fff" stroke-opacity=".2" stroke-width="2" stroke-dasharray="6 8"/>' +
+        '<text x="172" y="42" text-anchor="middle" font-family="monospace" font-size="26" font-weight="700" fill="#46f2ff" opacity=".45">3</text>' +
+        '<text x="228" y="42" text-anchor="middle" font-family="monospace" font-size="26" font-weight="700" fill="#ff4fb8" opacity=".45">2</text>' +
+        '<rect x="34" y="114" width="8" height="46" rx="4" fill="#46f2ff" filter="url(#' + k + 'f)"/>' +
+        '<rect x="358" y="48" width="8" height="46" rx="4" fill="#ff4fb8" filter="url(#' + k + 'f)"/>' +
+        traine + '<circle class="v-balle" cx="300" cy="70" r="7" fill="#fff" filter="url(#' + k + 'f)"/></svg>';
+    }
+  };
+
   function cover(p) {
-    var d = dom(p);
-    return '<div class="cover">' + (has(p.image) ? '<img src="' + p.image + '" alt="" loading="lazy">' : art(p)) +
+    var visuel = p.visuel && VISUELS[p.visuel];
+    return '<div class="cover' + (visuel ? ' cover-jeu' : '') + '">' + (has(p.image) ? '<img src="' + p.image + '" alt="" loading="lazy">' : visuel ? visuel(p) : art(p)) +
       '<span class="status' + (p.statut === 'En cours' ? ' wip' : '') + '">' + (p.statut || 'Terminé') + '</span>' +
+      (p.jeu ? '<span class="jouable">' + PLAY + 'Jouable</span>' : '') +
       '<span class="icon">' + (ICONS[p.domaine] || ICONS.autre) + '</span></div>';
   }
   function stack(p) { return has(p.stack) ? '<ul class="stack">' + p.stack.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' : ''; }
@@ -80,11 +153,311 @@
     $('grid').innerHTML = list.map(function (p, i) {
       var d = dom(p);
       var big = p.vedette && bigLeft > 0 && !!(bigLeft--);
-      return '<a class="card' + (big ? ' big' : '') + '" href="#' + p.id + '" style="--c:' + d.c + ';animation-delay:' + (i * 70) + 'ms">' +
+      return '<a class="card' + (big ? ' big' : '') + (p.jeu ? ' jeu' : '') + '" href="#' + p.id + '" style="--c:' + d.c + ';animation-delay:' + (i * 70) + 'ms">' +
         cover(p) + '<div class="card-body"><span class="kicker">' + d.nom + (has(p.annee) ? ' · ' + p.annee : '') + '</span>' +
         '<h2>' + p.titre + '</h2><p>' + (p.resume || '') + '</p>' + stack(p) +
-        '<span class="more">Voir le projet <span>→</span></span></div></a>';
+        '<span class="more">' + (p.jeu ? 'Jouer et voir le code' : 'Voir le projet') + ' <span>→</span></span></div></a>';
     }).join('');
+  }
+
+  /* ================= COLORATION DU CODE ================= */
+  var MOTS = {
+    python: 'and as assert break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield self',
+    web: 'break case catch class const continue default delete do else export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof undefined var void while yield async await of'
+  };
+  var RE_PY = /("""[\s\S]*?"""|'''[\s\S]*?'''|[rbfRBF]{0,2}"(?:\\.|[^"\\\n])*"|[rbfRBF]{0,2}'(?:\\.|[^'\\\n])*')|(#.*)|(\b\d[\d_]*(?:\.\d+)?\b)|([A-Za-z_\u00C0-\u024F][\w\u00C0-\u024F]*)/g;
+  var RE_WEB = /(\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|\/\/.*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\x60(?:\\[\s\S]|[^\x60\\])*\x60)|(\b\d+(?:\.\d+)?\b)|(<\/?[a-zA-Z][\w-]*)|([A-Za-z_$\u00C0-\u024F][\w$\u00C0-\u024F]*)/g;
+  var motsCles = {};
+  Object.keys(MOTS).forEach(function (l) { motsCles[l] = {}; MOTS[l].split(' ').forEach(function (m) { motsCles[l][m] = 1; }); });
+
+  /* Renvoie le code découpé en lignes HTML colorées */
+  function colorer(code, langage) {
+    var py = langage === 'python', re = py ? RE_PY : RE_WEB, kw = motsCles[py ? 'python' : 'web'];
+    var toks = [], last = 0, m, avant = '';
+    re.lastIndex = 0;
+    while ((m = re.exec(code))) {
+      if (m.index > last) toks.push(['', code.slice(last, m.index)]);
+      var cls = '', mot = null;
+      if (py) {
+        if (m[1] !== undefined) cls = 's'; else if (m[2] !== undefined) cls = 'm'; else if (m[3] !== undefined) cls = 'n'; else mot = m[4];
+      } else {
+        if (m[1] !== undefined) cls = 'm'; else if (m[2] !== undefined) cls = 's'; else if (m[3] !== undefined) cls = 'n';
+        else if (m[4] !== undefined) cls = langage === 'html' ? 't' : ''; else mot = m[5];
+      }
+      if (mot !== null) {
+        if (kw[mot]) cls = 'k';
+        else if (avant === 'def' || avant === 'class' || avant === 'function') cls = 'f';
+        else if (code.charAt(re.lastIndex) === '(') cls = 'f';
+        else if (/^[A-Z][A-Z0-9_]+$/.test(mot)) cls = 'c';
+        avant = mot;
+      } else avant = '';
+      toks.push([cls, m[0]]);
+      last = re.lastIndex;
+      if (!m[0].length) re.lastIndex++;
+    }
+    if (last < code.length) toks.push(['', code.slice(last)]);
+    var lignes = [], cur = '';
+    toks.forEach(function (t) {
+      t[1].split('\n').forEach(function (morceau, j) {
+        if (j > 0) { lignes.push(cur); cur = ''; }
+        if (morceau) cur += t[0] ? '<span class="t-' + t[0] + '">' + esc(morceau) + '</span>' : esc(morceau);
+      });
+    });
+    lignes.push(cur);
+    return lignes;
+  }
+
+  function joli(t) {
+    t = t.trim();
+    if (t === t.toUpperCase()) t = t.toLowerCase();
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  /* Repère les grandes parties du fichier grâce aux commentaires de titre */
+  function trouverSections(lignes, langage) {
+    var out = [], structure = false;
+    lignes.forEach(function (l, i) {
+      var m, t = null, sous = false;
+      if (langage === 'python') {
+        m = l.match(/^(\s*)#\s*[-=]{3,}\s*(.+?)\s*[-=]{3,}\s*$/);
+        if (m) { t = m[2]; sous = m[1].length > 0 && l.indexOf('=') < 0; }
+      } else {
+        m = l.match(/^(\s*)(?:\/\/|\/\*)\s*[=-]{3,}\s*(.+?)\s*[=-]{3,}\s*(?:\*\/)?\s*$/);
+        if (m) { t = m[2]; sous = m[1].length > 4; }
+        else if (langage === 'html') {
+          if (/^\s*<style[\s>]/i.test(l)) t = 'Styles (CSS)';
+          else if (/^\s*<script[\s>]/i.test(l)) t = 'Script (JavaScript)';
+          else if (!structure && (/^\s*<body[\s>]/i.test(l) || /^<div\b/.test(l))) { t = 'Structure (HTML)'; structure = true; }
+        }
+      }
+      if (t) out.push({ titre: joli(t), ligne: i + 1, sous: sous });
+    });
+    return out;
+  }
+  /* Trouve la fin d'une fonction à partir de sa première ligne */
+  function finBloc(L, d, langage) {
+    if (langage === 'python') {
+      var ind = L[d].match(/^\s*/)[0].length, f = d;
+      for (var k = d + 1; k < L.length; k++) {
+        if (!L[k].trim()) continue;
+        if (L[k].match(/^\s*/)[0].length <= ind) break;
+        f = k;
+      }
+      return f;
+    }
+    var prof = 0, vu = false;
+    for (var j = d; j < L.length; j++) {
+      var s = L[j].replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|\/\/.*$/g, '');
+      for (var c = 0; c < s.length; c++) {
+        if (s[c] === '{') { prof++; vu = true; } else if (s[c] === '}') prof--;
+      }
+      if (vu && prof <= 0) return j;
+    }
+    return Math.min(L.length - 1, d + 30);
+  }
+
+  /* ================= BLOC « JOUER » ================= */
+  function blocJeu(p, d) {
+    var j = p.jeu, visuel = p.visuel && VISUELS[p.visuel];
+    return '<section class="panel jeu-panel" id="jeu" style="--c:' + d.c + '">' +
+      '<div class="bloc-tete"><h2>Jouer</h2><div class="outils">' +
+      '<button class="outil" id="jeuPlein" type="button">' + PLEIN + 'Plein écran</button>' +
+      '<a class="outil" href="' + j.src + '" target="_blank" rel="noopener">' + EXT + 'Nouvel onglet</a></div></div>' +
+      '<div class="jeu-cadre" id="jeuCadre"><button class="jeu-lancer" id="jeuLancer" type="button">' + (visuel ? visuel(p) : '') +
+      '<span class="voile"></span><span class="rond">' + PLAY + '</span><span class="t">Lancer le jeu</span>' +
+      '<span class="s">Il se joue ici, directement dans la page</span></button></div>' +
+      (has(j.commandes) ? '<div class="commandes">' + j.commandes.map(function (c) {
+        return '<span class="cmd">' + c.t.map(function (k) { return '<kbd>' + esc(k) + '</kbd>'; }).join('') + '<em>' + c.a + '</em></span>';
+      }).join('') + '</div>' : '') +
+      (j.mobile ? '<p class="jeu-note">' + j.mobile + '</p>' : '') +
+      (j.note ? '<p class="jeu-note">' + j.note + '</p>' : '') +
+      '<p class="jeu-note">Si les touches ne répondent pas, clique une fois dans le jeu.</p></section>';
+  }
+
+  function initJeu(p) {
+    var cadre = $('jeuCadre'), btn = $('jeuLancer'), f = null, ratio = p.jeu.ratio || 1.4;
+    function enPleinEcran() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+    /* Hauteur réelle du contenu du jeu, pour que l'iframe l'affiche en entier sans barre de défilement */
+    function mesurer() {
+      var doc = f.contentDocument, haut = 1e9, bas = 0;
+      (function visiter(el) {
+        for (var i = 0; i < el.children.length; i++) {
+          var e = el.children[i], cs = doc.defaultView.getComputedStyle(e);
+          if (cs.display === 'none' || cs.position === 'fixed' || cs.position === 'absolute') continue;
+          var r = e.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) { if (r.top < haut) haut = r.top; if (r.bottom > bas) bas = r.bottom; }
+          if (cs.overflow === 'visible' && cs.overflowY === 'visible') visiter(e);
+        }
+      })(doc.body);
+      return bas > haut ? bas - haut + 28 : 0;
+    }
+    function ajuster() {
+      if (!f || enPleinEcran()) return;
+      var h = 0;
+      try { h = mesurer(); } catch (e) { h = 0; }
+      if (!h) h = cadre.clientWidth / ratio;
+      f.style.height = Math.max(360, Math.ceil(h)) + 'px';
+    }
+    function focusJeu() { try { f.focus(); f.contentWindow.focus(); } catch (e) { /* sans conséquence */ } }
+    function lancer() {
+      if (f) { focusJeu(); return; }
+      f = document.createElement('iframe');
+      f.title = p.titre;
+      f.setAttribute('allow', 'fullscreen; autoplay');
+      f.setAttribute('allowfullscreen', '');
+      f.style.height = Math.round(cadre.clientWidth / ratio) + 'px';
+      f.onload = function () { ajuster(); setTimeout(ajuster, 500); setTimeout(ajuster, 1500); focusJeu(); };
+      f.src = p.jeu.src;
+      cadre.appendChild(f);
+      cadre.classList.add('actif');
+      btn.hidden = true;
+    }
+    btn.onclick = lancer;
+    $('jeuPlein').onclick = function () {
+      lancer();
+      var req = cadre.requestFullscreen || cadre.webkitRequestFullscreen;
+      if (!req) { window.open(p.jeu.src, '_blank', 'noopener'); return; }
+      var res = req.call(cadre);
+      if (res && res.catch) res.catch(function () { window.open(p.jeu.src, '_blank', 'noopener'); });
+      setTimeout(focusJeu, 300);
+    };
+    jeuActuel = { ajuster: ajuster, lancer: lancer, focus: focusJeu };
+  }
+
+  /* ================= BLOC « LE CODE COMPLET » ================= */
+  function blocCode(p, d) {
+    return '<section class="panel code-panel" id="code" style="--c:' + d.c + '">' +
+      '<div class="bloc-tete"><h2>Le code complet</h2><div class="outils">' +
+      '<label class="recherche">' + LOUPE + '<input id="codeRech" type="search" placeholder="Rechercher…" autocomplete="off" spellcheck="false" aria-label="Rechercher dans le code"><span id="codeRes"></span></label>' +
+      '<button class="outil" id="codeCopier" type="button">Copier</button>' +
+      '<a class="outil" id="codeDl" href="' + p.code[0].src + '" download="' + esc(p.code[0].nom) + '">Télécharger</a></div></div>' +
+      '<p class="bloc-intro">Tout le code est là, lisible directement. Clique sur une partie du sommaire pour y aller.</p>' +
+      '<div class="code-onglets" id="codeOnglets" role="tablist">' + p.code.map(function (f, i) {
+        return '<button class="code-onglet" type="button" role="tab" data-i="' + i + '" aria-selected="' + (i === 0) + '">' + CODE +
+          '<span><b>' + esc(f.nom) + '</b><small>' + esc(f.note || '') + ' · <span class="nl">…</span> lignes</small></span></button>';
+      }).join('') + '</div>' +
+      '<div class="code-vue" id="codeVue"><nav class="sommaire" id="codeSommaire" aria-label="Sommaire du code"></nav>' +
+      '<div class="code-scroll" id="codeScroll"><div class="code-int"><pre class="gouttiere" id="codeNums"></pre>' +
+      '<pre class="code-texte" id="codeTexte">Chargement du code…</pre></div><div class="surlignage" id="codeSurl"></div></div></div>' +
+      '<button class="code-agrandir" id="codeAgrandir" type="button">Agrandir la zone de code</button></section>';
+  }
+
+  function initCode(p) {
+    var LH = 20, PAD = 14;
+    var fichiers = p.code, textes = [], actif = 0, brutes = [], sections = [], trouve = [], iTrouve = -1;
+    var scr = $('codeScroll'), surl = $('codeSurl'), som = $('codeSommaire'), rech = $('codeRech'), res = $('codeRes');
+
+    function aller(ligne, nb) {
+      var top = PAD + (ligne - 1) * LH;
+      scr.scrollTo({ top: Math.max(0, top - 70), behavior: 'smooth' });
+      surl.style.top = top + 'px';
+      surl.style.height = (LH * (nb || 1)) + 'px';
+      surl.className = 'surlignage'; void surl.offsetWidth; surl.className = 'surlignage flash';
+    }
+    function majSection() {
+      var l = Math.floor((scr.scrollTop + 80 - PAD) / LH) + 1, idx = -1;
+      sections.forEach(function (s, i) { if (s.ligne <= l) idx = i; });
+      som.querySelectorAll('.som-item').forEach(function (b, i) { b.classList.toggle('actif', i === idx); });
+    }
+    function afficher(i) {
+      actif = i;
+      $('codeOnglets').querySelectorAll('.code-onglet').forEach(function (b, k) { b.setAttribute('aria-selected', String(k === i)); });
+      var f = fichiers[i], t = textes[i], dl = $('codeDl');
+      dl.href = f.src; dl.setAttribute('download', f.nom);
+      rech.value = ''; res.textContent = ''; trouve = []; iTrouve = -1;
+      surl.className = 'surlignage';
+      if (t == null) { $('codeTexte').textContent = 'Impossible de charger ce fichier.'; $('codeNums').textContent = ''; som.innerHTML = ''; return; }
+      brutes = t.split('\n');
+      var lignes = colorer(t, f.langage), n = '';
+      for (var k = 1; k <= lignes.length; k++) n += k + '\n';
+      $('codeTexte').innerHTML = lignes.join('\n') + '\n';
+      $('codeNums').textContent = n;
+      sections = trouverSections(brutes, f.langage);
+      som.innerHTML = sections.length ? sections.map(function (s) {
+        return '<button class="som-item' + (s.sous ? ' sous' : '') + '" type="button" data-l="' + s.ligne + '"><span>' + esc(s.titre) + '</span><small>' + s.ligne + '</small></button>';
+      }).join('') : '<p class="som-vide">Pas de sommaire pour ce fichier.</p>';
+      som.querySelectorAll('.som-item').forEach(function (b) { b.onclick = function () { aller(+b.dataset.l, 1); }; });
+      scr.scrollTop = 0; scr.scrollLeft = 0;
+      majSection();
+    }
+    function suivant(sens) {
+      if (!trouve.length) return;
+      iTrouve = (iTrouve + (sens || 1) + trouve.length) % trouve.length;
+      res.textContent = (iTrouve + 1) + ' / ' + trouve.length;
+      aller(trouve[iTrouve], 1);
+    }
+
+    $('codeOnglets').querySelectorAll('.code-onglet').forEach(function (b) { b.onclick = function () { afficher(+b.dataset.i); }; });
+    var attente = false;
+    scr.addEventListener('scroll', function () { if (attente) return; attente = true; requestAnimationFrame(function () { attente = false; majSection(); }); });
+    rech.oninput = function () {
+      var q = rech.value.trim().toLowerCase();
+      trouve = []; iTrouve = -1;
+      if (q.length < 2) { res.textContent = ''; return; }
+      brutes.forEach(function (l, k) { if (l.toLowerCase().indexOf(q) >= 0) trouve.push(k + 1); });
+      if (trouve.length) suivant(1); else res.textContent = 'aucun résultat';
+    };
+    rech.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); suivant(e.shiftKey ? -1 : 1); } };
+    $('codeCopier').onclick = function () {
+      var b = this, t = textes[actif];
+      if (t == null) return;
+      var ok = function () { b.textContent = 'Copié ✓'; b.classList.add('fait'); setTimeout(function () { b.textContent = 'Copier'; b.classList.remove('fait'); }, 1800); };
+      var secours = function () { var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch (e) { /* tant pis */ } ta.remove(); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, secours); else secours();
+    };
+    $('codeAgrandir').onclick = function () {
+      var g = $('codeVue').classList.toggle('grand');
+      this.textContent = g ? 'Réduire la zone de code' : 'Agrandir la zone de code';
+    };
+
+    codeActuel = {
+      voir: function (i, ligne, nb) {
+        if (actif !== i) afficher(i);
+        $('code').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setTimeout(function () { aller(ligne, nb); }, 500);
+      }
+    };
+
+    Promise.all(fichiers.map(function (f) {
+      return fetch(f.src).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) { return t.replace(/\r/g, ''); }).catch(function () { return null; });
+    })).then(function (t) {
+      if (!$('codeVue')) return;
+      textes = t;
+      var total = 0;
+      $('codeOnglets').querySelectorAll('.nl').forEach(function (el, i) {
+        var n = t[i] == null ? 0 : t[i].split('\n').length;
+        total += n; el.textContent = n ? fmt(n) : '?';
+      });
+      document.querySelectorAll('[data-auto="lignes"]').forEach(function (el) { el.textContent = total ? fmt(total) : '—'; });
+      afficher(0);
+      remplirExtraits(p, t);
+    });
+  }
+
+  /* ================= EXTRAITS DE CODE EXPLIQUÉS ================= */
+  function remplirExtraits(p, textes) {
+    (p.extraits || []).forEach(function (x, i) {
+      var el = $('ex-' + i);
+      if (!el) return;
+      var fi = -1;
+      p.code.forEach(function (f, k) { if (f.nom === x.fichier) fi = k; });
+      var t = fi >= 0 ? textes[fi] : null;
+      if (t == null) { el.innerHTML = '<p class="som-vide">Code indisponible.</p>'; return; }
+      var L = t.split('\n'), d = -1;
+      for (var k = 0; k < L.length; k++) if (L[k].indexOf(x.cherche) >= 0) { d = k; break; }
+      if (d < 0) { el.innerHTML = '<p class="som-vide">Extrait introuvable dans ' + esc(x.fichier) + '.</p>'; return; }
+      var lang = p.code[fi].langage, fin = finBloc(L, d, lang), f = fin, max = x.max || 28, coupe = false;
+      if (f - d + 1 > max) { f = d + max - 1; coupe = true; }
+      var morceau = L.slice(d, f + 1);
+      var ind = Math.min.apply(null, morceau.filter(function (l) { return l.trim(); }).map(function (l) { return l.match(/^\s*/)[0].length; }));
+      morceau = morceau.map(function (l) { return l.slice(ind); });
+      var lignes = colorer(morceau.join('\n'), lang), nums = '';
+      for (var n = d + 1; n <= f + 1; n++) nums += n + '\n';
+      el.innerHTML = '<div class="mini-tete"><span>' + esc(x.fichier) + '</span><span>lignes ' + (d + 1) + '–' + (f + 1) + (coupe ? ' · début de la fonction' : '') + '</span></div>' +
+        '<div class="code-scroll mini"><div class="code-int"><pre class="gouttiere">' + nums + '</pre><pre class="code-texte">' + lignes.join('\n') + '\n</pre></div></div>';
+      var b = el.parentNode.querySelector('.lien-code');
+      b.hidden = false;
+      b.onclick = function () { if (codeActuel) codeActuel.voir(fi, d + 1, Math.min(fin - d + 1, 60)); };
+    });
   }
 
   function renderDetail(p) {
@@ -92,21 +465,37 @@
     var meta = [['Contexte', p.contexte], ['Année', p.annee], ['Durée', p.duree], ['Rôle', p.role]].filter(function (m) { return has(m[1]); });
     var main = '', side = '';
     if (has(p.objectif)) main += '<div class="panel"><h2>Objectif</h2><p>' + p.objectif + '</p></div>';
-    if (has(p.etapes)) main += '<div class="panel"><h2>Réalisation</h2><ol class="steps">' + p.etapes.map(function (e) {
+    if (has(p.etapes)) main += '<div class="panel"><h2>' + (p.jeu ? 'Comment je l’ai construit' : 'Réalisation') + '</h2><ol class="steps">' + p.etapes.map(function (e) {
       return '<li>' + (e.titre ? '<strong>' + e.titre + '</strong>' : '') + (e.texte || '') + '</li>'; }).join('') + '</ol></div>';
+    if (has(p.extraits) && has(p.code)) main += '<div class="panel"><h2>Le code expliqué</h2><p class="bloc-intro">Les morceaux les plus importants, avec ce qu’ils font. Chaque extrait vient directement des fichiers du jeu.</p><div class="extraits">' +
+      p.extraits.map(function (x, k) {
+        return '<article class="extrait"><h3><span class="no">' + String(k + 1).padStart(2, '0') + '</span>' + x.titre + '</h3><p>' + x.texte + '</p>' +
+          '<div class="mini-code" id="ex-' + k + '"><p class="som-vide">Chargement du code…</p></div>' +
+          '<button class="lien-code" type="button" hidden>Voir dans le code complet ↓</button></article>';
+      }).join('') + '</div></div>';
     if (has(p.images)) main += '<div class="panel"><h2>Captures</h2><div class="gallery">' + p.images.map(function (im) {
       return '<figure><img src="' + im.src + '" alt="' + (im.legende || '') + '" loading="lazy">' + (im.legende ? '<figcaption>' + im.legende + '</figcaption>' : '') + '</figure>'; }).join('') + '</div></div>';
-    if (has(p.resultats)) side += '<div class="panel"><h2>Résultats</h2><ul class="checks">' + p.resultats.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
+    if (has(p.resultats)) side += '<div class="panel"><h2>' + (p.jeu ? 'Ce que j’ai appris' : 'Résultats') + '</h2><ul class="checks">' + p.resultats.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
     if (has(p.competences)) side += '<div class="panel"><h2>Compétences BTS</h2><ul class="skills-list">' + p.competences.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
     if (has(p.documents)) side += '<div class="panel"><h2>Documents</h2><ul class="docs">' + p.documents.map(function (x) { return '<li><a href="' + x.lien + '" target="_blank" rel="noopener">' + DOC + x.nom + '</a></li>'; }).join('') + '</ul></div>';
+
+    var actions = (p.jeu || has(p.code)) ? '<div class="d-actions">' +
+      (p.jeu ? '<button class="d-btn principal" type="button" data-cible="jeu">' + PLAY + 'Jouer maintenant</button>' : '') +
+      (has(p.code) ? '<button class="d-btn" type="button" data-cible="code">' + CODE + 'Voir le code</button>' : '') + '</div>' : '';
+    var chiffres = has(p.chiffres) ? '<div class="chiffres" style="--c:' + d.c + '">' + p.chiffres.map(function (c) {
+      return '<div><span class="num"' + (c.auto ? ' data-auto="' + c.auto + '"' : '') + '>' + (c.auto ? '…' : esc(c.val)) + '</span><span class="lbl">' + c.lbl + '</span></div>';
+    }).join('') + '</div>' : '';
 
     $('view-detail').innerHTML =
       '<a class="back" href="#">← Tous les projets</a>' +
       '<div class="d-hero" style="--c:' + d.c + '">' + cover(p) +
       '<div class="d-head"><span class="kicker" style="color:rgb(' + d.c + ')">' + d.nom + '</span><h1>' + p.titre + '</h1>' +
-      (has(p.resume) ? '<p class="lead">' + p.resume + '</p>' : '') + stack(p) + '</div></div>' +
+      (has(p.resume) ? '<p class="lead">' + p.resume + '</p>' : '') + stack(p) + actions + '</div></div>' +
+      chiffres +
       (meta.length ? '<div class="meta">' + meta.map(function (m) { return '<div><span class="lbl">' + m[0] + '</span><span class="val">' + m[1] + '</span></div>'; }).join('') + '</div>' : '<div style="height:22px"></div>') +
+      (p.jeu ? blocJeu(p, d) : '') +
       (main || side ? '<div class="d-grid" style="--c:' + d.c + ';' + (side ? '' : 'grid-template-columns:1fr') + '"><div>' + main + '</div>' + (side ? '<aside>' + side + '</aside>' : '') + '</div>' : '') +
+      (has(p.code) ? blocCode(p, d) : '') +
       '<div class="pn">' +
       (prev ? '<a href="#' + prev.id + '"><span class="lbl">← Projet précédent</span><span class="t">' + prev.titre + '</span></a>' : '') +
       (next ? '<a class="next" href="#' + next.id + '"><span class="lbl">Projet suivant →</span><span class="t">' + next.titre + '</span></a>' : '') +
@@ -114,18 +503,36 @@
     $('view-detail').querySelectorAll('.gallery img').forEach(function (img) {
       img.onclick = function () { var lb = $('lightbox'); lb.querySelector('img').src = img.src; lb.classList.add('open'); };
     });
+    $('view-detail').querySelectorAll('[data-cible]').forEach(function (b) {
+      b.onclick = function () {
+        var c = b.dataset.cible;
+        $(c).scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (c === 'jeu' && jeuActuel) jeuActuel.lancer();
+      };
+    });
+    if (p.jeu) initJeu(p);
+    if (has(p.code)) initCode(p);
     document.title = p.titre + ' — Projets — Mathéo Guéant';
   }
 
   function route() {
     var id = decodeURIComponent(location.hash.slice(1));
     var p = PROJETS.filter(function (x) { return x.id === id; })[0];
+    jeuActuel = null; codeActuel = null;
     $('view-list').hidden = !!p;
     $('view-detail').hidden = !p;
     if (p) { renderDetail(p); window.scrollTo(0, 0); }
-    else document.title = 'Projets — Mathéo Guéant';
+    else { $('view-detail').innerHTML = ''; document.title = 'Projets — Mathéo Guéant'; }
   }
 
+  var minuterie = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(minuterie);
+    minuterie = setTimeout(function () { if (jeuActuel) jeuActuel.ajuster(); }, 150);
+  });
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) {
+    document.addEventListener(ev, function () { if (jeuActuel) setTimeout(function () { jeuActuel.ajuster(); jeuActuel.focus(); }, 200); });
+  });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $('lightbox').classList.remove('open'); });
   window.addEventListener('hashchange', route);
   renderFilters();
