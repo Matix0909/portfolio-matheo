@@ -209,7 +209,7 @@
 
   function joli(t) {
     t = t.trim();
-    if (t === t.toUpperCase()) t = t.toLowerCase();
+    if (t.replace(/\(.*?\)/g, '') === t.replace(/\(.*?\)/g, '').toUpperCase()) t = t.toLowerCase();
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
   /* Repère les grandes parties du fichier grâce aux commentaires de titre */
