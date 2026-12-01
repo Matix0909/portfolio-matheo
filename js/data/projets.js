@@ -120,6 +120,52 @@ var PROJETS = [
     ],
     documents: [],
     images: []
+  },
+  {
+    id: "esquive-cosmique",
+    titre: "Esquive cosmique",
+    domaine: "autre",
+    statut: "Terminé",
+    annee: "2026",
+    contexte: "Projet perso",
+    duree: "",
+    role: "Seul",
+    resume: "Jeu d'esquive spatial avec 8 modes, des boss, des missions du jour et des succès. Une version navigateur et une version Python.",
+    stack: ["HTML", "CSS", "JavaScript", "Canvas", "Python", "Pygame"],
+    image: "",
+    vedette: false,
+    objectif: "Créer un jeu d'arcade complet, jouable dans le navigateur, puis le porter en Python avec pygame.",
+    etapes: [],
+    resultats: [],
+    competences: [],
+    documents: [
+      { nom: "Jouer dans le navigateur", lien: "../esquive-cosmique.html" },
+      { nom: "Code Python (esquive.py)", lien: "../esquive.py" }
+    ],
+    images: []
+  },
+  {
+    id: "pong-galactique",
+    titre: "Pong galactique",
+    domaine: "autre",
+    statut: "Terminé",
+    annee: "2026",
+    contexte: "Projet perso",
+    duree: "",
+    role: "Seul",
+    resume: "Version spatiale du Pong, avec plusieurs types de partie, des bonus et des succès. Une version navigateur et une version Python.",
+    stack: ["HTML", "CSS", "JavaScript", "Canvas", "Python"],
+    image: "",
+    vedette: false,
+    objectif: "Revisiter le Pong classique avec des bonus, des thèmes et des succès.",
+    etapes: [],
+    resultats: [],
+    competences: [],
+    documents: [
+      { nom: "Jouer dans le navigateur", lien: "../pong.html" },
+      { nom: "Code Python (pong.py)", lien: "../pong.py" }
+    ],
+    images: []
   }
 ];
 /* ======================= FIN DES PROJETS ============================= */
