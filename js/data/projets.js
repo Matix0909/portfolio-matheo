@@ -23,7 +23,17 @@
    competences : compétences BTS mobilisées, ex ["Gérer le patrimoine informatique"]
    documents   : [{ nom: "Procédure (PDF)", lien: "docs/procedure.pdf" }]
    images      : [{ src: "img/capture.png", legende: "..." }]
-   ===================================================================== */
+   Jeux (tout est optionnel) :
+domaine : "jeu" pour la catégorie Jeu vidéo
+visuel : "esquive" ou "pong" (image dessinée pour la carte)
+jeu : { src: "../mon-jeu.html", ratio: 1.4, commandes: [{ t: ["Z", "S"], a: "bouger" }], mobile: "...", note: "..." }
+→ le jeu se joue directement dans la page
+code : [{ nom: "jeu.py", src: "../jeu.py", langage: "python" | "html" | "js", note: "..." }]
+→ le code complet est affiché avec un sommaire et une recherche
+extraits : [{ titre: "...", texte: "...", fichier: "jeu.py", cherche: "def ma_fonction(", max: 30 }]
+→ morceau de code expliqué (trouvé automatiquement grâce au texte « cherche »)
+chiffres : [{ val: "8", lbl: "modes de jeu" }, { auto: "lignes", lbl: "lignes de code" }]
+===================================================================== */
 
 var PROJETS = [
   {
@@ -124,46 +134,140 @@ var PROJETS = [
   {
     id: "esquive-cosmique",
     titre: "Esquive cosmique",
-    domaine: "autre",
+    domaine: "jeu",
+    visuel: "esquive",
     statut: "Terminé",
     annee: "2026",
     contexte: "Projet perso",
     duree: "",
     role: "Seul",
-    resume: "Jeu d'esquive spatial avec 8 modes, des boss, des missions du jour et des succès. Une version navigateur et une version Python.",
-    stack: ["HTML", "CSS", "JavaScript", "Canvas", "Python", "Pygame"],
+    resume: "Un jeu d'arcade spatial : tu pilotes un vaisseau, tu esquives roches, comètes, mines et boss, et tu ramasses des étoiles. Il se joue directement ici, et il existe aussi en version Python.",
+    stack: ["JavaScript", "Canvas 2D", "HTML / CSS", "Web Audio", "Python", "Pygame"],
     image: "",
-    vedette: false,
-    objectif: "Créer un jeu d'arcade complet, jouable dans le navigateur, puis le porter en Python avec pygame.",
-    etapes: [],
-    resultats: [],
-    competences: [],
+    vedette: true,
+    objectif: "Créer un vrai jeu complet, de A à Z : un moteur qui tourne à 60 images par seconde, des obstacles qui arrivent de plus en plus vite, des boss avec leurs attaques, une progression (niveaux, succès, améliorations) et une sauvegarde. Puis réécrire le même jeu en Python pour comparer les deux langages.",
+    chiffres: [
+      { val: "8", lbl: "modes de jeu" },
+      { val: "5", lbl: "zones et 5 boss" },
+      { val: "29", lbl: "succès à débloquer" },
+      { auto: "lignes", lbl: "lignes de code" }
+    ],
+    jeu: {
+      src: "../esquive-cosmique.html",
+      ratio: 1.4,
+      commandes: [
+        { t: ["Z", "Q", "S", "D"], a: "bouger (ou les flèches)" },
+        { t: ["Espace"], a: "ruée" },
+        { t: ["P"], a: "pause" },
+        { t: ["M"], a: "couper le son" }
+      ],
+      mobile: "Sur téléphone : glisse le doigt pour bouger, et touche en bas à droite pour la ruée."
+    },
+    etapes: [
+      { titre: "Le moteur de jeu", texte: "Tout repose sur une boucle qui tourne 60 fois par seconde : lire les touches, déplacer les objets, tester les collisions, puis tout redessiner. Dans le navigateur, j'utilise requestAnimationFrame avec un pas de temps fixe, pour que le jeu aille à la même vitesse sur tous les écrans." },
+      { titre: "Les obstacles et les ennemis", texte: "Chaque type d'objet (roche, comète, mine, chasseur, trou noir) a son propre compte à rebours d'apparition. Plus la partie avance, plus ces délais raccourcissent : c'est comme ça que la difficulté monte petit à petit. Les collisions sont des tests de distance entre deux cercles." },
+      { titre: "Les zones et les boss", texte: "Toutes les 30 secondes, un boss arrive. Il enchaîne 4 attaques (rafale en spirale, tir visé, cercle de balles, rayons laser). Le boss final change de phase à 66 % puis à 33 % de sa vie et attaque de plus en plus vite. Le joueur doit tenir jusqu'à ce que sa barre se vide." },
+      { titre: "La progression", texte: "Points d'expérience, niveaux, poussière d'étoile à dépenser au hangar, 29 succès (dont des secrets), missions du jour et personnalisation du vaisseau. Le profil est enregistré dans le navigateur (localStorage), ou dans un fichier JSON pour la version Python." },
+      { titre: "Le son, sans aucun fichier", texte: "Tous les bruitages et la musique sont fabriqués par le code à partir d'ondes simples (sinus, carré, triangle, dents de scie) et de bruit : avec la Web Audio API dans le navigateur, et calculés échantillon par échantillon en Python." },
+      { titre: "Le portage en Python", texte: "J'ai réécrit le jeu avec pygame en gardant les mêmes règles. Il a fallu adapter le dessin (pygame n'a pas de dégradés ni d'ombres tout faits comme le Canvas), le clavier et les menus, qui sont entièrement dessinés à la main." }
+    ],
+    extraits: [
+      { titre: "La boucle de jeu", fichier: "esquive-cosmique.html", cherche: "function boucle(ts)", texte: "Le cœur du jeu dans le navigateur. Le temps écoulé s'accumule dans une réserve, et on fait autant de mises à jour de 1/60 de seconde que nécessaire avant de dessiner. Résultat : le jeu va à la même vitesse sur un écran 60 Hz ou 144 Hz." },
+      { titre: "Quand le vaisseau est touché", fichier: "esquive.py", cherche: "def toucher(self):", max: 32, texte: "Cette fonction décide de ce qui se passe à chaque choc : rien si le vaisseau est invincible ou en pleine ruée, le bouclier absorbe le coup s'il y en a un, sinon on perd une vie. Chaque mode a sa règle : en Zen on ne perd rien, en Contre la montre on perd des points." },
+      { titre: "Les attaques du boss", fichier: "esquive.py", cherche: "def maj_boss(self, tm):", max: 34, texte: "Le boss suit un cycle de 4 attaques. La petite fonction passe(n) sert de minuterie : elle renvoie vrai une fois toutes les n images, ce qui règle la cadence de tir. Plus le boss perd de vie, plus il passe à une phase rapide." },
+      { titre: "Le même défi pour tout le monde", fichier: "esquive.py", cherche: "def nouvelle_partie(self):", max: 10, texte: "Pour le Défi du jour, le générateur de hasard reçoit une « graine » fabriquée avec la date. Le même jour, tout le monde a donc exactement les mêmes obstacles au même moment." },
+      { titre: "Un son fabriqué par le code", fichier: "esquive.py", cherche: "def ajouter(self, buf, debut, freq", texte: "Un son, c'est une liste de nombres entre -1 et 1. Ici on calcule une onde point par point, avec une fréquence qui peut glisser (pour les effets) et un volume qui baisse à la fin pour éviter les clics." },
+      { titre: "La sauvegarde du profil", fichier: "esquive.py", cherche: "def charger_profil():", texte: "Le profil est relu depuis un fichier JSON. On part toujours d'un profil vierge qu'on complète avec ce qui a été enregistré : si une nouvelle option apparaît dans une mise à jour, les anciennes sauvegardes continuent de marcher." }
+    ],
+    code: [
+      { nom: "esquive-cosmique.html", src: "../esquive-cosmique.html", langage: "html", note: "Version navigateur" },
+      { nom: "esquive.py", src: "../esquive.py", langage: "python", note: "Version Python (pygame)" }
+    ],
+    resultats: [
+      "Un jeu complet, jouable en ligne sans rien installer",
+      "Une boucle de jeu à pas de temps fixe",
+      "Des collisions, une difficulté progressive et des boss",
+      "Une sauvegarde qui résiste aux mises à jour",
+      "Le même projet en JavaScript et en Python"
+    ],
+    competences: [
+      "Développer la présence en ligne de l'organisation",
+      "Travailler en mode projet",
+      "Organiser son développement professionnel"
+    ],
     documents: [
-      { nom: "Jouer dans le navigateur", lien: "../esquive-cosmique.html" },
-      { nom: "Code Python (esquive.py)", lien: "../esquive.py" }
+      { nom: "Ouvrir le jeu dans un nouvel onglet", lien: "../esquive-cosmique.html" },
+      { nom: "Télécharger esquive.py", lien: "../esquive.py" }
     ],
     images: []
   },
   {
     id: "pong-galactique",
     titre: "Pong galactique",
-    domaine: "autre",
+    domaine: "jeu",
+    visuel: "pong",
     statut: "Terminé",
     annee: "2026",
     contexte: "Projet perso",
     duree: "",
     role: "Seul",
-    resume: "Version spatiale du Pong, avec plusieurs types de partie, des bonus et des succès. Une version navigateur et une version Python.",
-    stack: ["HTML", "CSS", "JavaScript", "Canvas", "Python"],
+    resume: "Le Pong classique en version spatiale : une IA qui anticipe la balle, 9 bonus, des météorites, un trou noir et 8 façons de jouer. Il se joue ici contre l'ordinateur ou à deux sur le même clavier.",
+    stack: ["JavaScript", "Canvas 2D", "HTML / CSS", "Web Audio", "Python", "Pygame"],
     image: "",
-    vedette: false,
-    objectif: "Revisiter le Pong classique avec des bonus, des thèmes et des succès.",
-    etapes: [],
-    resultats: [],
-    competences: [],
+    vedette: true,
+    objectif: "Partir d'un jeu très simple, le Pong, et l'enrichir jusqu'à en faire un jeu complet : une intelligence artificielle avec plusieurs niveaux, des variantes de règles, des bonus, une progression, puis une version Python.",
+    chiffres: [
+      { val: "4", lbl: "niveaux d'IA" },
+      { val: "8", lbl: "types de partie" },
+      { val: "9", lbl: "bonus" },
+      { auto: "lignes", lbl: "lignes de code" }
+    ],
+    jeu: {
+      src: "../pong.html",
+      ratio: 1.15,
+      commandes: [
+        { t: ["Z", "S"], a: "raquette de gauche" },
+        { t: ["↑", "↓"], a: "raquette de droite (à 2 joueurs)" },
+        { t: ["Espace"], a: "pause" },
+        { t: ["Échap"], a: "menu" },
+        { t: ["M"], a: "couper le son" }
+      ],
+      note: "Le mode « En ligne » ne fonctionne pas ici : il a besoin de la plateforme sur laquelle le jeu a été créé. Tous les autres modes marchent."
+    },
+    etapes: [
+      { titre: "La physique de la balle", texte: "À chaque image, la balle avance selon sa vitesse. Sur un mur, sa vitesse verticale s'inverse. Sur une raquette, l'angle de renvoi dépend de l'endroit touché (au bord, ça part en biais), et la balle accélère un peu à chaque échange, jusqu'à une vitesse maximum." },
+      { titre: "Une IA qui anticipe", texte: "L'ordinateur calcule où la balle va arriver en « dépliant » ses rebonds sur les murs, puis déplace sa raquette vers ce point à une vitesse limitée. Pour qu'il reste battable, il a un temps de réaction et une erreur volontaire, plus grande quand la balle va vite ou part en angle. Les 4 niveaux règlent ces paramètres." },
+      { titre: "8 façons de jouer", texte: "Classique, tournoi, contre la montre, survie, entraînement face à un canon, partie à quatre raquettes, raquettes qui fondent à chaque frappe, et gravité avec un trou noir au milieu du terrain." },
+      { titre: "Bonus et obstacles", texte: "9 bonus apparaissent sur le terrain (raquette géante, multiballe, balle fantôme, mur d'énergie…). Des météorites font rebondir la balle et un trou noir peut dévier sa trajectoire." },
+      { titre: "Progression et personnalisation", texte: "Succès, niveaux, thèmes de terrain, couleurs de raquette, traînées de balle et effets de but. Le tout est enregistré dans le navigateur." },
+      { titre: "La version Python", texte: "Le même jeu réécrit avec pygame et organisé en classes : Raquette, Jeu, Son, Galaxie… Ça m'a permis de voir comment structurer un gros programme en objets." }
+    ],
+    extraits: [
+      { titre: "L'IA prédit où va la balle", fichier: "pong.py", cherche: "def predire_y(self, x_cible):", texte: "On calcule d'abord le temps que la balle met pour atteindre la raquette, puis sa hauteur comme s'il n'y avait pas de murs. Le modulo « replie » ensuite cette hauteur sur le terrain : c'est une façon simple de tenir compte de tous les rebonds d'un coup." },
+      { titre: "Une IA qui peut se tromper", fichier: "pong.py", cherche: "def nouvelle_erreur(self):", texte: "Une IA parfaite serait imbattable. Ici, à chaque coup, elle tire une erreur au hasard, plus grande si la balle va vite ou part en angle, et elle attend un petit temps de réaction avant de bouger." },
+      { titre: "Le cerveau de l'IA", fichier: "pong.py", cherche: "def ia(self):", max: 24, texte: "À chaque image, l'IA décide où aller : vers le point prévu (plus son erreur) si la balle arrive vers elle, sinon elle revient au centre en attendant." },
+      { titre: "Le rebond sur la raquette", fichier: "pong.py", cherche: "def rebond(self, raq, direction, par_ia):", max: 22, texte: "La variable dec vaut -1 si la balle touche le haut de la raquette et +1 si elle touche le bas : elle donne l'angle de renvoi. La vitesse est multipliée à chaque frappe, sans dépasser le maximum. C'est aussi ici que la variante « fondante » rétrécit la raquette." },
+      { titre: "La gravité du trou noir", fichier: "pong.py", cherche: "def gravite_trou_noir(self", texte: "Dans la variante Gravité, la balle est attirée vers le trou noir à chaque image. Il faut en tenir compte pour viser." }
+    ],
+    code: [
+      { nom: "pong.html", src: "../pong.html", langage: "html", note: "Version navigateur" },
+      { nom: "pong.py", src: "../pong.py", langage: "python", note: "Version Python (pygame)" }
+    ],
+    resultats: [
+      "Une IA réglable en 4 niveaux de difficulté",
+      "Une physique de balle simple mais agréable à jouer",
+      "Des variantes de règles sans réécrire le jeu",
+      "Un programme Python organisé en classes",
+      "Le même projet en JavaScript et en Python"
+    ],
+    competences: [
+      "Développer la présence en ligne de l'organisation",
+      "Travailler en mode projet",
+      "Organiser son développement professionnel"
+    ],
     documents: [
-      { nom: "Jouer dans le navigateur", lien: "../pong.html" },
-      { nom: "Code Python (pong.py)", lien: "../pong.py" }
+      { nom: "Ouvrir le jeu dans un nouvel onglet", lien: "../pong.html" },
+      { nom: "Télécharger pong.py", lien: "../pong.py" }
     ],
     images: []
   }
