@@ -282,7 +282,7 @@
 .histo-ligne { display: grid; grid-template-columns: 92px 1fr auto auto; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font-size: 13px; }
 .histo-ligne small { color: var(--muted); }
 .histo-ligne .res { font-family: var(--display); font-size: 10px; letter-spacing: .1em; padding: 3px 8px; border-radius: 6px; border: 1px solid currentColor; }
-.res.v { color: #5dff9b; } .res.d { color: var(--pink); } .res.e { color: var(--gold); }
+.res.a { color: #ff9f43; } .res.v { color: #5dff9b; } .res.d { color: var(--pink); } .res.e { color: var(--gold); }
 </style>
 
 <canvas id="espace" aria-hidden="true"></canvas>
@@ -913,6 +913,8 @@
     attente = 60; traine = []; nouvelleErreur(); reaction = 0; echanges = 0; lenteur = 0; colle = null;
   }
   function demarrer(nm) {
+    if (partieEnCours) abandonnerPartie();   // une partie relancée en cours compte comme abandonnée
+    setTimeout(commencerSuivi, 0);
     nomMode = nm; mode = MODES[nm];
     g = { x: 34, y: H / 2 - RAQ_H / 2, h: RAQ_H, glow: 0, choc: 0 };
     d = { x: W - 34 - RAQ_L, y: H / 2 - RAQ_H / 2, h: RAQ_H, glow: 0, choc: 0 };
@@ -944,7 +946,7 @@
     lueurCadre('rgba(140,110,255,.55)');
     majHud();
   }
-  function ouvrirMenu() { if (typeof quitterDuel === 'function') quitterDuel(); enJeu = false; elNom[0].textContent = profil.pseudo || 'TOI'; elNom[1].textContent = 'IA'; scores = [0, 0]; majCadreHud(); menu.hidden = false; elChrono.style.color = ''; Son.musique(false); majTactile(); aller('vAccueil'); }
+  function ouvrirMenu() { abandonnerPartie(); if (typeof quitterDuel === 'function') quitterDuel(); enJeu = false; elNom[0].textContent = profil.pseudo || 'TOI'; elNom[1].textContent = 'IA'; scores = [0, 0]; majCadreHud(); menu.hidden = false; elChrono.style.color = ''; Son.musique(false); majTactile(); aller('vAccueil'); }
 
   document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => demarrer(b.dataset.mode)));
 
@@ -1218,12 +1220,14 @@ $('btnDeconnexion').onclick = () => { if (auth) auth.signOut(); elMsg.textConten
     ['fondante', 'Fondante'], ['gravite', 'Gravité'], ['entrainement', 'Entraînement'], ['quatre', '4 joueurs']];
   const nomIA = k => (IA_STATS.find(x => x[0] === k) || [k, 'Autre'])[1];
   const nomModeStats = k => (MODES_STATS.find(x => x[0] === k) || [k, 'Autre'])[1];
-  function issue(res) { return res.gagne ? 'v' : res.egalite ? 'e' : 'd'; }
+  function issue(res) { return res.abandon ? 'a' : res.gagne ? 'v' : res.egalite ? 'e' : 'd'; }
   function majDetails(det, res) {
     const d = { ia: { ...((det && det.ia) || {}) }, modes: { ...((det && det.modes) || {}) } };
     const ajout = (o, cle) => {
-      const x = { p: 0, v: 0, d: 0, e: 0, m: 0, c: 0, r: 0, t: 0, ...(o[cle] || {}) };
-      x.p++; x[issue(res)]++;
+      const x = { p: 0, v: 0, d: 0, e: 0, a: 0, m: 0, c: 0, r: 0, t: 0, ...(o[cle] || {}) };
+      const is = issue(res);
+      x.p++;
+      if (is === 'a') { x.d++; x.a++; } else x[is]++;   // un abandon compte aussi comme partie perdue
       x.m += res.marques || 0; x.c += res.encaisses || 0;
       x.r = Math.max(x.r, res.record || 0); x.t += res.secs || 0;
       o[cle] = x;
@@ -1274,10 +1278,10 @@ $('btnDeconnexion').onclick = () => { if (auth) auth.signOut(); elMsg.textConten
     const s = mesStats();
     const det = s.details || {}, ia = det.ia || {}, modes = det.modes || {};
     const somme = (o, k) => Object.values(o).reduce((a, x) => a + ((x && x[k]) || 0), 0);
-    note.textContent = 'Toutes tes parties contre l’IA (hors 2 joueurs). Le détail par IA et par mode compte depuis l’ajout des statistiques.';
+    note.textContent = 'Toutes tes parties contre l’IA (hors 2 joueurs). Une partie quittée en cours compte comme perdue (abandon). Le détail par IA et par mode compte depuis l’ajout des statistiques.';
     const v = s.victoires || 0, dft = s.defaites || 0;
     const tuiles = el('div', 'stats-tuiles');
-    [['Parties', s.parties || 0], ['Victoires', v], ['Défaites', dft], ['Victoires %', pct(v, dft)],
+    [['Parties', s.parties || 0], ['Victoires', v], ['Défaites', dft], ['Abandons', somme(ia, 'a')], ['Victoires %', pct(v, dft)],
      ['Points marqués', somme(ia, 'm')], ['Points encaissés', somme(ia, 'c')], ['Temps de jeu', duree(somme(ia, 't'))],
      ['Plus long échange', s.serie || 0], ['Tournois gagnés', s.tournoisGagnes || 0], ['Meilleure survie', duree(s.survie || 0)],
      ['Record chrono', (s.chronoMax || 0) + ' buts'], ['Points classement', s.points || 0]]
@@ -1287,17 +1291,17 @@ $('btnDeconnexion').onclick = () => { if (auth) auth.signOut(); elMsg.textConten
     if (pire) zone.appendChild(el('div', 'stats-alerte', 'L’IA qui t’a le plus battu : ' + pire[0][1].toUpperCase() + ' (' + pire[1].d + ' défaite' + (pire[1].d > 1 ? 's' : '') + ', ' + (pire[1].c || 0) + ' points encaissés).'));
     const lignesIA = IA_STATS.concat(ia.autre ? [['autre', 'Autre', '#8a8fb5']] : []).map(([k, nom, coul]) => {
       const o = ia[k] || {};
-      return [{ texte: nom, couleur: coul }, o.p || 0, { texte: String(o.v || 0), classe: 'v' }, { texte: String(o.d || 0), classe: 'd' }, o.e || 0,
+      return [{ texte: nom, couleur: coul }, o.p || 0, { texte: String(o.v || 0), classe: 'v' }, { texte: String(o.d || 0), classe: 'd' }, o.e || 0, o.a || 0,
         pct(o.v || 0, o.d || 0), o.m || 0, o.c || 0, o.r || 0, duree(o.t || 0)];
     });
     zone.append(el('div', 'stats-titre', 'CONTRE CHAQUE IA'),
-      tableStats(['IA', 'Parties', 'Gagnées', 'Perdues', 'Nulles', 'Victoires', 'Pts marqués', 'Pts encaissés', 'Plus long échange', 'Temps'], lignesIA));
+      tableStats(['IA', 'Parties', 'Gagnées', 'Perdues', 'Nulles', 'Abandons', 'Victoires', 'Pts marqués', 'Pts encaissés', 'Plus long échange', 'Temps'], lignesIA));
     const lignesModes = MODES_STATS.concat(modes.autre ? [['autre', 'Autre']] : []).filter(([k]) => modes[k]).map(([k, nom]) => {
       const o = modes[k];
-      return [nom, o.p || 0, { texte: String(o.v || 0), classe: 'v' }, { texte: String(o.d || 0), classe: 'd' }, pct(o.v || 0, o.d || 0), o.m || 0, o.c || 0, duree(o.t || 0)];
+      return [nom, o.p || 0, { texte: String(o.v || 0), classe: 'v' }, { texte: String(o.d || 0), classe: 'd' }, o.a || 0, pct(o.v || 0, o.d || 0), o.m || 0, o.c || 0, duree(o.t || 0)];
     });
     zone.appendChild(el('div', 'stats-titre', 'PAR MODE DE JEU'));
-    zone.appendChild(lignesModes.length ? tableStats(['Mode', 'Parties', 'Gagnées', 'Perdues', 'Victoires', 'Pts marqués', 'Pts encaissés', 'Temps'], lignesModes)
+    zone.appendChild(lignesModes.length ? tableStats(['Mode', 'Parties', 'Gagnées', 'Perdues', 'Abandons', 'Victoires', 'Pts marqués', 'Pts encaissés', 'Temps'], lignesModes)
       : el('p', 'note', 'Joue une partie pour remplir ce tableau.'));
     zone.appendChild(el('div', 'stats-titre', 'DERNIÈRES PARTIES'));
     const histo = el('div', 'histo');
@@ -1309,19 +1313,73 @@ $('btnDeconnexion').onclick = () => { if (auth) auth.signOut(); elMsg.textConten
       const info = el('span', '', nomIA(md) + ' · ' + nomModeStats(ty) + (Number(etape) ? ' (tour ' + etape + ')' : ''));
       info.appendChild(el('small', '', ' · ' + duree(Number(sec))));
       h.append(el('small', '', quand), info, el('b', '', m + ' – ' + c),
-        el('span', 'res ' + (r === 'v' ? 'v' : r === 'e' ? 'e' : 'd'), r === 'v' ? 'GAGNÉ' : r === 'e' ? 'NUL' : 'PERDU'));
+        el('span', 'res ' + (['v', 'e', 'a'].includes(r) ? r : 'd'), { v: 'GAGNÉ', e: 'NUL', a: 'ABANDON' }[r] || 'PERDU'));
       histo.appendChild(h);
     }
     zone.appendChild(histo.children.length ? histo : el('p', 'note', 'Tes prochaines parties apparaîtront ici.'));
   }
 
+  // ----- parties abandonnées : une partie quittée en cours compte comme perdue -----
+  // L'état de la partie est gardé en direct dans le navigateur (toutes les 2 s) :
+  // si on revient au menu, elle est comptée tout de suite ; si on ferme la page, elle l'est à la prochaine visite.
+  var partieEnCours = false, minuteurEnCours = null;   // var : utilisables même si une partie démarre avant cette ligne
+  function resultatAbandon() {
+    return {
+      type: varianteJeu, mode: nomMode, secs: Math.floor(pasJeu / 60), record,
+      gagne: false, egalite: false, abandon: true,
+      marques: scores[0], encaisses: scores[1], pireEcart: (partieInfo && partieInfo.pireEcart) || 0,
+      bonus: 0, optBonus, bouclier: false, butMeteore: false,
+      etape: tournoiEtape, champion: false, fini: true, palier: varianteJeu === 'tournoi' ? tournoiEtape : 0,
+    };
+  }
+  function suiviActif() { return partieEnCours && mode !== MODES.duo && !!profil.pseudo && !gagnant; }
+  function sauverEnCours() {
+    if (!suiviActif()) return;
+    try { localStorage.setItem('pong.enCours', JSON.stringify({ pseudo: profil.pseudo, res: resultatAbandon() })); } catch (e) { /* stockage plein ou bloqué */ }
+  }
+  function effacerEnCours() {
+    partieEnCours = false; clearInterval(minuteurEnCours);
+    try { localStorage.removeItem('pong.enCours'); } catch (e) { /* rien */ }
+  }
+  function commencerSuivi() {
+    effacerEnCours();
+    partieEnCours = mode !== MODES.duo && !!profil.pseudo;
+    if (partieEnCours) { sauverEnCours(); minuteurEnCours = setInterval(sauverEnCours, 2000); }
+  }
+  function abandonnerPartie() {
+    if (!suiviActif()) { effacerEnCours(); return; }
+    const res = resultatAbandon();
+    effacerEnCours();
+    if (res.secs < 3 && !res.marques && !res.encaisses) return;   // lancée par erreur : on ne compte pas
+    dernierRes = res;
+    enregistrerResultat(res);
+  }
+  // Partie interrompue par la fermeture de la page : comptée dès que le compte est chargé
+  (function rattraperAbandon() {
+    let essais = 0;
+    const tenter = () => {
+      let enCours = null;
+      try { enCours = JSON.parse(localStorage.getItem('pong.enCours') || 'null'); } catch (e) { enCours = null; }
+      if (!enCours || !enCours.res || partieEnCours) return;
+      const pret = profil.pseudo && profil.pseudo === enCours.pseudo && (!partage || (uid && !lectureSeule));
+      if (pret) {
+        try { localStorage.removeItem('pong.enCours'); } catch (e) { /* rien */ }
+        const r = enCours.res;
+        if (r.secs >= 3 || r.marques || r.encaisses) enregistrerResultat({ ...r, abandon: true, gagne: false, egalite: false, champion: false });
+        return;
+      }
+      if (++essais < 90) setTimeout(tenter, 1000);
+    };
+    setTimeout(tenter, 1500);
+  })();
+
 function enregistrerResultat(res) {
-    if (res.gagne || res.egalite) Son.victoire(); else Son.defaite();
+    if (res.abandon) { /* pas de son pour un abandon */ } else if (res.gagne || res.egalite) Son.victoire(); else Son.defaite();
     if (mode === MODES.duo || mode === MODES.enligne || !profil.pseudo) return;
     const gagne = res.gagne && res.type !== 'survie';
-    let pts = res.type === 'survie' ? Math.floor(res.secs / 30) : (gagne ? POINTS[nomMode] : 0);
+    let pts = res.abandon ? 0 : res.type === 'survie' ? Math.floor(res.secs / 30) : (gagne ? POINTS[nomMode] : 0);
     if (res.champion) pts += 10;                        // gros bonus pour un tournoi gagné
-    const xpGagne = 10 + pts * 10 + (gagne ? 20 : 0) + Math.floor(res.record / 5) * 5 + (res.type === 'survie' ? Math.floor(res.secs / 10) * 2 : 0) + (res.champion ? 100 : 0);
+    const xpGagne = res.abandon ? 0 : 10 + pts * 10 + (gagne ? 20 : 0) + Math.floor(res.record / 5) * 5 + (res.type === 'survie' ? Math.floor(res.secs / 10) * 2 : 0) + (res.champion ? 100 : 0);
     partieInfo.pts = pts; partieInfo.xp = xpGagne;
     const appliquer = s => {
       const xp = (s.xp || 0) + xpGagne;
@@ -1718,6 +1776,7 @@ function enregistrerResultat(res) {
   }
 
   function finPartie() {
+    effacerEnCours();
     const secs = Math.floor(pasJeu / 60);
     const res = {
       type: varianteJeu, mode: nomMode, secs, record,
