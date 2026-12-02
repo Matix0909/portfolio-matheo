@@ -1182,7 +1182,11 @@ async function compte(inscription) {
   if (!auth) { elMsg.textContent = 'Connexion impossible pour le moment. Vérifie ta connexion internet et recharge la page.'; return; }
   elMsg.textContent = inscription ? 'Création du compte…' : 'Connexion…';
   try {
-    if (inscription) { pseudoEnAttente = p; await auth.createUserWithEmailAndPassword(courriel(p), m); }
+    if (inscription) {
+      // 1 compte par personne : un seul compte peut être créé sur cet appareil (commun aux deux jeux)
+      if (lire('jeux.compteCree', false)) { elMsg.textContent = 'Un compte existe déjà sur cet appareil (1 compte par personne). Connecte-toi avec ton pseudo.'; return; }
+      pseudoEnAttente = p; await auth.createUserWithEmailAndPassword(courriel(p), m); ecrire('jeux.compteCree', true);
+    }
     else await auth.signInWithEmailAndPassword(courriel(p), m);
     $('mdp').value = '';
   } catch (e) { pseudoEnAttente = null; elMsg.textContent = ERREURS[e.code] || 'Erreur : ' + (e.code || e.message); }
@@ -1265,6 +1269,7 @@ function enregistrerResultat(res) {
     if (!user) { uid = null; lectureSeule = true; profil.pseudo = ''; afficherProfil(); afficherClassement(); return; }
     let enLigne = null;
     try { const s = await dbRef.doc(COLL + '/' + user.uid).get(); if (s.exists) enLigne = s.data(); } catch (e) { /* hors ligne */ }
+    ecrire('jeux.compteCree', true);
     uid = user.uid; lectureSeule = false;
     profil.pseudo = (enLigne && enLigne.pseudo) || pseudoEnAttente || user.displayName || elPseudo.value.replace(/\s+/g, ' ').trim();
     if (enLigne) for (const [cle] of STYLES) if (enLigne[cle]) profil[cle] = enLigne[cle];
