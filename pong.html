@@ -1809,7 +1809,7 @@ function enregistrerResultat(res) {
     recherche = false;
     enLigne = { role, nomAdv, peerAdv, salle: null, pret: false, vu: Date.now(), yAdv: null, etat: null, scoresVus: [0, 0], debut: Date.now() };
     salon.presence({ etat: 'joue', depuis: null, defi: null }).catch(() => {});
-    try { enLigne.salle = await salon.join(nom, role === 'hote'); }
+    try { enLigne.salle = await salon.join(nom, role === 'hote', peerAdv); }
     catch (e) { enLigne = null; elNoteLigne.textContent = 'Impossible de rejoindre la partie, réessaie.'; majListeEnLigne(); return; }
     variante = 'classique';
     demarrer('enligne');
@@ -1922,7 +1922,7 @@ function enregistrerResultat(res) {
         return liste;
       },
       onPeers(cb, surErreur) { rappels.push(cb); if (surErreur) erreurs.push(surErreur); },
-      join: (nom, offreur) => rejoindreSalle(nom, offreur),
+      join: (nom, offreur, adv) => rejoindreSalle(nom, offreur, adv),
       fermer() {
         auRevoir(); ferme = true; desabon(); clearInterval(battement); clearInterval(tic); clearTimeout(minuteur);
         removeEventListener('pagehide', auRevoir);
@@ -1931,7 +1931,9 @@ function enregistrerResultat(res) {
   }
 
   // Salle privée à deux : connexion directe WebRTC, présence envoyée par un canal de données
-  function rejoindreSalle(nom, offreur) {
+  function rejoindreSalle(nom, offreur, adv) {
+    // seuls les deux joueurs listés dans « joueurs » ont accès à la salle (règles Firestore)
+    const joueurs = offreur ? [uid, String(adv)] : [String(adv), uid];
     const doc = dbRef.collection('pong_salles').doc(nom);
     const pc = new RTCPeerConnection({ iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] });
     const monCote = offreur ? 'iceHote' : 'iceInvite', autreCote = offreur ? 'iceInvite' : 'iceHote';
@@ -1940,7 +1942,18 @@ function enregistrerResultat(res) {
     const envoyer = () => { if (canal && canal.readyState === 'open') { try { canal.send(JSON.stringify(mienne)); } catch (e) { /* rien */ } } };
     const brancher = c => {
       canal = c;
-      c.onmessage = e => { try { sienne = JSON.parse(e.data); vuA = Date.now(); } catch (er) { /* message illisible */ } };
+      c.onmessage = e => {
+        if (typeof e.data !== 'string' || e.data.length > 2000) return;   // on ignore les messages anormaux
+        try {
+          const m = JSON.parse(e.data);
+          if (!m || typeof m !== 'object' || Array.isArray(m)) return;
+          const propre = {};
+          if (typeof m.y === 'number' && isFinite(m.y)) propre.y = m.y;
+          if (typeof m.vie === 'number') propre.vie = m.vie;
+          if (Array.isArray(m.e) && m.e.length <= 20 && m.e.every(n => typeof n === 'number' && isFinite(n))) propre.e = m.e;
+          sienne = { ...(sienne || {}), ...propre }; vuA = Date.now();
+        } catch (er) { /* message illisible */ }
+      };
       c.onopen = envoyer;
     };
     const ajouterCandidat = c => { if (distantPret) pc.addIceCandidate(c).catch(() => {}); else enAttente.push(c); };
@@ -1948,32 +1961,42 @@ function enregistrerResultat(res) {
       await pc.setRemoteDescription(desc); distantPret = true;
       while (enAttente.length) pc.addIceCandidate(enAttente.shift()).catch(() => {});
     };
-    pc.onicecandidate = e => { if (e.candidate && !fini) doc.collection(monCote).add(e.candidate.toJSON()).catch(() => {}); };
-    desabons.push(doc.collection(autreCote).onSnapshot(s => s.docChanges().forEach(ch => {
-      if (ch.type === 'added') ajouterCandidat(new RTCIceCandidate(ch.doc.data()));
-    }), () => {}));
+    let salleOk = false; const aEnvoyer = [];
+    const ecrireCandidat = c => doc.collection(monCote).add(c).catch(() => {});
+    pc.onicecandidate = e => { if (!e.candidate || fini) return; const c = e.candidate.toJSON(); if (salleOk) ecrireCandidat(c); else aEnvoyer.push(c); };
+    const salleCreee = () => {
+      if (salleOk || fini) return; salleOk = true;
+      while (aEnvoyer.length) ecrireCandidat(aEnvoyer.shift());
+      desabons.push(doc.collection(autreCote).onSnapshot(s => s.docChanges().forEach(ch => {
+        if (ch.type !== 'added') return;
+        const d = ch.doc.data();
+        if (d && typeof d.candidate === 'string' && d.candidate.length < 1000) ajouterCandidat(new RTCIceCandidate(d));
+      }), () => {}));
+    };
     const vie = setInterval(envoyer, 500);   // signal de vie même quand le jeu est en pause
     let negocie = false;
     if (offreur) {
       brancher(pc.createDataChannel('pong', { ordered: false, maxRetransmits: 0 }));
       (async () => {
         const offre = await pc.createOffer(); await pc.setLocalDescription(offre);
-        await doc.set({ offre: { type: offre.type, sdp: offre.sdp }, cree: Date.now() }, { merge: true });
+        await doc.set({ joueurs, offre: { type: offre.type, sdp: offre.sdp }, cree: Date.now() });
+        salleCreee();
         desabons.push(doc.onSnapshot(s => {
           const d = s.data();
-          if (!negocie && d && d.reponse) { negocie = true; distant(new RTCSessionDescription(d.reponse)).catch(() => {}); }
+          if (!negocie && d && d.reponse && typeof d.reponse.sdp === 'string' && d.reponse.type === 'answer') { negocie = true; distant(new RTCSessionDescription(d.reponse)).catch(() => {}); }
         }, () => {}));
       })().catch(() => {});
     } else {
       pc.ondatachannel = e => brancher(e.channel);
       desabons.push(doc.onSnapshot(async s => {
         const d = s.data();
-        if (negocie || !d || !d.offre) return;
+        if (negocie || !d || !d.offre || typeof d.offre.sdp !== 'string' || d.offre.type !== 'offer') return;
         negocie = true;
         try {
           await distant(new RTCSessionDescription(d.offre));
           const rep = await pc.createAnswer(); await pc.setLocalDescription(rep);
-          await doc.set({ reponse: { type: rep.type, sdp: rep.sdp } }, { merge: true });
+          await doc.update({ reponse: { type: rep.type, sdp: rep.sdp } });
+          salleCreee();
         } catch (e) { /* l'autre verra que la connexion n'aboutit pas */ }
       }, () => {}));
     }
