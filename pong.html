@@ -1,4 +1,6 @@
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://*.googleapis.com https://www.gstatic.com; frame-src https://jeux-matixxs.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Pong galactique</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1006,7 +1008,7 @@
   function afficherClassement() {
     const O = ONGLETS[onglet], id = monId();
     const cmp = (a, b) => { const ta = O.tri(a), tb = O.tri(b); for (let i = 0; i < ta.length; i++) if (tb[i] !== ta[i]) return tb[i] - ta[i]; return 0; };
-    const liste = lignesClassement().filter(O.filtre).sort(cmp);
+    const liste = lignesClassement().filter(O.filtre).sort(cmp).slice(0, 30); // top 30 seulement
     const entete = $('enteteClassement');
     entete.textContent = '';
     for (const t of ['#', 'Pseudo', ...O.cols]) { const th = document.createElement('th'); th.scope = 'col'; th.textContent = t; entete.appendChild(th); }
@@ -1041,7 +1043,7 @@
       });
       elLignes.appendChild(tr);
     });
-    if (partage) elNote.textContent = 'Classement partagé entre tous les joueurs.';
+    if (partage) elNote.textContent = 'Top 30 des joueurs.';
     else elNote.textContent = 'Classement en ligne indisponible pour le moment (vérifie ta connexion internet).';
   }
 
@@ -1164,7 +1166,7 @@ let auth = null, pseudoEnAttente = null;
 const courriel = p => 'j-' + p.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_') + '@joueurs.jeux-matixxs.fr';
 const ERREURS = {
   'auth/invalid-credential': 'Pseudo ou mot de passe incorrect.', 'auth/wrong-password': 'Pseudo ou mot de passe incorrect.', 'auth/user-not-found': 'Ce compte n’existe pas. Clique sur « Créer un compte ».',
-  'auth/email-already-in-use': 'Ce pseudo est déjà pris, choisis-en un autre.', 'auth/weak-password': 'Le mot de passe doit faire au moins 6 caractères.',
+  'auth/email-already-in-use': 'Ce pseudo est déjà pris, choisis-en un autre.', 'auth/weak-password': 'Le mot de passe doit faire au moins 8 caractères.', 'auth/password-does-not-meet-requirements': 'Le mot de passe doit faire au moins 8 caractères.', 'auth/admin-restricted-operation': 'Les inscriptions sont fermées pour le moment.',
   'auth/too-many-requests': 'Trop d’essais. Attends un peu avant de réessayer.', 'auth/network-request-failed': 'Pas de connexion internet.',
 };
 function majCompte() {
@@ -1176,7 +1178,7 @@ async function compte(inscription) {
   const p = elPseudo.value.replace(/\s+/g, ' ').trim(), m = $('mdp').value;
   if (p.length < 2) { elMsg.textContent = 'Ton pseudo doit faire au moins 2 caractères.'; return; }
   if (!/^[\p{L}\p{N} _.\-]+$/u.test(p)) { elMsg.textContent = 'Utilise seulement des lettres, des chiffres, des espaces, « - », « _ » ou « . ».'; return; }
-  if (m.length < 6) { elMsg.textContent = 'Le mot de passe doit faire au moins 6 caractères.'; return; }
+  if (m.length < 8) { elMsg.textContent = 'Le mot de passe doit faire au moins 8 caractères.'; return; }
   if (!auth) { elMsg.textContent = 'Connexion impossible pour le moment. Vérifie ta connexion internet et recharge la page.'; return; }
   elMsg.textContent = inscription ? 'Création du compte…' : 'Connexion…';
   try {
