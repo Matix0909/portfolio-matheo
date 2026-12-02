@@ -168,7 +168,7 @@
   .st-zone h3 { margin: 8px 0 0; text-align: center; }
   .st-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 8px; }
   .st-tuile { padding: 10px 8px; border-radius: 10px; border: 1px solid var(--trait); background: var(--panneau); text-align: center; }
-  .st-tuile b { display: block; font-family: var(--titre); font-size: 17px; }
+  .st-tuile b { display: block; font-family: var(--titre); font-size: clamp(13px, 1.5vw, 17px); overflow-wrap: anywhere; }
   .st-tuile span { font-size: 13px; color: var(--doux); }
   .st-alerte { padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255, 79, 184, .5); background: rgba(255, 79, 184, .08); text-align: center; }
   .st-defile { overflow-x: auto; border: 1px solid var(--trait); border-radius: 10px; background: var(--panneau); }
