@@ -152,7 +152,9 @@
   .barre { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; width: 100%; max-width: 1000px; color: var(--doux); font-size: 14px; }
   .barre b { color: var(--texte); }
   .barre button { font: 700 14px var(--corps); letter-spacing: .06em; color: var(--texte); background: var(--panneau); border: 1px solid var(--trait); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
-  @media (max-width: 640px) {
+  .champ.compte { flex-wrap: wrap; justify-content: center; }
+.champ.compte input { flex: 1 1 150px; }
+@media (max-width: 640px) {
     .g4, .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .g6, .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .cache-mobile { display: none; }
@@ -168,7 +170,7 @@
     <div class="calque" id="menu">
       <div class="vue" id="vAccueil">
         <h1>ESQUIVE COSMIQUE</h1>
-        <p class="qui" id="qui">Crée ton profil pour apparaître au classement</p>
+        <p class="qui" id="qui">Connecte-toi pour jouer et apparaître au classement</p>
         <div class="grille g3">
           <button class="carte gros-btn" type="button" data-aller="vJouer" style="--c:#46f2ff"><b>JOUER</b><small>8 modes de jeu</small></button>
           <button class="carte gros-btn" type="button" data-aller="vClassement" style="--c:#ffd166"><b>CLASSEMENT</b><small>Les meilleurs pilotes</small></button>
@@ -208,11 +210,13 @@
           <div class="niv-haut"><b id="nivNom">CADET</b><span id="nivTexte">0 / 300 XP</span></div>
           <div class="barre-xp"><i id="nivBarre"></i></div>
         </div>
-        <form class="champ" id="formPseudo" novalidate>
-          <label for="pseudo" class="cache-mobile" style="align-self:center;color:var(--doux);font-size:13px">PSEUDO</label>
-          <input id="pseudo" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Ex. : Nova42">
-          <button class="bouton petit" type="submit">Enregistrer</button>
-        </form>
+        <form class="champ compte" id="formPseudo" novalidate>
+<input id="pseudo" type="text" maxlength="16" autocomplete="username" spellcheck="false" placeholder="Pseudo" aria-label="Pseudo">
+<input id="mdp" type="password" maxlength="64" autocomplete="current-password" placeholder="Mot de passe" aria-label="Mot de passe">
+<button class="bouton petit" type="submit">Se connecter</button>
+<button class="bouton petit" type="button" id="btnInscription">Créer un compte</button>
+</form>
+<div class="rangee" id="compteConnecte" hidden><span class="qui">Connecté : <b id="nomConnecte"></b></span><button class="bouton petit" type="button" id="btnDeconnexion">Se déconnecter</button></div>
         <p class="msg" id="msgProfil" role="status"></p>
         <div class="stats" id="grilleStats"></div>
         <div class="rangee">
@@ -308,6 +312,9 @@
   <span><button id="btnSon" type="button">Son : activé</button></span>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 (() => {
   // ===================== RÉGLAGES =====================
@@ -458,7 +465,7 @@
     }
     return p;
   }
-  let P = fusion(lire('esquive.profil', null));
+  let P = profilVierge();
   let modeChoisi = lire('esquive.mode', 'classique'); if (!MODES[modeChoisi]) modeChoisi = 'classique';
   let bossChoisi = 0;
   const meilleurRecord = (p = P) => Math.max(0, ...Object.values(p.records || {}), (p.jour || {}).score || 0);
@@ -761,7 +768,7 @@
   function afficherCalque(nom) { for (const [k, el] of Object.entries(calques)) el.hidden = k !== nom; }
   function aller(id) {
     attenteTouche = null;
-    if (id === 'vJouer' && !P.pseudo) { id = 'vProfil'; $('msgProfil').textContent = 'Choisis d’abord un pseudo pour apparaître au classement.'; }
+    if (id === 'vJouer' && !uid) { id = 'vProfil'; $('msgProfil').textContent = 'Connecte-toi ou crée un compte pour jouer.'; }
     else $('msgProfil').textContent = '';
     for (const v of VUES) $(v).hidden = v !== id;
     afficherCalque('menu');
@@ -805,7 +812,7 @@
       q.append('Pilote ');
       const b = document.createElement('b'); b.textContent = P.pseudo; q.append(b);
       q.append(` · ${niveau(P.xp).nom} · record ${fmt(meilleurRecord())} · ${fmt(P.poussiere)} ✦`);
-    } else q.textContent = 'Crée ton profil pour apparaître au classement';
+    } else q.textContent = 'Connecte-toi pour jouer et apparaître au classement';
     const bloc = $('missions'); bloc.textContent = '';
     const h = document.createElement('h3'); h.textContent = 'MISSIONS DU JOUR · 100 XP + 50 ✦ CHACUNE'; bloc.appendChild(h);
     for (const m of missionsDuJour()) {
@@ -860,28 +867,53 @@
   }
 
   // ===================== PROFIL, CLASSEMENT PARTAGÉ =====================
-  let partage = false, dbRef = null, uid = null, classement = [], ecriture = Promise.resolve(), lectureSeule = false;
-  function sauverProfil(distant) {
-    ecrire('esquive.profil', P);
-    if (distant && partage && !lectureSeule && P.pseudo) {
-      const ligne = { ...P, maj: Date.now() };
-      ecriture = ecriture.then(() => dbRef.doc('joueurs/' + uid).set(ligne)).catch(err => {
-        if (err && err.code === 'invalid_argument') { lectureSeule = true; $('msgProfil').textContent = 'Ce lien ne te permet pas d’enregistrer tes scores dans le classement partagé.'; }
-      });
-    }
+  const FIREBASE_CONFIG = { apiKey: 'AIzaSyBr4kWih_MQX67NtFTJ2hNZSeQ-cherHog', authDomain: 'jeux-matixxs.firebaseapp.com', projectId: 'jeux-matixxs', storageBucket: 'jeux-matixxs.firebasestorage.app', messagingSenderId: '996073941478', appId: '1:996073941478:web:cc76beddcd6949ae3ace27' };
+const COLL = 'esquive_joueurs';
+let partage = false, dbRef = null, auth = null, uid = null, classement = [], ecriture = Promise.resolve(), pseudoEnAttente = null;
+// Le pseudo sert d'identifiant : il est transformé en adresse technique, jamais affichée
+const courriel = p => 'j-' + p.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_') + '@joueurs.jeux-matixxs.fr';
+function sauverProfil(distant) {
+  if (!uid) return;
+  ecrire('esquive.profil.' + uid, P);
+  if (distant && dbRef && P.pseudo) {
+    const ligne = JSON.parse(JSON.stringify({ ...P, maj: Date.now() }));
+    ecriture = ecriture.then(() => dbRef.collection(COLL).doc(uid).set(ligne)).catch(() => { $('msgProfil').textContent = 'Impossible d’enregistrer en ligne pour le moment.'; });
   }
-  $('formPseudo').addEventListener('submit', e => {
-    e.preventDefault();
-    const p = $('pseudo').value.replace(/\s+/g, ' ').trim(), msg = $('msgProfil');
-    if (p.length < 2) { msg.textContent = 'Ton pseudo doit faire au moins 2 caractères.'; return; }
-    if (!/^[\p{L}\p{N} _.\-]+$/u.test(p)) { msg.textContent = 'Utilise seulement des lettres, des chiffres, des espaces, « - », « _ » ou « . ».'; return; }
-    if (partage && classement.some(r => r.id !== uid && (r.pseudo || '').toLowerCase() === p.toLowerCase())) { msg.textContent = 'Ce pseudo est déjà pris, choisis-en un autre.'; return; }
-    const ancien = P.pseudo; P.pseudo = p; sauverProfil(true);
-    msg.textContent = ancien && ancien !== p ? 'Pseudo modifié ! Ton profil garde tous ses scores.' : 'Profil enregistré ! Tu peux jouer.';
-    afficherProfil();
-  });
-  function afficherProfil() {
-    $('pseudo').value = P.pseudo;
+}
+const msgCompte = t => { $('msgProfil').textContent = t; };
+const ERREURS = {
+  'auth/invalid-credential': 'Pseudo ou mot de passe incorrect.', 'auth/wrong-password': 'Pseudo ou mot de passe incorrect.', 'auth/user-not-found': 'Ce compte n’existe pas. Clique sur « Créer un compte ».',
+  'auth/email-already-in-use': 'Ce pseudo est déjà pris, choisis-en un autre.', 'auth/weak-password': 'Le mot de passe doit faire au moins 6 caractères.',
+  'auth/too-many-requests': 'Trop d’essais. Attends un peu avant de réessayer.', 'auth/network-request-failed': 'Pas de connexion internet.',
+};
+function majCompte() {
+  const co = !!uid;
+  $('formPseudo').hidden = co; $('compteConnecte').hidden = !co;
+  $('nomConnecte').textContent = co ? P.pseudo : '';
+}
+function rafraichir() {
+  if (!$('vProfil').hidden) afficherProfil();
+  if (!$('vAccueil').hidden) afficherAccueil();
+  if (!$('vClassement').hidden) afficherClassement();
+}
+async function compte(inscription) {
+  const p = $('pseudo').value.replace(/\s+/g, ' ').trim(), m = $('mdp').value;
+  if (p.length < 2) return msgCompte('Ton pseudo doit faire au moins 2 caractères.');
+  if (!/^[\p{L}\p{N} _.\-]+$/u.test(p)) return msgCompte('Utilise seulement des lettres, des chiffres, des espaces, « - », « _ » ou « . ».');
+  if (m.length < 6) return msgCompte('Le mot de passe doit faire au moins 6 caractères.');
+  if (!auth) return msgCompte('Connexion impossible pour le moment. Vérifie ta connexion internet et recharge la page.');
+  msgCompte(inscription ? 'Création du compte…' : 'Connexion…');
+  try {
+    if (inscription) { pseudoEnAttente = p; await auth.createUserWithEmailAndPassword(courriel(p), m); }
+    else await auth.signInWithEmailAndPassword(courriel(p), m);
+    $('mdp').value = '';
+  } catch (e) { pseudoEnAttente = null; msgCompte(ERREURS[e.code] || 'Erreur : ' + (e.code || e.message)); }
+}
+$('formPseudo').addEventListener('submit', e => { e.preventDefault(); compte(false); });
+$('btnInscription').onclick = () => compte(true);
+$('btnDeconnexion').onclick = () => { if (auth) auth.signOut(); msgCompte('Tu es déconnecté.'); };
+function afficherProfil() {
+    majCompte();
     const nv = niveau(P.xp);
     $('nivNom').textContent = nv.nom;
     $('nivTexte').textContent = nv.max ? `Niveau ${nv.i + 1} · ${fmt(P.xp)} / ${fmt(nv.max)} XP` : `Niveau max · ${fmt(P.xp)} XP`;
@@ -997,8 +1029,8 @@
       const va = document.createElement('td'); va.textContent = (VAISSEAUX.find(v => v.id === r.vaisseau) || VAISSEAUX[0]).nom;
       tr.append(rang, nom, sc, va); tb.appendChild(tr);
     });
-    $('noteClassement').textContent = partage ? (onglet === 'jour' ? `Défi du ${aujourdhui().split('-').reverse().join('/')} : la même partie pour tout le monde.` : 'Classement partagé entre tous les pilotes de ce lien.')
-                                              : 'Classement de cet appareil. Le classement partagé marche depuis le lien de la page.';
+    $('noteClassement').textContent = partage ? (onglet === 'jour' ? `Défi du ${aujourdhui().split('-').reverse().join('/')} : la même partie pour tout le monde.` : 'Classement partagé entre tous les pilotes.')
+                                              : 'Classement en ligne indisponible pour le moment (vérifie ta connexion internet).';
   }
 
   // ===================== OPTIONS ET AIDE =====================
@@ -1646,29 +1678,34 @@
   }
 
   // ===================== CLASSEMENT PARTAGÉ =====================
-  (async () => {
-    if (!window.claude || typeof window.claude.use !== 'function') return;
-    let base = null, u = null;
-    try { [base, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); } catch (e) { return; }
-    if (!base || !u) return;
-    const id = await u.id(); if (!id) return;
-    dbRef = base; uid = id; partage = true;
-    let premier = true;
-    dbRef.collection('joueurs').onSnapshot(snap => {
-      classement = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      const moi = classement.find(r => r.id === uid);
-      if (moi && premier) {
-        const enLigne = fusion(moi);
-        if ((enLigne.xp || 0) >= P.xp) P = enLigne;
-        ecrire('esquive.profil', P);
-      }
-      if (!snap.metadata.fromCache) premier = false;
-      if (!$('vClassement').hidden) afficherClassement();
-      if (!$('vAccueil').hidden) afficherAccueil();
-    }, () => { partage = false; });
-  })();
+  (() => {
+  if (!window.firebase) return;
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    auth = firebase.auth(); dbRef = firebase.firestore();
+  } catch (e) { return; }
+  auth.onAuthStateChanged(async user => {
+    if (!user) { uid = null; P = profilVierge(); majCompte(); rafraichir(); return; }
+    let enLigne = null;
+    try { const s = await dbRef.collection(COLL).doc(user.uid).get(); if (s.exists) enLigne = s.data(); } catch (e) { /* hors ligne */ }
+    const local = lire('esquive.profil.' + user.uid, null);
+    uid = user.uid;
+    P = fusion(local && (!enLigne || (local.xp || 0) > (enLigne.xp || 0)) ? local : enLigne);
+    if (!P.pseudo) P.pseudo = pseudoEnAttente || user.displayName || $('pseudo').value.replace(/\s+/g, ' ').trim();
+    if (!user.displayName && P.pseudo) user.updateProfile({ displayName: P.pseudo }).catch(() => {});
+    pseudoEnAttente = null;
+    sauverProfil(true);
+    msgCompte('Connecté ! Tu peux jouer.');
+    majCompte(); rafraichir();
+  });
+  dbRef.collection(COLL).onSnapshot(snap => {
+    classement = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    partage = true;
+    if (!$('vClassement').hidden) afficherClassement();
+  }, () => { partage = false; });
+})();
 
-  // ===================== BOUCLE (60 pas par seconde) =====================
+// ===================== BOUCLE (60 pas par seconde) =====================
   let dernier = 0, reserve = 0;
   function boucle(ts) {
     try {
