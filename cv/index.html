@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CV &amp; Lettre de motivation — Mathéo Guéant</title>
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
@@ -51,7 +53,7 @@
   <section style="padding-top:0;border-top:none;">
     <div class="id-card">
       <div class="id-left">
-        <img src="photo-matheo.jpg" alt="Photo de Mathéo Guéant" class="cv-photo" onclick="openLightbox('photo-matheo.jpg', 'Photo de Mathéo Guéant', false)">
+        <img src="photo-matheo.jpg" alt="Photo de Mathéo Guéant" class="cv-photo" data-lb-src="photo-matheo.jpg" data-lb-alt="Photo de Mathéo Guéant">
         <div>
           <h3>Mathéo Guéant</h3>
           <div class="id-role">RÉSEAU — BTS SIO SISR</div>
@@ -62,7 +64,7 @@
 
     <div class="docs-grid">
       <article class="doc-card cv" id="cv">
-        <a class="doc-preview" href="CV-Matheo-Gueant.pdf?v=2" onclick="openLightbox('apercu-cv.jpg?v=2', 'Aperçu du CV', true); return false;" aria-label="Agrandir l'aperçu du CV">
+        <a class="doc-preview" href="CV-Matheo-Gueant.pdf?v=2" data-lb-src="apercu-cv.jpg?v=2" data-lb-alt="Aperçu du CV" data-lb-doc aria-label="Agrandir l'aperçu du CV">
           <img src="apercu-cv.jpg?v=2" alt="Aperçu du CV de Mathéo Guéant" loading="lazy">
           <span class="doc-zoom">
             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6M8 11h6"/></svg>
@@ -95,7 +97,7 @@
       </article>
 
       <article class="doc-card lettre" id="lettre">
-        <a class="doc-preview" href="Lettre-Motivation-Matheo-Gueant.pdf" onclick="openLightbox('apercu-lettre.jpg', 'Aperçu de la lettre de motivation', true); return false;" aria-label="Agrandir l'aperçu de la lettre de motivation">
+        <a class="doc-preview" href="Lettre-Motivation-Matheo-Gueant.pdf" data-lb-src="apercu-lettre.jpg" data-lb-alt="Aperçu de la lettre de motivation" data-lb-doc aria-label="Agrandir l'aperçu de la lettre de motivation">
           <img src="apercu-lettre.jpg" alt="Aperçu de la lettre de motivation de Mathéo Guéant" loading="lazy">
           <span class="doc-zoom">
             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6M8 11h6"/></svg>
@@ -135,7 +137,7 @@
   </footer>
 </div>
 
-<div class="lightbox" id="lightbox" onclick="this.classList.remove('open')">
+<div class="lightbox" id="lightbox">
   <img src="" alt="">
 </div>
 
