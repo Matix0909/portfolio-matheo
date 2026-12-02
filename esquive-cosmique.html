@@ -906,7 +906,11 @@ async function compte(inscription) {
   if (!auth) return msgCompte('Connexion impossible pour le moment. Vérifie ta connexion internet et recharge la page.');
   msgCompte(inscription ? 'Création du compte…' : 'Connexion…');
   try {
-    if (inscription) { pseudoEnAttente = p; await auth.createUserWithEmailAndPassword(courriel(p), m); }
+    if (inscription) {
+      // 1 compte par personne : un seul compte peut être créé sur cet appareil (commun aux deux jeux)
+      if (lire('jeux.compteCree', false)) { msgCompte('Un compte existe déjà sur cet appareil (1 compte par personne). Connecte-toi avec ton pseudo.'); return; }
+      pseudoEnAttente = p; await auth.createUserWithEmailAndPassword(courriel(p), m); ecrire('jeux.compteCree', true);
+    }
     else await auth.signInWithEmailAndPassword(courriel(p), m);
     $('mdp').value = '';
   } catch (e) { pseudoEnAttente = null; msgCompte(ERREURS[e.code] || 'Erreur : ' + (e.code || e.message)); }
@@ -1691,6 +1695,7 @@ function afficherProfil() {
     let enLigne = null;
     try { const s = await dbRef.collection(COLL).doc(user.uid).get(); if (s.exists) enLigne = s.data(); } catch (e) { /* hors ligne */ }
     const local = lire('esquive.profil.' + user.uid, null);
+    ecrire('jeux.compteCree', true);
     uid = user.uid;
     P = fusion(local && (!enLigne || (local.xp || 0) > (enLigne.xp || 0)) ? local : enLigne);
     if (!P.pseudo) P.pseudo = pseudoEnAttente || user.displayName || $('pseudo').value.replace(/\s+/g, ' ').trim();
