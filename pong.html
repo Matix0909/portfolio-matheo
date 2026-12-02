@@ -2043,7 +2043,7 @@ function enregistrerResultat(res) {
       });
       majListeEnLigne();
     }
-    if (!salon && salonBloque !== uid) {
+    if (!salon && (!uid || salonBloque !== uid)) {
       elListeLigne.textContent = '';
       elNoteLigne.textContent = partage ? 'Connecte-toi (onglet Profil) pour voir les joueurs connectés, ajouter des amis et les défier.'
         : 'Le jeu en ligne n’est pas disponible pour le moment.';
