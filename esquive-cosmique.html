@@ -163,6 +163,26 @@
     .amelio { grid-template-columns: minmax(0, 1fr) auto; }
     .amelio .crans { grid-column: 1; }
   }
+  .st-zone { width: min(100%, 760px); display: flex; flex-direction: column; gap: 10px; text-align: left; }
+  .st-zone > * { flex-shrink: 0; }
+  .st-zone h3 { margin: 8px 0 0; text-align: center; }
+  .st-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 8px; }
+  .st-tuile { padding: 10px 8px; border-radius: 10px; border: 1px solid var(--trait); background: var(--panneau); text-align: center; }
+  .st-tuile b { display: block; font-family: var(--titre); font-size: 17px; }
+  .st-tuile span { font-size: 13px; color: var(--doux); }
+  .st-alerte { padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255, 79, 184, .5); background: rgba(255, 79, 184, .08); text-align: center; }
+  .st-defile { overflow-x: auto; border: 1px solid var(--trait); border-radius: 10px; background: var(--panneau); }
+  .st-table { width: 100%; border-collapse: collapse; font-size: 15px; white-space: nowrap; }
+  .st-table th { font-size: 12px; color: var(--doux); font-weight: 600; text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--trait); }
+  .st-table td { text-align: right; padding: 7px 10px; border-top: 1px solid rgba(150, 140, 255, .12); font-variant-numeric: tabular-nums; }
+  .st-table th:first-child, .st-table td:first-child { text-align: left; }
+  .st-table td.mal { color: var(--rose); }
+  .st-pastille { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+  .st-histo { display: flex; flex-direction: column; gap: 6px; }
+  .st-ligne { display: grid; grid-template-columns: 96px 1fr auto auto; gap: 10px; align-items: center; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--trait); background: var(--panneau); }
+  .st-ligne small { color: var(--doux); }
+  .st-res { font-family: var(--titre); font-size: 11px; padding: 3px 8px; border-radius: 6px; border: 1px solid currentColor; }
+  .st-res.d { color: var(--rose); } .st-res.f { color: var(--vert); } .st-res.a { color: #ff9f43; }
 </style>
 
 <div class="borne">
@@ -173,10 +193,11 @@
       <div class="vue" id="vAccueil">
         <h1>ESQUIVE COSMIQUE</h1>
         <p class="qui" id="qui">Connecte-toi pour jouer et apparaître au classement</p>
-        <div class="grille g3">
+        <div class="grille g4">
           <button class="carte gros-btn" type="button" data-aller="vJouer" style="--c:#46f2ff"><b>JOUER</b><small>8 modes de jeu</small></button>
           <button class="carte gros-btn" type="button" data-aller="vClassement" style="--c:#ffd166"><b>CLASSEMENT</b><small>Les meilleurs pilotes</small></button>
           <button class="carte gros-btn" type="button" data-aller="vProfil" style="--c:#ff4fb8"><b>PROFIL</b><small>Pseudo, stats, succès</small></button>
+          <button class="carte gros-btn" type="button" data-aller="vStats" style="--c:#5dff9b"><b>STATS</b><small>Tout le détail de tes parties</small></button>
         </div>
         <div class="missions" id="missions"></div>
         <div class="rangee">
@@ -228,7 +249,13 @@
         </div>
       </div>
 
-      <div class="vue" id="vSucces" hidden>
+      <div class="vue" id="vStats" hidden>
+          <h2>STATISTIQUES</h2>
+          <p class="aide" id="noteStats"></p>
+          <div class="st-zone" id="contenuStats"></div>
+          <button class="bouton petit" type="button" data-aller="vAccueil">← Retour</button>
+        </div>
+        <div class="vue" id="vSucces" hidden>
         <h2>SUCCÈS</h2>
         <p class="aide" id="noteSucces"></p>
         <div class="grille-succes" id="grilleSucces"></div>
@@ -455,7 +482,7 @@
   // ===================== PROFIL =====================
   function lire(cle, defaut) { try { const v = localStorage.getItem(cle); return v ? JSON.parse(v) : defaut; } catch (e) { return defaut; } }
   function ecrire(cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
-  const profilVierge = () => ({ pseudo: '', xp: 0, poussiere: 0, records: { classique: 0, chrono: 0, unevie: 0, rafale: 0, miroir: 0 }, jour: { date: '', score: 0 },
+  const profilVierge = () => ({ details: {}, historique: [], pseudo: '', xp: 0, poussiere: 0, records: { classique: 0, chrono: 0, unevie: 0, rafale: 0, miroir: 0 }, jour: { date: '', score: 0 },
     stats: { parties: 0, etoiles: 0, froles: 0, boss: 0, comboMax: 1, zoneMax: 1, temps: 0, missions: 0, ennemis: 0 }, succes: [],
     amelio: { ruee: 0, bouclier: 0, batterie: 0, radar: 0, combo: 0 }, missions: { date: '', liste: [] },
     vaisseau: 'eclair', couleur: 'origine', trainee: 'classique', titre: 'recrue', cadre: 'aucun' });
@@ -676,6 +703,8 @@
   }
 
   function nouvellePartie() {
+    if (etat === 'jeu' || etat === 'pause') abandonEsq();   // relancée en cours = abandon
+    setTimeout(commencerSuiviEsq, 0);
     modeJeu = modeChoisi; M = MODES[modeJeu];
     alea = modeJeu === 'jour' ? mulberry(graine('esquive-' + aujourdhui())) : Math.random;
     U = modeJeu === 'jour' ? { ruee: 0, bouclier: 0, batterie: 0, radar: 0, combo: 0 } : P.amelio;
@@ -766,7 +795,7 @@
 
   // ===================== MENUS =====================
   const calques = { menu: $('menu'), pause: $('pause'), fin: $('fin') };
-  const VUES = ['vAccueil', 'vJouer', 'vClassement', 'vProfil', 'vSucces', 'vPerso', 'vHangar', 'vOptions', 'vAide'];
+  const VUES = ['vAccueil', 'vJouer', 'vClassement', 'vProfil', 'vStats', 'vSucces', 'vPerso', 'vHangar', 'vOptions', 'vAide'];
   function afficherCalque(nom) { for (const [k, el] of Object.entries(calques)) el.hidden = k !== nom; }
   function aller(id) {
     attenteTouche = null;
@@ -775,7 +804,7 @@
     for (const v of VUES) $(v).hidden = v !== id;
     afficherCalque('menu');
     ({ vAccueil: afficherAccueil, vJouer: afficherJouer, vClassement: afficherClassement, vProfil: afficherProfil, vSucces: afficherSucces,
-       vPerso: afficherPerso, vHangar: afficherHangar, vOptions: afficherOptions, vAide: afficherAide })[id]();
+       vPerso: afficherPerso, vStats: afficherStatsEsq, vHangar: afficherHangar, vOptions: afficherOptions, vAide: afficherAide })[id]();
     const b = $(id).querySelector('button:not(:disabled), input'); if (b) b.focus({ preventScroll: true });
   }
   document.querySelectorAll('[data-aller]').forEach(b => b.addEventListener('click', () => aller(b.dataset.aller)));
@@ -784,7 +813,7 @@
   $('btnLancer').onclick = nouvellePartie; $('btnRejouer').onclick = nouvellePartie;
   $('btnReprendre').onclick = reprendre;
   $('btnTerminer').onclick = () => { etat = 'jeu'; finPartie(M.zen ? 'BELLE BALADE !' : 'PARTIE TERMINÉE'); };
-  $('btnQuitter').onclick = () => { etat = 'menu'; Son.musique(false); zone = 0; aller('vAccueil'); };
+  $('btnQuitter').onclick = () => { abandonEsq(); etat = 'menu'; Son.musique(false); zone = 0; aller('vAccueil'); };
   $('btnMenuFin').onclick = () => { etat = 'menu'; zone = 0; decorPrec = -1; aller('vAccueil'); };
   document.addEventListener('visibilitychange', () => { if (document.hidden && etat === 'jeu') mettreEnPause(); });
 
@@ -1244,9 +1273,166 @@ function afficherProfil() {
   }
 
   // ===================== FIN DE PARTIE =====================
+    // ----- statistiques détaillées (par mode, ce qui t'a détruit, dernières parties) -----
+  // Une partie quittée par « Menu » ou en fermant la page compte comme abandon (sans points ni XP).
+  var partieSuivie = false, minuteurSuiviEsq = null;   // var : utilisables avant cette ligne
+  const ST_MODES = ['classique', 'chrono', 'unevie', 'jour', 'rafale', 'miroir', 'zen', 'entrainement'];
+  // ce qui a détruit le vaisseau : un boss (b0…b4, bf = boss final) ou une zone (z0…z4)
+  function causeEsq() {
+    const zi = Math.max(0, Math.min(zone, ZONES.length - 1));
+    if (boss && !boss.mort) return boss.final ? 'bf' : 'b' + zi;
+    return 'z' + zi;
+  }
+  function nomCauseEsq(c) {
+    const zi = Number(String(c).slice(1));
+    if (c === 'bf') return 'Boss final';
+    if (String(c)[0] === 'b' && ZONES[zi]) return ZONES[zi].boss;
+    if (String(c)[0] === 'z' && ZONES[zi]) return ZONES[zi].nom;
+    return 'Inconnu';
+  }
+  function resumePartieEsq(issue) {
+    return { mode: modeJeu, score: Math.round(score || 0), secs: Math.floor((tJeu || 0) / 60), zone: M && M.zen ? 1 : (zone || 0) + 1, issue,
+      cause: issue === 'd' ? causeEsq() : '', etoiles: stats.etoiles || 0, froles: stats.froles || 0, boss: stats.boss || 0,
+      ennemis: stats.ennemis || 0, chocs: stats.chocs || 0, combo: stats.multMax || 1 };
+  }
+  function enregistrerDetailsEsq(r) {
+    if (!r || !r.mode) return;
+    const det = P.details && typeof P.details === 'object' ? P.details : {};
+    const modes = { ...(det.modes || {}) }, causes = { ...(det.causes || {}) };
+    const x = { p: 0, d: 0, f: 0, a: 0, best: 0, tot: 0, t: 0, et: 0, fr: 0, bo: 0, en: 0, ch: 0, zm: 0, cm: 1, ...(modes[r.mode] || {}) };
+    x.p++; x[r.issue === 'a' ? 'a' : r.issue === 'd' ? 'd' : 'f']++;
+    if (r.issue !== 'a') { x.best = Math.max(x.best, r.score); x.tot += r.score; }
+    x.t += r.secs; x.et += r.etoiles; x.fr += r.froles; x.bo += r.boss; x.en += r.ennemis; x.ch += r.chocs;
+    x.zm = Math.max(x.zm, r.zone); x.cm = Math.max(x.cm, r.combo);
+    modes[r.mode] = x;
+    if (r.cause) causes[r.cause] = (causes[r.cause] || 0) + 1;
+    P.details = { modes, causes };
+    const ligne = [Date.now(), r.mode, r.score, r.secs, r.zone, r.issue, r.cause || ''].join('|');
+    P.historique = [ligne, ...(Array.isArray(P.historique) ? P.historique : [])].slice(0, 15);
+  }
+  function sauverSuiviEsq() {
+    if (!partieSuivie || !uid || !(etat === 'jeu' || etat === 'pause')) return;
+    try { localStorage.setItem('esquive.enCours', JSON.stringify({ uid, r: resumePartieEsq('a') })); } catch (e) { /* stockage bloqué */ }
+  }
+  function arreterSuiviEsq() {
+    partieSuivie = false; clearInterval(minuteurSuiviEsq);
+    try { localStorage.removeItem('esquive.enCours'); } catch (e) { /* rien */ }
+  }
+  function commencerSuiviEsq() {
+    arreterSuiviEsq();
+    partieSuivie = !!uid;
+    if (partieSuivie) { sauverSuiviEsq(); minuteurSuiviEsq = setInterval(sauverSuiviEsq, 2000); }
+  }
+  function abandonEsq() {
+    if (!partieSuivie || !(etat === 'jeu' || etat === 'pause')) { arreterSuiviEsq(); return; }
+    const r = resumePartieEsq('a');
+    arreterSuiviEsq();
+    if (r.secs < 3 && !r.score) return;   // lancée par erreur : on ne compte pas
+    enregistrerDetailsEsq(r); sauverProfil(true);
+  }
+  // partie interrompue par la fermeture de la page : comptée dès que le profil est chargé
+  (function rattraperAbandonEsq() {
+    let essais = 0;
+    const tenter = () => {
+      let enCours = null;
+      try { enCours = JSON.parse(localStorage.getItem('esquive.enCours') || 'null'); } catch (e) { enCours = null; }
+      if (!enCours || !enCours.r || partieSuivie) return;
+      if (uid && uid === enCours.uid && P.pseudo) {
+        try { localStorage.removeItem('esquive.enCours'); } catch (e) { /* rien */ }
+        if (enCours.r.secs >= 3 || enCours.r.score) { enregistrerDetailsEsq({ ...enCours.r, issue: 'a', cause: '' }); sauverProfil(true); }
+        return;
+      }
+      if (++essais < 90) setTimeout(tenter, 1000);
+    };
+    setTimeout(tenter, 1500);
+  })();
+
+  // ----- écran Statistiques -----
+  const dureeEsq = s => {
+    s = Math.round(s || 0);
+    if (s >= 3600) return Math.floor(s / 3600) + ' h ' + String(Math.floor(s % 3600 / 60)).padStart(2, '0');
+    if (s >= 60) return Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0');
+    return s + ' s';
+  };
+  function stEl(tag, classe, texte) {
+    const e = document.createElement(tag);
+    if (classe) e.className = classe;
+    if (texte !== undefined) e.textContent = texte;
+    return e;
+  }
+  function stTable(titres, lignes) {
+    const env = stEl('div', 'st-defile'), tb = stEl('table', 'st-table'), th = stEl('thead'), tr0 = stEl('tr'), corps = stEl('tbody');
+    titres.forEach(x => tr0.appendChild(stEl('th', '', x)));
+    th.appendChild(tr0); tb.appendChild(th);
+    for (const l of lignes) {
+      const tr = stEl('tr');
+      l.forEach((c, i) => {
+        const o = c && typeof c === 'object';
+        const td = stEl('td', o && c.classe ? c.classe : '', o ? c.texte : String(c));
+        if (i === 0 && o && c.couleur) { const pt = stEl('i', 'st-pastille'); pt.style.background = c.couleur; td.prepend(pt); }
+        tr.appendChild(td);
+      });
+      corps.appendChild(tr);
+    }
+    tb.appendChild(corps); env.appendChild(tb);
+    return env;
+  }
+  function afficherStatsEsq() {
+    const zoneEl = $('contenuStats'), note = $('noteStats');
+    zoneEl.textContent = '';
+    if (!uid || !P.pseudo) { note.textContent = 'Connecte-toi pour voir tes statistiques.'; return; }
+    note.textContent = 'Toutes tes parties. Une partie quittée par « Menu » compte comme abandon. Le détail par mode compte depuis l’ajout des statistiques.';
+    const s = P.stats || {}, det = P.details || {}, modes = det.modes || {}, causes = det.causes || {};
+    const somme = k => Object.values(modes).reduce((a, x) => a + ((x && x[k]) || 0), 0);
+    const tuiles = stEl('div', 'st-tuiles');
+    [['Parties', fmt(s.parties || 0)], ['Vaisseau détruit', fmt(somme('d'))], ['Abandons', fmt(somme('a'))], ['Meilleur score', fmt(meilleurRecord())],
+     ['Temps de jeu', dureeEsq(Math.floor((s.temps || 0) / 60))], ['Étoiles', fmt(s.etoiles || 0)], ['Frôlements', fmt(s.froles || 0)],
+     ['Boss vaincus', fmt(s.boss || 0)], ['Ennemis détruits', fmt(s.ennemis || 0)], ['Zone max', s.zoneMax || 1], ['Combo max', 'x' + (s.comboMax || 1)],
+     ['Chocs encaissés', fmt(somme('ch'))], ['Missions', fmt(s.missions || 0)], ['Niveau', niveau(P.xp || 0).nom]]
+      .forEach(([lbl, val]) => { const t0 = stEl('div', 'st-tuile'); t0.append(stEl('b', '', String(val)), stEl('span', '', lbl)); tuiles.appendChild(t0); });
+    zoneEl.append(stEl('h3', '', 'RÉSUMÉ'), tuiles);
+    // ce qui t'a détruit
+    const listeCauses = Object.entries(causes).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+    if (listeCauses.length) {
+      zoneEl.appendChild(stEl('div', 'st-alerte', 'Ce qui t’a le plus détruit : ' + nomCauseEsq(listeCauses[0][0]) + ' (' + listeCauses[0][1] + ' fois).'));
+    }
+    // par mode
+    const lignes = ST_MODES.filter(k => modes[k]).map(k => {
+      const o = modes[k], fin = (o.p || 0) - (o.a || 0);
+      return [{ texte: MODES[k] ? MODES[k].nom : k, couleur: MODES[k] ? MODES[k].c : '#a3a7cf' }, o.p || 0,
+        { texte: String(o.d || 0), classe: 'mal' }, o.a || 0, fmt(o.best || 0), fin > 0 ? fmt((o.tot || 0) / fin) : '—',
+        o.zm || 1, o.bo || 0, fmt(o.et || 0), fmt(o.fr || 0), dureeEsq(o.t || 0)];
+    });
+    zoneEl.appendChild(stEl('h3', '', 'PAR MODE DE JEU'));
+    zoneEl.appendChild(lignes.length
+      ? stTable(['Mode', 'Parties', 'Détruit', 'Abandons', 'Meilleur', 'Moyenne', 'Zone max', 'Boss', 'Étoiles', 'Frôlements', 'Temps'], lignes)
+      : stEl('p', 'aide', 'Joue une partie pour remplir ce tableau.'));
+    // causes de destruction
+    zoneEl.appendChild(stEl('h3', '', 'CE QUI T’A DÉTRUIT'));
+    zoneEl.appendChild(listeCauses.length
+      ? stTable(['Boss ou zone', 'Fois'], listeCauses.map(([c, n]) => [{ texte: nomCauseEsq(c), couleur: String(c)[0] === 'z' ? '#46f2ff' : '#ff4fb8' }, n]))
+      : stEl('p', 'aide', 'Ton vaisseau n’a pas encore été détruit depuis l’ajout des statistiques.'));
+    // dernières parties
+    zoneEl.appendChild(stEl('h3', '', 'DERNIÈRES PARTIES'));
+    const histo = stEl('div', 'st-histo');
+    for (const ligne of (Array.isArray(P.historique) ? P.historique : [])) {
+      const [ts, md, sc, sec, zn, is, ca] = String(ligne).split('|');
+      const d0 = new Date(Number(ts));
+      const quand = isNaN(d0) ? '' : d0.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) + ' ' + d0.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      const h = stEl('div', 'st-ligne');
+      const info = stEl('span', '', (MODES[md] ? MODES[md].nom : md) + ' · zone ' + zn + (ca ? ' · ' + nomCauseEsq(ca) : ''));
+      info.appendChild(stEl('small', '', ' · ' + dureeEsq(Number(sec))));
+      h.append(stEl('small', '', quand), info, stEl('b', '', fmt(Number(sc) || 0)),
+        stEl('span', 'st-res ' + (is === 'a' ? 'a' : is === 'd' ? 'd' : 'f'), is === 'a' ? 'ABANDON' : is === 'd' ? 'DÉTRUIT' : 'TERMINÉ'));
+      histo.appendChild(h);
+    }
+    zoneEl.appendChild(histo.children.length ? histo : stEl('p', 'aide', 'Tes prochaines parties apparaîtront ici.'));
+  }
+
   function finPartie(titre) {
     if (etat !== 'jeu' && etat !== 'pause') return;
     etat = 'fin'; Son.musique(false); Son.tension(false);
+    arreterSuiviEsq(); enregistrerDetailsEsq(resumePartieEsq(titre ? 'f' : 'd'));
     stats.sansChoc = Math.max(stats.sansChoc, tJeu - J.dernierChoc);
     stats.courbe.push(score);
     const lignes = [];
