@@ -264,6 +264,7 @@
 .champ.compte { flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
 .champ.compte input { flex: 1 1 150px; min-width: 0; }
 .stats-zone { width: min(100%, 720px); max-height: min(58vh, 460px); overflow: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+.stats-zone > * { flex-shrink: 0; }
 .stats-titre { font-family: var(--display); font-size: 10px; letter-spacing: .18em; color: var(--muted); margin: 8px 2px 0; }
 .stats-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
 .stats-tuile { padding: 10px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); text-align: center; }
