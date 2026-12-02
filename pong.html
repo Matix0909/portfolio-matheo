@@ -263,6 +263,15 @@
 #zoneConnexion { display: flex; flex-direction: column; gap: 8px; }
 .champ.compte { flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
 .champ.compte input { flex: 1 1 150px; min-width: 0; }
+.liste-ligne { max-height: clamp(160px, 30vw, 300px); }
+.titre-liste { font-family: var(--display); font-size: 10px; letter-spacing: .18em; color: var(--muted); margin: 6px 2px 0; }
+.ligne-joueur .actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.ligne-joueur span.hors { opacity: .55; }
+.ligne-joueur.defi-recu { border-color: #5dff9b; box-shadow: 0 0 14px rgba(93, 255, 155, .25); }
+.btn.mini { padding: 5px 9px; font-size: 10px; }
+.btn:disabled { opacity: .4; cursor: default; }
+.ami-ajout { width: min(100%, 520px); }
+.ami-ajout input { font-size: 14px; padding: 8px 12px; }
 </style>
 
 <canvas id="espace" aria-hidden="true"></canvas>
@@ -337,6 +346,10 @@
         <h2 class="titre2">EN LIGNE</h2>
         <p class="note" id="noteEnLigne">Connexion au salon…</p>
         <div class="liste-ligne" id="listeEnLigne" aria-live="polite"></div>
+        <div class="champ ami-ajout">
+          <input id="pseudoAmi" type="text" maxlength="16" spellcheck="false" autocomplete="off" placeholder="Pseudo d’un ami">
+          <button class="btn" id="btnAjoutAmi" type="button">+ Ajouter</button>
+        </div>
         <div class="options">
           <button class="btn plein" id="btnChercher" type="button" disabled>Chercher un adversaire</button>
           <button class="btn" type="button" data-aller="vAccueil">← Retour</button>
@@ -1449,7 +1462,7 @@ function enregistrerResultat(res) {
     if (['arrowup', 'arrowdown', ' '].includes(k) && enJeu) e.preventDefault();
     if (k === 'escape') { ouvrirMenu(); return; }
     if (k === ' ' && enJeu) { gagnant ? relancer() : basculerPause(); return; }
-    if (k === 'm' && document.activeElement !== elPseudo) { Son.basculer(); majBtnSon(); return; }
+    if (k === 'm' && !(document.activeElement && document.activeElement.tagName === 'INPUT')) { Son.basculer(); majBtnSon(); return; }
     touches[k] = true;
   });
   addEventListener('keyup', e => { touches[e.key.toLowerCase()] = false; });
@@ -1587,26 +1600,182 @@ function enregistrerResultat(res) {
   let noteTemp = null;   // message affiché quelques secondes (ex. adversaire parti)
   const nettoyer = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20) || 'x';
 
+  // ----- amis et défis -----
+  // Amis : liste personnelle enregistrée dans pong_amis/{uid}.
+  // Défi : on l'indique dans sa présence (defi: { a, t }) ; l'autre répond par accepte / refuse dans la sienne.
+  let amis = {}, desabonAmis = null, monDefi = null, minuteurDefi = null;
+  const defisIgnores = new Set();
+  const ETATS_LIGNE = { libre: 'dans le menu', cherche: 'cherche un adversaire', joue: 'en partie', hors: 'hors ligne' };
+  const elPseudoAmi = $('pseudoAmi'), btnAjoutAmi = $('btnAjoutAmi');
+  const nomDefi = (de, a, t) => 'defi-' + nettoyer(de) + '-' + nettoyer(a) + '-' + t;
+  const pseudoDe = p => String((p && p.presence && p.presence.pseudo) || 'Joueur').slice(0, 16);
+
+  function boutonMini(texte, action, plein, titre) {
+    const b = document.createElement('button'); b.type = 'button';
+    b.className = 'btn mini' + (plein ? ' plein' : ''); b.textContent = texte; b.onclick = action;
+    if (titre) b.title = titre;
+    return b;
+  }
+  function titreListe(t) { const d = document.createElement('div'); d.className = 'titre-liste'; d.textContent = t; return d; }
+  function ligneJoueur(nom, etat, actions, classe, texteEtat) {
+    const ligne = document.createElement('div'); ligne.className = 'ligne-joueur' + (classe ? ' ' + classe : '');
+    const b = document.createElement('b'); b.textContent = nom;
+    const droite = document.createElement('div'); droite.className = 'actions';
+    const sp = document.createElement('span'); sp.className = etat; sp.textContent = texteEtat || ETATS_LIGNE[etat] || 'dans le menu';
+    droite.append(sp, ...actions);
+    ligne.append(b, droite);
+    return ligne;
+  }
+  function boutonDefi(p) {
+    if (monDefi && monDefi.a === p.peer) return boutonMini('Annuler', () => annulerDefi('Défi annulé.'));
+    const b = boutonMini('Défier', () => envoyerDefi(p), true);
+    b.disabled = !!(enLigne || monDefi || p.presence.etat === 'joue');
+    return b;
+  }
+
   function majListeEnLigne() {
     if (!salon) return;
     const peers = salon.peers().filter(p => p.kind === 'viewer');
+    const autresP = peers.filter(p => !p.sameTab);
+    const parId = new Map(autresP.map(p => [p.peer, p]));
     elListeLigne.textContent = '';
-    const etats = { libre: 'dans le menu', cherche: 'cherche un adversaire', joue: 'en partie' };
-    for (const p of peers) {
-      const ligne = document.createElement('div'); ligne.className = 'ligne-joueur';
-      const b = document.createElement('b'); b.textContent = String(p.presence.pseudo || 'Joueur').slice(0, 16) + (p.sameTab ? ' (toi)' : '');
-      const sp = document.createElement('span'); const et = String(p.presence.etat || 'libre');
-      sp.textContent = etats[et] || 'dans le menu'; sp.className = et;
-      ligne.append(b, sp); elListeLigne.appendChild(ligne);
+    // défis reçus
+    for (const p of autresP) {
+      const d = p.presence.defi;
+      if (enLigne || !d || d.a !== uid || defisIgnores.has(p.peer + ':' + d.t)) continue;
+      elListeLigne.appendChild(ligneJoueur(pseudoDe(p), 'cherche', [
+        boutonMini('Accepter', () => accepterDefi(p), true),
+        boutonMini('Refuser', () => refuserDefi(p))
+      ], 'defi-recu', 'te défie !'));
     }
-    const autres = peers.filter(p => !p.sameTab).length;
+    // mes amis (connectés d'abord)
+    const ids = Object.keys(amis);
+    if (ids.length) {
+      elListeLigne.appendChild(titreListe('MES AMIS'));
+      ids.sort((a, b) => (parId.has(b) - parId.has(a)) || String(amis[a]).localeCompare(String(amis[b])));
+      for (const id of ids) {
+        const p = parId.get(id);
+        const actions = p ? [boutonDefi(p)] : [];
+        actions.push(boutonMini('✕', () => retirerAmi(id), false, 'Retirer de mes amis'));
+        elListeLigne.appendChild(ligneJoueur(p ? pseudoDe(p) : String(amis[id] || 'Joueur').slice(0, 16),
+          p ? String(p.presence.etat || 'libre') : 'hors', actions));
+      }
+    }
+    // joueurs connectés
+    elListeLigne.appendChild(titreListe('CONNECTÉS'));
+    for (const p of peers) {
+      if (!p.sameTab && amis[p.peer]) continue;   // déjà affiché dans les amis
+      const actions = p.sameTab ? [] : [boutonDefi(p), boutonMini('+ Ami', () => ajouterAmi(p.peer, p.presence.pseudo), false, 'Ajouter en ami')];
+      elListeLigne.appendChild(ligneJoueur(pseudoDe(p) + (p.sameTab ? ' (toi)' : ''), String(p.presence.etat || 'libre'), actions));
+    }
+    const autres = autresP.length;
     if (noteTemp && Date.now() < noteTemp.jusque) elNoteLigne.textContent = noteTemp.texte;
+    else if (monDefi) elNoteLigne.textContent = 'Défi envoyé à ' + monDefi.nom + '… en attente de sa réponse.';
     else elNoteLigne.textContent = recherche ? 'Recherche d’un adversaire… Dès qu’un autre joueur cherche aussi, la partie commence.'
-      : autres ? `${autres} autre${autres > 1 ? 's' : ''} joueur${autres > 1 ? 's' : ''} sur la page en ce moment.`
-      : 'Personne d’autre n’est sur la page pour l’instant. Partage le lien à un ami et cherchez un adversaire en même temps.';
-    btnChercher.disabled = false;
+      : autres ? autres + ' autre' + (autres > 1 ? 's' : '') + ' joueur' + (autres > 1 ? 's' : '') + ' connecté' + (autres > 1 ? 's' : '') + '. Défie-les directement ou ajoute-les en ami.'
+      : 'Personne d’autre n’est connecté pour l’instant. Ajoute tes amis avec leur pseudo pour les retrouver ici.';
+    btnChercher.disabled = !!monDefi;
     btnChercher.textContent = recherche ? 'Annuler la recherche' : 'Chercher un adversaire';
   }
+
+  function envoyerDefi(p) {
+    if (!salon || enLigne || monDefi) return;
+    if (!profil.pseudo) { aller('vProfil'); return; }
+    if (recherche) arreterRecherche();
+    const t = Date.now();
+    monDefi = { a: p.peer, nom: pseudoDe(p), t };
+    noteTemp = null;
+    salon.presence({ defi: { a: p.peer, t } }).catch(() => {});
+    clearTimeout(minuteurDefi);
+    minuteurDefi = setTimeout(() => { if (monDefi && monDefi.t === t) annulerDefi(monDefi.nom + ' n’a pas répondu.'); }, 45000);
+    majListeEnLigne();
+  }
+  function annulerDefi(message) {
+    if (!monDefi) return;
+    monDefi = null; clearTimeout(minuteurDefi);
+    if (salon) salon.presence({ defi: null }).catch(() => {});
+    if (message) noteTemp = { texte: message, jusque: Date.now() + 6000 };
+    majListeEnLigne();
+  }
+  function accepterDefi(p) {
+    const d = p.presence.defi;
+    if (!salon || !d || enLigne) return;
+    if (recherche) arreterRecherche();
+    if (monDefi) annulerDefi();
+    salon.presence({ accepte: { de: p.peer, t: d.t }, refuse: null }).catch(() => {});
+    commencerDuel(nomDefi(p.peer, uid, d.t), 'invite', pseudoDe(p), p.peer);
+  }
+  function refuserDefi(p) {
+    const d = p.presence.defi;
+    if (!salon || !d) return;
+    defisIgnores.add(p.peer + ':' + d.t);
+    salon.presence({ refuse: { de: p.peer, t: d.t } }).catch(() => {});
+    majListeEnLigne();
+  }
+  // Côté de celui qui a lancé le défi : on regarde la réponse de l'autre
+  function verifierDefi() {
+    if (!salon || !monDefi || enLigne) return;
+    const p = salon.peers().find(x => !x.sameTab && x.peer === monDefi.a);
+    if (!p) { annulerDefi(monDefi.nom + ' s’est déconnecté.'); return; }
+    const ac = p.presence.accepte, rf = p.presence.refuse;
+    if (ac && ac.de === uid && ac.t === monDefi.t) {
+      const d = monDefi; monDefi = null; clearTimeout(minuteurDefi);
+      commencerDuel(nomDefi(uid, d.a, d.t), 'hote', pseudoDe(p), d.a);
+    } else if (rf && rf.de === uid && rf.t === monDefi.t) annulerDefi(monDefi.nom + ' a refusé ton défi.');
+    else if (p.presence.etat === 'joue') annulerDefi(monDefi.nom + ' a commencé une autre partie.');
+  }
+
+  function ecouterAmis() {
+    if (desabonAmis) { desabonAmis(); desabonAmis = null; }
+    amis = {};
+    if (!dbRef || !uid) return;
+    desabonAmis = dbRef.collection('pong_amis').doc(uid).onSnapshot(s => {
+      amis = (s.exists && s.data().liste) || {};
+      majListeEnLigne();
+    }, () => {});
+  }
+  function ajouterAmi(id, pseudo) {
+    if (!dbRef || !uid || !id || id === uid) return;
+    const nom = String(pseudo || 'Joueur').slice(0, 16);
+    amis = { ...amis, [id]: nom };
+    noteTemp = { texte: nom + ' a été ajouté à tes amis.', jusque: Date.now() + 5000 };
+    majListeEnLigne();
+    dbRef.collection('pong_amis').doc(uid).set({ liste: { [id]: nom } }, { merge: true }).catch(() => {
+      noteTemp = { texte: 'Impossible d’enregistrer cet ami pour le moment.', jusque: Date.now() + 6000 }; majListeEnLigne();
+    });
+  }
+  function retirerAmi(id) {
+    if (!dbRef || !uid) return;
+    const reste = { ...amis }; delete reste[id]; amis = reste;
+    majListeEnLigne();
+    dbRef.collection('pong_amis').doc(uid).update({ ['liste.' + id]: firebase.firestore.FieldValue.delete() }).catch(() => {});
+  }
+  async function ajouterAmiParPseudo() {
+    const saisi = elPseudoAmi.value.replace(/\s+/g, ' ').trim();
+    if (!saisi) return;
+    const dire = t => { noteTemp = { texte: t, jusque: Date.now() + 6000 }; elNoteLigne.textContent = t; };
+    if (!uid || !dbRef) { dire('Connecte-toi (onglet Profil) pour ajouter des amis.'); return; }
+    const cle = saisi.toLowerCase();
+    if (cle === String(profil.pseudo || '').toLowerCase()) { dire('C’est ton propre pseudo !'); return; }
+    let id = null, pseudo = saisi;
+    const enLigneP = salon && salon.peers().find(p => !p.sameTab && String(p.presence.pseudo || '').toLowerCase() === cle);
+    const duClassement = (classement || []).find(r => String(r.pseudo || '').toLowerCase() === cle);
+    if (enLigneP) { id = enLigneP.peer; pseudo = pseudoDe(enLigneP); }
+    else if (duClassement) { id = duClassement.id; pseudo = duClassement.pseudo; }
+    else {
+      try {
+        const q = await dbRef.collection('pong_joueurs').where('pseudo', '==', saisi).limit(1).get();
+        if (!q.empty) { id = q.docs[0].id; pseudo = q.docs[0].data().pseudo || saisi; }
+      } catch (e) { /* hors ligne */ }
+    }
+    if (!id) { dire('Aucun joueur ne s’appelle « ' + saisi.slice(0, 16) + ' ».'); return; }
+    if (amis[id]) { dire(String(pseudo).slice(0, 16) + ' est déjà dans tes amis.'); return; }
+    elPseudoAmi.value = '';
+    ajouterAmi(id, pseudo);
+  }
+  btnAjoutAmi.onclick = ajouterAmiParPseudo;
+  elPseudoAmi.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ajouterAmiParPseudo(); } });
+
   function arreterRecherche() {
     if (!recherche) return;
     recherche = false;
@@ -1633,14 +1802,14 @@ function enregistrerResultat(res) {
     if (j >= attente.length) return;
     const moi = attente[i], adv = attente[j];
     const [a, b] = [moi.peer, adv.peer].sort();
-    commencerDuel('duel-' + nettoyer(a) + '-' + nettoyer(b), moi.peer < adv.peer ? 'hote' : 'invite', String(adv.presence.pseudo || 'Adversaire').slice(0, 16), adv.peer);
+    commencerDuel('duel-' + nettoyer(a) + '-' + nettoyer(b) + '-' + Math.max(Number(moi.presence.depuis) || 0, Number(adv.presence.depuis) || 0), moi.peer < adv.peer ? 'hote' : 'invite', String(adv.presence.pseudo || 'Adversaire').slice(0, 16), adv.peer);
   }
 
   async function commencerDuel(nom, role, nomAdv, peerAdv) {
     recherche = false;
     enLigne = { role, nomAdv, peerAdv, salle: null, pret: false, vu: Date.now(), yAdv: null, etat: null, scoresVus: [0, 0], debut: Date.now() };
-    salon.presence({ etat: 'joue', depuis: null }).catch(() => {});
-    try { enLigne.salle = await salon.join(nom); }
+    salon.presence({ etat: 'joue', depuis: null, defi: null }).catch(() => {});
+    try { enLigne.salle = await salon.join(nom, role === 'hote'); }
     catch (e) { enLigne = null; elNoteLigne.textContent = 'Impossible de rejoindre la partie, réessaie.'; majListeEnLigne(); return; }
     variante = 'classique';
     demarrer('enligne');
@@ -1710,23 +1879,156 @@ function enregistrerResultat(res) {
     }
   }
 
-  (async () => {
-    if (!window.claude || typeof window.claude.use !== 'function') {
-      elNoteLigne.textContent = 'Le jeu en ligne marche seulement depuis le lien de la page, pas avec le fichier ouvert sur ton ordinateur.';
-      btnChercher.disabled = true; return;
+  // ----- salon en ligne (Firebase) -----
+  // Présence de chaque joueur connecté : pong_enligne/{uid} (pseudo, état, défis), rafraîchie toutes les 20 s.
+  // La partie elle-même passe en direct entre les deux navigateurs (WebRTC) ;
+  // Firestore sert seulement à échanger les informations de connexion (pong_salles/{nom}).
+  const DUREE_VIE = 90000;
+  function creerSalonFirebase() {
+    if (!window.firebase || !dbRef || !uid) return null;
+    const moi = uid, FS = firebase.firestore;
+    const ref = dbRef.collection('pong_enligne');
+    let maPresence = {}, docs = new Map(), decalage = 0, minuteur = null, ferme = false;
+    const rappels = [], erreurs = [];
+    const ecrire = () => {
+      minuteur = null;
+      if (ferme) return;
+      ref.doc(moi).set({ ...maPresence, maj: FS.FieldValue.serverTimestamp() }).catch(() => {});
+    };
+    const planifier = () => { if (!minuteur) minuteur = setTimeout(ecrire, 200); };
+    const quand = d => (d.maj && d.maj.toMillis) ? d.maj.toMillis() - decalage : 0;
+    const prevenir = () => { for (const r of rappels) { try { r(); } catch (e) { /* rien */ } } };
+    const desabon = ref.where('maj', '>', FS.Timestamp.fromMillis(Date.now() - 10 * 60000)).onSnapshot(snap => {
+      const n = new Map();
+      snap.forEach(doc => {
+        const d = doc.data({ serverTimestamps: 'estimate' });
+        if (doc.id === moi && !doc.metadata.hasPendingWrites && d.maj && d.maj.toMillis) decalage = d.maj.toMillis() - Date.now();
+        n.set(doc.id, d);
+      });
+      docs = n; prevenir();
+    }, err => { for (const f of erreurs) f(err); });
+    const battement = setInterval(ecrire, 20000);
+    const tic = setInterval(prevenir, 5000);
+    const auRevoir = () => { if (!ferme) ref.doc(moi).delete().catch(() => {}); };
+    addEventListener('pagehide', auRevoir);
+    return {
+      presence(obj) { Object.assign(maPresence, obj); planifier(); return Promise.resolve(); },
+      peers() {
+        const liste = [{ peer: moi, kind: 'viewer', sameTab: true, presence: { ...maPresence }, updatedAt: Date.now() }];
+        for (const [id, d] of docs) {
+          const t = quand(d);
+          if (id !== moi && Date.now() - t < DUREE_VIE) liste.push({ peer: id, kind: 'viewer', sameTab: false, presence: d, updatedAt: t });
+        }
+        return liste;
+      },
+      onPeers(cb, surErreur) { rappels.push(cb); if (surErreur) erreurs.push(surErreur); },
+      join: (nom, offreur) => rejoindreSalle(nom, offreur),
+      fermer() {
+        auRevoir(); ferme = true; desabon(); clearInterval(battement); clearInterval(tic); clearTimeout(minuteur);
+        removeEventListener('pagehide', auRevoir);
+      }
+    };
+  }
+
+  // Salle privée à deux : connexion directe WebRTC, présence envoyée par un canal de données
+  function rejoindreSalle(nom, offreur) {
+    const doc = dbRef.collection('pong_salles').doc(nom);
+    const pc = new RTCPeerConnection({ iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] });
+    const monCote = offreur ? 'iceHote' : 'iceInvite', autreCote = offreur ? 'iceInvite' : 'iceHote';
+    let canal = null, sienne = null, vuA = 0, distantPret = false, fini = false;
+    const mienne = {}, enAttente = [], desabons = [];
+    const envoyer = () => { if (canal && canal.readyState === 'open') { try { canal.send(JSON.stringify(mienne)); } catch (e) { /* rien */ } } };
+    const brancher = c => {
+      canal = c;
+      c.onmessage = e => { try { sienne = JSON.parse(e.data); vuA = Date.now(); } catch (er) { /* message illisible */ } };
+      c.onopen = envoyer;
+    };
+    const ajouterCandidat = c => { if (distantPret) pc.addIceCandidate(c).catch(() => {}); else enAttente.push(c); };
+    const distant = async desc => {
+      await pc.setRemoteDescription(desc); distantPret = true;
+      while (enAttente.length) pc.addIceCandidate(enAttente.shift()).catch(() => {});
+    };
+    pc.onicecandidate = e => { if (e.candidate && !fini) doc.collection(monCote).add(e.candidate.toJSON()).catch(() => {}); };
+    desabons.push(doc.collection(autreCote).onSnapshot(s => s.docChanges().forEach(ch => {
+      if (ch.type === 'added') ajouterCandidat(new RTCIceCandidate(ch.doc.data()));
+    }), () => {}));
+    const vie = setInterval(envoyer, 500);   // signal de vie même quand le jeu est en pause
+    let negocie = false;
+    if (offreur) {
+      brancher(pc.createDataChannel('pong', { ordered: false, maxRetransmits: 0 }));
+      (async () => {
+        const offre = await pc.createOffer(); await pc.setLocalDescription(offre);
+        await doc.set({ offre: { type: offre.type, sdp: offre.sdp }, cree: Date.now() }, { merge: true });
+        desabons.push(doc.onSnapshot(s => {
+          const d = s.data();
+          if (!negocie && d && d.reponse) { negocie = true; distant(new RTCSessionDescription(d.reponse)).catch(() => {}); }
+        }, () => {}));
+      })().catch(() => {});
+    } else {
+      pc.ondatachannel = e => brancher(e.channel);
+      desabons.push(doc.onSnapshot(async s => {
+        const d = s.data();
+        if (negocie || !d || !d.offre) return;
+        negocie = true;
+        try {
+          await distant(new RTCSessionDescription(d.offre));
+          const rep = await pc.createAnswer(); await pc.setLocalDescription(rep);
+          await doc.set({ reponse: { type: rep.type, sdp: rep.sdp } }, { merge: true });
+        } catch (e) { /* l'autre verra que la connexion n'aboutit pas */ }
+      }, () => {}));
     }
-    try { salon = await window.claude.use('room'); } catch (e) { salon = null; }
-    if (!salon) {
-      elNoteLigne.textContent = 'Le jeu en ligne n’est pas disponible ici. Il faut être connecté et avoir accès à la page partagée.';
-      btnChercher.disabled = true; return;
-    }
-    salon.presence({ pseudo: (profil.pseudo || 'Joueur').slice(0, 16), etat: 'libre' }).catch(() => {});
-    salon.onPeers(() => { majListeEnLigne(); verifierAppariement(); }, () => {
-      salon = null; elNoteLigne.textContent = 'La connexion au salon a été perdue.'; btnChercher.disabled = true;
+    return Promise.resolve({
+      presence(obj) { Object.assign(mienne, obj); envoyer(); return Promise.resolve(); },
+      peers() {
+        const l = [{ peer: 'moi', kind: 'viewer', sameTab: true, presence: mienne, updatedAt: Date.now() }];
+        if (sienne) l.push({ peer: 'adversaire', kind: 'viewer', sameTab: false, presence: sienne, updatedAt: vuA });
+        return l;
+      },
+      leave() {
+        fini = true; clearInterval(vie); desabons.forEach(f => f());
+        try { if (canal) canal.close(); pc.close(); } catch (e) { /* déjà fermé */ }
+        if (offreur) setTimeout(() => doc.delete().catch(() => {}), 3000);
+        return Promise.resolve();
+      }
     });
-    setInterval(verifierAppariement, 1000);
-    majListeEnLigne();
-  })();
+  }
+
+  // Le salon s'ouvre dès qu'on est connecté à son compte, et se ferme à la déconnexion
+  let salonUid = null, salonBloque = null;
+  function fermerSalon() {
+    if (enLigne) { quitterDuel(); enJeu = false; menu.hidden = false; }
+    recherche = false; monDefi = null;
+    if (salon && salon.fermer) salon.fermer();
+    salon = null; salonUid = null;
+    if (desabonAmis) { desabonAmis(); desabonAmis = null; }
+    amis = {};
+  }
+  function surveillerSalon() {
+    if (salon && salonUid !== uid) fermerSalon();
+    if (!salon && uid && salonBloque !== uid) {
+      if (typeof RTCPeerConnection !== 'function') {
+        elNoteLigne.textContent = 'Ce navigateur ne permet pas le jeu en ligne.'; btnChercher.disabled = true; return;
+      }
+      try { salon = creerSalonFirebase(); } catch (e) { salon = null; }
+      if (!salon) return;
+      salonUid = uid;
+      ecouterAmis();
+      salon.presence({ pseudo: (profil.pseudo || 'Joueur').slice(0, 16), etat: 'libre', depuis: null, defi: null }).catch(() => {});
+      salon.onPeers(() => { majListeEnLigne(); verifierAppariement(); verifierDefi(); }, () => {
+        salonBloque = uid; fermerSalon();
+        elNoteLigne.textContent = 'Le salon en ligne est inaccessible (règles Firestore à vérifier).'; btnChercher.disabled = true;
+      });
+      majListeEnLigne();
+    }
+    if (!salon && salonBloque !== uid) {
+      elListeLigne.textContent = '';
+      elNoteLigne.textContent = partage ? 'Connecte-toi (onglet Profil) pour voir les joueurs connectés, ajouter des amis et les défier.'
+        : 'Le jeu en ligne n’est pas disponible pour le moment.';
+      btnChercher.disabled = true;
+    }
+  }
+  setInterval(() => { surveillerSalon(); verifierAppariement(); verifierDefi(); }, 1000);
+  surveillerSalon();
 
   // Espace / appui après une fin de partie : manche suivante du tournoi, ou nouvelle partie
   function relancer() {
