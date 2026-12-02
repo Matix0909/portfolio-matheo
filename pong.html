@@ -283,6 +283,10 @@
 .histo-ligne small { color: var(--muted); }
 .histo-ligne .res { font-family: var(--display); font-size: 10px; letter-spacing: .1em; padding: 3px 8px; border-radius: 6px; border: 1px solid currentColor; }
 .res.a { color: #ff9f43; } .res.v { color: #5dff9b; } .res.d { color: var(--pink); } .res.e { color: var(--gold); }
+.confirme { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(4, 3, 12, .72); border-radius: 14px; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.confirme[hidden] { display: none; }
+.confirme-boite { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px 28px; max-width: 440px; text-align: center; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); box-shadow: 0 0 40px rgba(255, 79, 216, .18); }
+.confirme-boite .note { font-size: 13px; }
 </style>
 
 <canvas id="espace" aria-hidden="true"></canvas>
@@ -296,6 +300,17 @@
     <div class="joueur droite"><span class="nom" id="nom1">IA</span><span class="pts" id="score1">0</span></div>
   </div>
   <div class="ecran" id="ecran">
+      <div class="confirme" id="confirmeQuitter" role="dialog" aria-modal="true" aria-labelledby="confirmeTitre" hidden>
+        <div class="confirme-boite">
+          <h2 class="titre2" id="confirmeTitre">QUITTER LA PARTIE ?</h2>
+          <p class="note" id="confirmeTexte"></p>
+          <div class="options">
+            <button class="btn" type="button" id="btnQuitterOui">Quitter la partie</button>
+            <button class="btn plein" type="button" id="btnQuitterNon">Continuer</button>
+          </div>
+          <p class="note">Échap pour continuer à jouer</p>
+        </div>
+      </div>
     <canvas id="jeu" width="900" height="600" aria-label="Terrain de Pong"></canvas>
     <div class="cadre"></div>
     <div class="menu" id="menu">
@@ -946,7 +961,7 @@
     lueurCadre('rgba(140,110,255,.55)');
     majHud();
   }
-  function ouvrirMenu() { abandonnerPartie(); if (typeof quitterDuel === 'function') quitterDuel(); enJeu = false; elNom[0].textContent = profil.pseudo || 'TOI'; elNom[1].textContent = 'IA'; scores = [0, 0]; majCadreHud(); menu.hidden = false; elChrono.style.color = ''; Son.musique(false); majTactile(); aller('vAccueil'); }
+  function ouvrirMenu() { if ($('confirmeQuitter')) $('confirmeQuitter').hidden = true; abandonnerPartie(); if (typeof quitterDuel === 'function') quitterDuel(); enJeu = false; elNom[0].textContent = profil.pseudo || 'TOI'; elNom[1].textContent = 'IA'; scores = [0, 0]; majCadreHud(); menu.hidden = false; elChrono.style.color = ''; Son.musique(false); majTactile(); aller('vAccueil'); }
 
   document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => demarrer(b.dataset.mode)));
 
@@ -1567,9 +1582,33 @@ function enregistrerResultat(res) {
   btnBonus.onclick = () => { optBonus = !optBonus; ecrire('pong.bonus', optBonus); majBtnBonus(); };
   majBtnBonus();
 
-  $('btnMenu').onclick = ouvrirMenu;
+  $('btnMenu').onclick = () => demanderQuitter();
   function basculerPause() { if (!enJeu || gagnant || enLigne) return; pause = !pause; btnPause.textContent = pause ? 'Reprendre' : 'Pause'; }
   btnPause.onclick = basculerPause;
+
+  // ----- confirmation avant de quitter une partie en cours (Échap ou bouton Menu) -----
+  const elConfirme = $('confirmeQuitter');
+  let pauseAvantConfirme = false;
+  function confirmeOuverte() { return !!elConfirme && !elConfirme.hidden; }
+  function demanderQuitter() {
+    if (!enJeu || gagnant) { ouvrirMenu(); return; }          // pas de partie en cours : on revient au menu directement
+    if (confirmeOuverte()) { fermerConfirme(); return; }      // Échap une 2e fois = on continue
+    pauseAvantConfirme = pause;
+    if (!pause) basculerPause();
+    $('confirmeTexte').textContent = (mode !== MODES.duo && profil.pseudo)
+      ? 'Si tu quittes maintenant, la partie sera comptée comme perdue (abandon) dans tes statistiques.'
+      : 'Si tu quittes maintenant, la partie en cours sera perdue.';
+    for (const k in touches) touches[k] = false;
+    elConfirme.hidden = false;
+    setTimeout(() => $('btnQuitterNon').focus(), 30);
+  }
+  function fermerConfirme() {
+    elConfirme.hidden = true;
+    if (pause && !pauseAvantConfirme) basculerPause();
+  }
+  $('btnQuitterNon').onclick = fermerConfirme;
+  $('btnQuitterOui').onclick = () => { elConfirme.hidden = true; ouvrirMenu(); };
+
   document.addEventListener('visibilitychange', () => { if (document.hidden && enJeu && !pause && !gagnant) basculerPause(); });
 
   const touches = {};
@@ -1613,6 +1652,12 @@ function enregistrerResultat(res) {
   let attenteTouche = null;   // action en cours de réglage dans Options
   addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
+    // fenêtre « Quitter la partie ? » ouverte : seuls Échap, Entrée et Tab agissent
+    if (typeof confirmeOuverte === 'function' && confirmeOuverte()) {
+      if (k === 'escape') { e.preventDefault(); fermerConfirme(); }
+      else if (!['enter', 'tab', ' '].includes(k)) e.preventDefault();
+      return;
+    }
     if (attenteTouche) {
       e.preventDefault();
       const action = attenteTouche; attenteTouche = null;
@@ -1626,7 +1671,7 @@ function enregistrerResultat(res) {
       return;
     }
     if (['arrowup', 'arrowdown', ' '].includes(k) && enJeu) e.preventDefault();
-    if (k === 'escape') { ouvrirMenu(); return; }
+    if (k === 'escape') { demanderQuitter(); return; }
     if (k === ' ' && enJeu) { gagnant ? relancer() : basculerPause(); return; }
     if (k === 'm' && !(document.activeElement && document.activeElement.tagName === 'INPUT')) { Son.basculer(); majBtnSon(); return; }
     touches[k] = true;
