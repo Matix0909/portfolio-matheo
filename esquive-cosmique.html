@@ -982,7 +982,7 @@
       td.textContent = onglet === 'jour' ? 'Personne n’a encore joué le défi d’aujourd’hui.' : 'Personne n’est encore classé ici. Joue une partie !';
       tr.appendChild(td); tb.appendChild(tr);
     }
-    liste.slice(0, 100).forEach((r, i) => {
+    liste.forEach((r, i) => {
       const tr = document.createElement('tr'); if (r.id === moiId) tr.className = 'moi';
       const rang = document.createElement('td'); rang.textContent = i + 1; if (i < 3) rang.className = 'rang' + (i + 1);
       const nom = document.createElement('td');
@@ -1654,7 +1654,7 @@
     const id = await u.id(); if (!id) return;
     dbRef = base; uid = id; partage = true;
     let premier = true;
-    dbRef.collection('joueurs').limit(500).onSnapshot(snap => {
+    dbRef.collection('joueurs').onSnapshot(snap => {
       classement = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       const moi = classement.find(r => r.id === uid);
       if (moi && premier) {
