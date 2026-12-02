@@ -556,6 +556,7 @@
     document.addEventListener(ev, function () { if (jeuActuel) setTimeout(function () { jeuActuel.ajuster(); jeuActuel.focus(); }, 200); });
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $('lightbox').classList.remove('open'); });
+  $('lightbox').addEventListener('click', function () { this.classList.remove('open'); });
   window.addEventListener('hashchange', route);
   renderFilters();
   renderGrid();
