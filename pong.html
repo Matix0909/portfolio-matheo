@@ -373,7 +373,7 @@
         <div class="variantes" role="group" aria-label="Type de partie">
           <button class="var" type="button" data-var="classique" aria-pressed="true">CLASSIQUE<small>Premier à 11 points</small></button>
           <button class="var" type="button" data-var="chrono" aria-pressed="false">CONTRE LA MONTRE<small>Le plus de buts en 2 min</small></button>
-          <button class="var" type="button" data-var="survie" aria-pressed="false">SURVIE<small>3 vies, balle qui accélère</small></button>
+          <button class="var" type="button" data-var="survie" aria-pressed="false">SURVIE<small>3 vies chacun, balle qui accélère</small></button>
           <button class="var" type="button" data-var="tournoi" aria-pressed="false">TOURNOI<small>Les 4 IA d’affilée</small></button>
           <button class="var" type="button" data-var="fondante" aria-pressed="false">FONDANTE<small>Ta raquette rétrécit</small></button>
           <button class="var" type="button" data-var="gravite" aria-pressed="false">GRAVITÉ<small>La balle tombe</small></button>
@@ -866,7 +866,7 @@
 
   // ----- types de partie, niveaux et succès -----
   const DUREE_CHRONO = 120 * 60;   // 2 minutes (en pas de jeu)
-  let variante = 'classique', varianteJeu = 'classique', vies = 3;
+  let variante = 'classique', varianteJeu = 'classique', vies = 3, viesIA = 3;
   let salon = null, enLigne = null, recherche = false;   // jeu en ligne (déclaré tôt : utilisé par le profil)
   const ORDRE_TOURNOI = ['facile', 'normal', 'difficile', 'impossible'];
   let tournoiEtape = 0, dernierRes = null;
@@ -937,7 +937,7 @@
     orbe = null; prochainBonus = 360; lenteur = 0;
     varianteJeu = (variante === 'survie' && nm === 'duo') ? 'classique' : variante;
     if (['tournoi', 'entrainement', 'quatre'].includes(varianteJeu) && nm === 'duo') varianteJeu = 'classique';
-    vies = 3;
+    vies = 3; viesIA = 3;
     partieInfo = { bonus: new Set(), bouclier: false, pireEcart: 0, nouveaux: [], niveauSup: '', pts: 0, xp: 0, butMeteore: false, rebondMeteore: false };
     asteroides = []; trouNoir = null; prochainAst = 240; prochainTrou = 900;
     elChrono.style.color = '';
@@ -1552,7 +1552,7 @@ function enregistrerResultat(res) {
   const AIDES = {
     classique: 'Premier à 11 points · une victoire rapporte des points au classement',
     chrono: '2 minutes : celui qui a marqué le plus de buts gagne · une victoire rapporte des points',
-    survie: 'Contre l’IA seulement · 3 vies · 1 point au classement toutes les 30 secondes tenues',
+    survie: 'Contre l’IA seulement · 3 vies chacun · enlève ses 3 vies pour gagner · 1 point au classement toutes les 30 secondes tenues',
     tournoi: 'Facile, Normal, Difficile puis Impossible, en 7 points chacun · une défaite et c’est fini · +10 pts si tu gagnes tout',
     fondante: 'Premier à 11 · chaque frappe fait rétrécir la raquette, elle reprend sa taille après chaque but',
     gravite: 'Premier à 11 · la balle tombe comme un vrai objet et rebondit au sol',
@@ -1789,7 +1789,9 @@ function enregistrerResultat(res) {
     partieInfo.pireEcart = Math.max(partieInfo.pireEcart, scores[1] - scores[0]);
     if (varianteJeu === 'survie') {
       if (cote === 1) { vies--; popup(vies > 0 ? `${vies} VIE${vies > 1 ? 'S' : ''} RESTANTE${vies > 1 ? 'S' : ''}` : 'PLUS DE VIE !', W / 2, H / 2 + 120, PINK, 28); }
+      else { viesIA--; popup(viesIA > 0 ? `IA : ${viesIA} VIE${viesIA > 1 ? 'S' : ''}` : 'L’IA N’A PLUS DE VIE !', W / 2, H / 2 + 120, GOLD, 28); }
       if (vies <= 0) gagnant = 'FIN DE LA SURVIE';
+      else if (viesIA <= 0) gagnant = 'TU AS GAGNÉ !';
     } else if (['classique', 'tournoi', 'fondante', 'gravite'].includes(varianteJeu)) {
       const but = butsPourGagner();
       if (scores[0] >= but) gagnant = mode === MODES.duo ? 'JOUEUR 1 GAGNE' : 'TU AS GAGNÉ !';
@@ -1825,7 +1827,7 @@ function enregistrerResultat(res) {
     const secs = Math.floor(pasJeu / 60);
     const res = {
       type: varianteJeu, mode: nomMode, secs, record,
-      gagne: varianteJeu === 'survie' ? secs >= 60 : varianteJeu === 'quatre' ? gagnant === 'TU AS GAGNÉ !' : scores[0] > scores[1],
+      gagne: varianteJeu === 'survie' ? (secs >= 60 || viesIA <= 0) : varianteJeu === 'quatre' ? gagnant === 'TU AS GAGNÉ !' : scores[0] > scores[1],
       egalite: !['survie', 'quatre'].includes(varianteJeu) && scores[0] === scores[1],
       marques: scores[0], encaisses: scores[1], pireEcart: partieInfo.pireEcart,
       bonus: partieInfo.bonus.size, optBonus, bouclier: partieInfo.bouclier, butMeteore: partieInfo.butMeteore,
@@ -2522,6 +2524,13 @@ function enregistrerResultat(res) {
           if (plein) { ctx.shadowColor = CJ1; ctx.shadowBlur = 10; }
           ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.29); ctx.fill(); ctx.shadowBlur = 0;
         }
+        texte('IA', W - 40, 26, 12, MUTED, 500);
+        for (let i = 0; i < 3; i++) {
+          const x = W - 72 - i * 20, y = 26, plein = i < viesIA;
+          ctx.fillStyle = plein ? PINK : 'rgba(255,255,255,.12)';
+          if (plein) { ctx.shadowColor = PINK; ctx.shadowBlur = 10; }
+          ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.29); ctx.fill(); ctx.shadowBlur = 0;
+        }
       }
       const NOMS_VAR = { fondante: 'RAQUETTE FONDANTE', gravite: 'GRAVITÉ', entrainement: 'ENTRAÎNEMENT · ÉCHAP POUR ARRÊTER' };
       if (NOMS_VAR[varianteJeu]) texte(NOMS_VAR[varianteJeu], W / 2, 24, 12, GOLD, 700);
@@ -2599,7 +2608,7 @@ function enregistrerResultat(res) {
               : (gagnant.includes('IA') || gagnant.includes('2') || gagnant === 'TOURNOI TERMINÉ' || gagnant === 'TU AS PERDU' ? PINK : CJ1);
       const secs = Math.floor(pasJeu / 60), duree = `${Math.floor(secs / 60)} min ${String(secs % 60).padStart(2, '0')} s`;
       texte(gagnant, W / 2, H / 2 - 60, gagnant.length > 16 ? 40 : 50, c, 900, 35);
-      texte(varianteJeu === 'survie' ? `Tu as tenu ${duree}`
+      texte(varianteJeu === 'survie' ? (viesIA <= 0 ? `IA éliminée en ${duree}` : `Tu as tenu ${duree}`)
             : varianteJeu === 'quatre' ? (gagnant === 'ÉLIMINÉ !' ? `Éliminé après ${duree}` : `Dernier en vie après ${duree}`)
             : `${scores[0]}  –  ${scores[1]}   ·   ${duree}`, W / 2, H / 2, 26, FG, 500);
       texte(`Plus longue série : ${record} échange${record > 1 ? 's' : ''}` + (partieInfo.xp ? `   ·   +${partieInfo.xp} XP` : ''), W / 2, H / 2 + 36, 16, GOLD, 500);
