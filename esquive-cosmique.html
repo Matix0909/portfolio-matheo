@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="fr">
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://*.googleapis.com https://www.gstatic.com; frame-src https://jeux-matixxs.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Esquive cosmique</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -883,7 +885,7 @@ function sauverProfil(distant) {
 const msgCompte = t => { $('msgProfil').textContent = t; };
 const ERREURS = {
   'auth/invalid-credential': 'Pseudo ou mot de passe incorrect.', 'auth/wrong-password': 'Pseudo ou mot de passe incorrect.', 'auth/user-not-found': 'Ce compte n’existe pas. Clique sur « Créer un compte ».',
-  'auth/email-already-in-use': 'Ce pseudo est déjà pris, choisis-en un autre.', 'auth/weak-password': 'Le mot de passe doit faire au moins 6 caractères.',
+  'auth/email-already-in-use': 'Ce pseudo est déjà pris, choisis-en un autre.', 'auth/weak-password': 'Le mot de passe doit faire au moins 8 caractères.', 'auth/password-does-not-meet-requirements': 'Le mot de passe doit faire au moins 8 caractères.', 'auth/admin-restricted-operation': 'Les inscriptions sont fermées pour le moment.',
   'auth/too-many-requests': 'Trop d’essais. Attends un peu avant de réessayer.', 'auth/network-request-failed': 'Pas de connexion internet.',
 };
 function majCompte() {
@@ -900,7 +902,7 @@ async function compte(inscription) {
   const p = $('pseudo').value.replace(/\s+/g, ' ').trim(), m = $('mdp').value;
   if (p.length < 2) return msgCompte('Ton pseudo doit faire au moins 2 caractères.');
   if (!/^[\p{L}\p{N} _.\-]+$/u.test(p)) return msgCompte('Utilise seulement des lettres, des chiffres, des espaces, « - », « _ » ou « . ».');
-  if (m.length < 6) return msgCompte('Le mot de passe doit faire au moins 6 caractères.');
+  if (m.length < 8) return msgCompte('Le mot de passe doit faire au moins 8 caractères.');
   if (!auth) return msgCompte('Connexion impossible pour le moment. Vérifie ta connexion internet et recharge la page.');
   msgCompte(inscription ? 'Création du compte…' : 'Connexion…');
   try {
@@ -1005,7 +1007,7 @@ function afficherProfil() {
       bo.appendChild(b);
     }
     const O = ONGLETS[onglet], moiId = partage ? uid : 'moi';
-    const liste = (partage ? classement : (P.pseudo ? [{ ...P, id: 'moi' }] : [])).filter(r => r.pseudo && O.val(r) > 0).sort((a, b) => O.val(b) - O.val(a));
+    const liste = (partage ? classement : (P.pseudo ? [{ ...P, id: 'moi' }] : [])).filter(r => r.pseudo && O.val(r) > 0).sort((a, b) => O.val(b) - O.val(a)).slice(0, 30); // top 30 seulement
     const en = $('entete'); en.textContent = '';
     for (const t of ['#', 'Pilote', O.xp ? 'XP' : 'Score', 'Vaisseau']) { const th = document.createElement('th'); th.textContent = t; en.appendChild(th); }
     const tb = $('lignes'); tb.textContent = '';
@@ -1029,7 +1031,7 @@ function afficherProfil() {
       const va = document.createElement('td'); va.textContent = (VAISSEAUX.find(v => v.id === r.vaisseau) || VAISSEAUX[0]).nom;
       tr.append(rang, nom, sc, va); tb.appendChild(tr);
     });
-    $('noteClassement').textContent = partage ? (onglet === 'jour' ? `Défi du ${aujourdhui().split('-').reverse().join('/')} : la même partie pour tout le monde.` : 'Classement partagé entre tous les pilotes.')
+    $('noteClassement').textContent = partage ? (onglet === 'jour' ? `Défi du ${aujourdhui().split('-').reverse().join('/')} : la même partie pour tout le monde.` : 'Top 30 des pilotes.')
                                               : 'Classement en ligne indisponible pour le moment (vérifie ta connexion internet).';
   }
 
