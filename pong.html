@@ -258,6 +258,9 @@
   }
   .btn:hover, .btn:focus-visible { border-color: var(--cyan); color: var(--cyan); outline: none; }
   @media (max-width: 520px) { .menu p.aide { display: none; } .keys { font-size: 12px; } }
+#zoneConnexion { display: flex; flex-direction: column; gap: 8px; }
+.champ.compte { flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.champ.compte input { flex: 1 1 150px; min-width: 0; }
 </style>
 
 <canvas id="espace" aria-hidden="true"></canvas>
@@ -277,7 +280,7 @@
       <!-- Accueil -->
       <div class="vue" id="vAccueil">
         <h1>PONG</h1>
-        <p class="qui" id="qui">Crée ton profil pour apparaître au classement</p>
+        <p class="qui" id="qui">Connecte-toi pour jouer et apparaître au classement</p>
         <div class="accueil">
           <button class="gros" type="button" data-aller="vModes" style="--c:#3ff0ff">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
@@ -397,13 +400,20 @@
           <div class="barre"><i id="nivBarre"></i></div>
         </div>
         <form class="profil" id="formProfil" novalidate>
-          <label for="pseudo">TON PSEUDO</label>
-          <div class="champ">
-            <input id="pseudo" name="pseudo" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Ex. : Comète42">
-            <button class="btn plein" type="submit">Enregistrer</button>
-          </div>
-          <p class="msg" id="msgProfil" role="status"></p>
-        </form>
+<label for="pseudo">CONNEXION</label>
+<div id="zoneConnexion">
+<div class="champ compte">
+<input id="pseudo" name="pseudo" type="text" maxlength="16" autocomplete="username" spellcheck="false" placeholder="Pseudo">
+<input id="mdp" name="mdp" type="password" maxlength="64" autocomplete="current-password" placeholder="Mot de passe" aria-label="Mot de passe">
+</div>
+<div class="champ compte">
+<button class="btn plein" type="submit">Se connecter</button>
+<button class="btn" type="button" id="btnInscription">Créer un compte</button>
+</div>
+</div>
+<div class="champ compte" id="compteConnecte" hidden><span>Connecté : <b id="nomConnecte"></b></span><button class="btn" type="button" id="btnDeconnexion">Se déconnecter</button></div>
+<p class="msg" id="msgProfil" role="status"></p>
+</form>
         <div class="stats">
           <div class="stat"><b id="stPoints">0</b><span>Points</span></div>
           <div class="stat"><b id="stVict">0</b><span>Victoires</span></div>
@@ -469,6 +479,9 @@
   </div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 (() => {
   const W = 900, H = 600;
@@ -929,7 +942,7 @@
   // stockage sur l'appareil (utilisé quand le classement partagé n'est pas disponible)
   function lire(cle, defaut) { try { const v = localStorage.getItem(cle); return v ? JSON.parse(v) : defaut; } catch (e) { return defaut; } }
   function ecrire(cle, val) { try { localStorage.setItem(cle, JSON.stringify(val)); } catch (e) { /* stockage indisponible */ } }
-  profil.pseudo = lire('pong.pseudo', '');
+  profil.pseudo = '';
   Object.assign(profil, lire('pong.style', {}));
   optBonus = lire('pong.bonus', true);
   let joueursLocaux = lire('pong.joueurs', {});
@@ -942,7 +955,7 @@
     elMsg.textContent = '';
     if (id === 'vModes' && !profil.pseudo) {
       id = 'vProfil';
-      elMsg.textContent = 'Choisis d’abord un pseudo pour apparaître au classement.';
+      elMsg.textContent = 'Connecte-toi ou crée un compte pour jouer.';
     }
     for (const v of VUES) $(v).hidden = v !== id;
     if (id === 'vProfil') { elPseudo.value = profil.pseudo; afficherProfil(); setTimeout(() => elPseudo.focus(), 30); }
@@ -1028,8 +1041,8 @@
       });
       elLignes.appendChild(tr);
     });
-    if (partage) elNote.textContent = 'Classement partagé : tous les joueurs qui ouvrent ce lien y apparaissent.';
-    else elNote.textContent = 'Classement de cet appareil : un seul compte par joueur, renommable dans Profil.';
+    if (partage) elNote.textContent = 'Classement partagé entre tous les joueurs.';
+    else elNote.textContent = 'Classement en ligne indisponible pour le moment (vérifie ta connexion internet).';
   }
 
   function afficherSucces() {
@@ -1052,7 +1065,7 @@
     if (partage && !lectureSeule && profil.pseudo) {
       enFile(async () => {
         const ligne = await lireMaLigne();
-        await dbRef.doc('joueurs/' + uid).set({ ...ligne, pseudo: profil.pseudo, ...styleProfil(), maj: Date.now() });
+        await dbRef.doc(COLL + '/' + uid).set({ ...ligne, pseudo: profil.pseudo, ...styleProfil(), maj: Date.now() });
       });
     }
     afficherProfil();
@@ -1090,6 +1103,7 @@
     }
   }
   function afficherProfil() {
+majCompte();
     const s = mesStats();
     // si un style n'est plus débloqué (par ex. autre pseudo), on revient au style de base
     const nvIdx = niveau(s.xp || 0).i;
@@ -1120,7 +1134,7 @@
       elQui.append('Connecté en tant que ');
       const b = document.createElement('b'); b.textContent = profil.pseudo; elQui.append(b);
       elQui.append(` · ${s.points || 0} pt${(s.points || 0) > 1 ? 's' : ''}`);
-    } else elQui.textContent = 'Crée ton profil pour apparaître au classement';
+    } else elQui.textContent = 'Connecte-toi pour jouer et apparaître au classement';
   }
 
   // Écritures partagées : une à la fois
@@ -1139,42 +1153,43 @@
     return ecriture;
   }
   async function lireMaLigne() {
-    const snap = await dbRef.doc('joueurs/' + uid).get();
+    const snap = await dbRef.doc(COLL + '/' + uid).get();
     return snap.exists ? { ...vierge(profil.pseudo), ...snap.data() } : vierge(profil.pseudo);
   }
 
-  $('formProfil').addEventListener('submit', e => {
-    e.preventDefault();
-    const p = elPseudo.value.replace(/\s+/g, ' ').trim();
-    if (p.length < 2) { elMsg.textContent = 'Ton pseudo doit faire au moins 2 caractères.'; return; }
-    if (!/^[\p{L}\p{N} _.\-]+$/u.test(p)) { elMsg.textContent = 'Utilise seulement des lettres, des chiffres, des espaces, « - », « _ » ou « . ».'; return; }
-    const ancien = profil.pseudo;
-    // Un seul compte par personne : changer de pseudo renomme le compte (les points sont gardés),
-    // et un pseudo déjà utilisé par quelqu'un d'autre est refusé.
-    const monCompte = partage ? uid : (ancien ? cleLocale(ancien) : null);
-    const pris = lignesClassement().find(r => r.pseudo && r.pseudo.toLowerCase() === p.toLowerCase() && r.id !== monCompte);
-    if (pris) { elMsg.textContent = 'Ce pseudo est déjà pris, choisis-en un autre.'; return; }
-    if (!partage && ancien && cleLocale(ancien) !== cleLocale(p) && joueursLocaux[cleLocale(ancien)]) {
-      joueursLocaux[cleLocale(p)] = { ...joueursLocaux[cleLocale(ancien)], pseudo: p };
-      delete joueursLocaux[cleLocale(ancien)];
-      ecrire('pong.joueurs', joueursLocaux);
-    } else if (!partage && joueursLocaux[cleLocale(p)]) {
-      joueursLocaux[cleLocale(p)].pseudo = p;
-      ecrire('pong.joueurs', joueursLocaux);
-    }
-    profil.pseudo = p;
-    ecrire('pong.pseudo', p);
-    elMsg.textContent = ancien && ancien !== p ? 'Pseudo modifié ! Ton compte garde tous ses points.' : 'Profil enregistré ! Tu peux jouer.';
-    if (partage && !lectureSeule) {
-      enFile(async () => {
-        const ligne = await lireMaLigne();
-        await dbRef.doc('joueurs/' + uid).set({ ...ligne, pseudo: p, ...styleProfil(), maj: Date.now() });
-      });
-    }
-    afficherProfil();
-  });
+  const FIREBASE_CONFIG = { apiKey: 'AIzaSyBr4kWih_MQX67NtFTJ2hNZSeQ-cherHog', authDomain: 'jeux-matixxs.firebaseapp.com', projectId: 'jeux-matixxs', storageBucket: 'jeux-matixxs.firebasestorage.app', messagingSenderId: '996073941478', appId: '1:996073941478:web:cc76beddcd6949ae3ace27' };
+const COLL = 'pong_joueurs';
+let auth = null, pseudoEnAttente = null;
+// Le pseudo sert d'identifiant : il est transformé en adresse technique, jamais affichée (même compte que pour Esquive cosmique)
+const courriel = p => 'j-' + p.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_') + '@joueurs.jeux-matixxs.fr';
+const ERREURS = {
+  'auth/invalid-credential': 'Pseudo ou mot de passe incorrect.', 'auth/wrong-password': 'Pseudo ou mot de passe incorrect.', 'auth/user-not-found': 'Ce compte n’existe pas. Clique sur « Créer un compte ».',
+  'auth/email-already-in-use': 'Ce pseudo est déjà pris, choisis-en un autre.', 'auth/weak-password': 'Le mot de passe doit faire au moins 6 caractères.',
+  'auth/too-many-requests': 'Trop d’essais. Attends un peu avant de réessayer.', 'auth/network-request-failed': 'Pas de connexion internet.',
+};
+function majCompte() {
+  const co = !!uid;
+  $('zoneConnexion').hidden = co; $('compteConnecte').hidden = !co;
+  $('nomConnecte').textContent = co ? profil.pseudo : '';
+}
+async function compte(inscription) {
+  const p = elPseudo.value.replace(/\s+/g, ' ').trim(), m = $('mdp').value;
+  if (p.length < 2) { elMsg.textContent = 'Ton pseudo doit faire au moins 2 caractères.'; return; }
+  if (!/^[\p{L}\p{N} _.\-]+$/u.test(p)) { elMsg.textContent = 'Utilise seulement des lettres, des chiffres, des espaces, « - », « _ » ou « . ».'; return; }
+  if (m.length < 6) { elMsg.textContent = 'Le mot de passe doit faire au moins 6 caractères.'; return; }
+  if (!auth) { elMsg.textContent = 'Connexion impossible pour le moment. Vérifie ta connexion internet et recharge la page.'; return; }
+  elMsg.textContent = inscription ? 'Création du compte…' : 'Connexion…';
+  try {
+    if (inscription) { pseudoEnAttente = p; await auth.createUserWithEmailAndPassword(courriel(p), m); }
+    else await auth.signInWithEmailAndPassword(courriel(p), m);
+    $('mdp').value = '';
+  } catch (e) { pseudoEnAttente = null; elMsg.textContent = ERREURS[e.code] || 'Erreur : ' + (e.code || e.message); }
+}
+$('formProfil').addEventListener('submit', e => { e.preventDefault(); compte(false); });
+$('btnInscription').onclick = () => compte(true);
+$('btnDeconnexion').onclick = () => { if (auth) auth.signOut(); elMsg.textContent = 'Tu es déconnecté.'; };
 
-  function enregistrerResultat(res) {
+function enregistrerResultat(res) {
     if (res.gagne || res.egalite) Son.victoire(); else Son.defaite();
     if (mode === MODES.duo || mode === MODES.enligne || !profil.pseudo) return;
     const gagne = res.gagne && res.type !== 'survie';
@@ -1214,7 +1229,7 @@
       if (lectureSeule) return;
       enFile(async () => {
         const ligne = await lireMaLigne();
-        await dbRef.doc('joueurs/' + uid).set({ ...appliquer(ligne), maj: Date.now() });
+        await dbRef.doc(COLL + '/' + uid).set({ ...appliquer(ligne), maj: Date.now() });
       });
     } else {
       const k = cleLocale(profil.pseudo);
@@ -1226,29 +1241,41 @@
   }
 
   // Classement partagé entre tous les joueurs du lien, quand la page en ligne le permet
-  (async () => {
-    if (!window.claude || typeof window.claude.use !== 'function') return;
-    let base = null, u = null;
-    try { [base, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); } catch (e) { return; }
-    if (!base || !u) return;
-    const id = await u.id();
-    if (!id) return;
-    dbRef = base; uid = id; partage = true;
+  (() => {
+  if (!window.firebase) { elNote.textContent = 'Classement en ligne indisponible pour le moment.'; return; }
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    auth = firebase.auth(); dbRef = firebase.firestore();
+  } catch (e) { return; }
+  partage = true; lectureSeule = true;
+  const minuteur = setTimeout(() => { elNote.textContent = 'Le classement ne répond pas encore, il s’affichera dès qu’il sera joignable.'; }, 10000);
+  dbRef.collection(COLL).onSnapshot(snap => {
+    if (!snap.metadata.fromCache) clearTimeout(minuteur);
+    classement = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const moi = uid && classement.find(r => r.id === uid);
+    if (moi) for (const [cle] of STYLES) if (moi[cle]) profil[cle] = moi[cle];
     afficherClassement(); afficherProfil();
-    const minuteur = setTimeout(() => { elNote.textContent = 'Le classement ne répond pas encore, il s’affichera dès qu’il sera joignable.'; }, 10000);
-    dbRef.collection('joueurs').onSnapshot(snap => {
-      if (!snap.metadata.fromCache) clearTimeout(minuteur);
-      classement = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      const moi = classement.find(r => r.id === uid);
-      if (moi && moi.pseudo && moi.pseudo !== profil.pseudo) { profil.pseudo = moi.pseudo; ecrire('pong.pseudo', moi.pseudo); }
-      if (moi && moi.couleur) profil.couleur = moi.couleur;
-      if (moi) for (const [cle] of STYLES) if (moi[cle]) profil[cle] = moi[cle];
-      afficherClassement(); afficherProfil();
-    }, () => {
-      clearTimeout(minuteur);
-      elNote.textContent = 'Le classement partagé n’est pas disponible pour le moment.';
+  }, () => {
+    clearTimeout(minuteur);
+    elNote.textContent = 'Le classement partagé n’est pas disponible pour le moment.';
+  });
+  auth.onAuthStateChanged(async user => {
+    if (!user) { uid = null; lectureSeule = true; profil.pseudo = ''; afficherProfil(); afficherClassement(); return; }
+    let enLigne = null;
+    try { const s = await dbRef.doc(COLL + '/' + user.uid).get(); if (s.exists) enLigne = s.data(); } catch (e) { /* hors ligne */ }
+    uid = user.uid; lectureSeule = false;
+    profil.pseudo = (enLigne && enLigne.pseudo) || pseudoEnAttente || user.displayName || elPseudo.value.replace(/\s+/g, ' ').trim();
+    if (enLigne) for (const [cle] of STYLES) if (enLigne[cle]) profil[cle] = enLigne[cle];
+    if (!user.displayName && profil.pseudo) user.updateProfile({ displayName: profil.pseudo }).catch(() => {});
+    pseudoEnAttente = null;
+    enFile(async () => {
+      const ligne = await lireMaLigne();
+      await dbRef.doc(COLL + '/' + uid).set({ ...ligne, pseudo: profil.pseudo, ...styleProfil(), maj: Date.now() });
     });
-  })();
+    elMsg.textContent = 'Connecté ! Tu peux jouer.';
+    afficherProfil(); afficherClassement();
+  });
+})();
 
   afficherProfil();
   // =============== SON (synthétisé, aucun fichier) ===============
