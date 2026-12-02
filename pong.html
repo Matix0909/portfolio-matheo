@@ -1236,7 +1236,7 @@
     dbRef = base; uid = id; partage = true;
     afficherClassement(); afficherProfil();
     const minuteur = setTimeout(() => { elNote.textContent = 'Le classement ne répond pas encore, il s’affichera dès qu’il sera joignable.'; }, 10000);
-    dbRef.collection('joueurs').orderBy('points', 'desc').limit(300).onSnapshot(snap => {
+    dbRef.collection('joueurs').onSnapshot(snap => {
       if (!snap.metadata.fromCache) clearTimeout(minuteur);
       classement = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       const moi = classement.find(r => r.id === uid);
