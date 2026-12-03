@@ -287,6 +287,7 @@
 .confirme[hidden] { display: none; }
 .confirme-boite { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px 28px; max-width: 440px; text-align: center; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); box-shadow: 0 0 40px rgba(255, 79, 216, .18); }
 .confirme-boite .note { font-size: 13px; }
+#zoneNouveauPseudo[hidden], #btnModifPseudo[hidden] { display: none !important; }
 </style>
 
 <canvas id="espace" aria-hidden="true"></canvas>
@@ -436,7 +437,8 @@
 <button class="btn" type="button" id="btnInscription">Créer un compte</button>
 </div>
 </div>
-<div class="champ compte" id="compteConnecte" hidden><span>Connecté : <b id="nomConnecte"></b></span><button class="btn" type="button" id="btnDeconnexion">Se déconnecter</button></div>
+<div class="champ compte" id="compteConnecte" hidden><span>Connecté : <b id="nomConnecte"></b></span><button class="btn" type="button" id="btnModifPseudo">Modifier mon pseudo</button><button class="btn" type="button" id="btnDeconnexion">Se déconnecter</button></div>
+<div class="champ compte" id="zoneNouveauPseudo" hidden><input id="nouveauPseudo" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Nouveau pseudo" aria-label="Nouveau pseudo"><button class="btn plein" type="button" id="btnValiderPseudo">Valider</button><button class="btn" type="button" id="btnAnnulerPseudo">Annuler</button></div>
 <p class="msg" id="msgProfil" role="status"></p>
 </form>
         <div class="stats">
@@ -1207,6 +1209,7 @@ function majCompte() {
   const co = !!uid;
   $('zoneConnexion').hidden = co; $('compteConnecte').hidden = !co;
   $('nomConnecte').textContent = co ? profil.pseudo : '';
+  if (!co) { $('zoneNouveauPseudo').hidden = true; $('btnModifPseudo').hidden = false; }
 }
 async function compte(inscription) {
   const p = elPseudo.value.replace(/\s+/g, ' ').trim(), m = $('mdp').value;
@@ -1228,6 +1231,57 @@ async function compte(inscription) {
 $('formProfil').addEventListener('submit', e => { e.preventDefault(); compte(false); });
 $('btnInscription').onclick = () => compte(true);
 $('btnDeconnexion').onclick = () => { if (auth) auth.signOut(); elMsg.textContent = 'Tu es déconnecté.'; };
+
+// ----- changer de pseudo -----
+// Le pseudo de connexion ne change pas (il sert d'identifiant) : seul le pseudo affiché change, dans tous les jeux du compte.
+const AUTRES_COLL = ['esquive_joueurs']; // collections des autres jeux qui partagent le même compte
+function ouvrirChangePseudo(ouvrir) {
+  $('zoneNouveauPseudo').hidden = !ouvrir; $('btnModifPseudo').hidden = ouvrir;
+  if (ouvrir) { elMsg.textContent = ''; $('nouveauPseudo').value = profil.pseudo; setTimeout(() => $('nouveauPseudo').select(), 30); }
+}
+async function changerPseudo() {
+  const p = $('nouveauPseudo').value.replace(/\s+/g, ' ').trim();
+  if (!uid || !auth || !auth.currentUser) { elMsg.textContent = 'Connecte-toi pour changer de pseudo.'; return; }
+  if (p === profil.pseudo) { ouvrirChangePseudo(false); return; }
+  if (p.length < 2) { elMsg.textContent = 'Ton pseudo doit faire au moins 2 caractères.'; return; }
+  if (!/^[\p{L}\p{N} _.\-]+$/u.test(p)) { elMsg.textContent = 'Utilise seulement des lettres, des chiffres, des espaces, « - », « _ » ou « . ».'; return; }
+  const meme = r => r.id !== uid && String(r.pseudo || '').toLowerCase() === p.toLowerCase();
+  if (classement.some(meme)) { elMsg.textContent = 'Ce pseudo est déjà pris, choisis-en un autre.'; return; }
+  elMsg.textContent = 'Changement du pseudo…';
+  for (const c of AUTRES_COLL) {
+    try {
+      const s = await dbRef.collection(c).where('pseudo', '==', p).limit(3).get();
+      if (s.docs.some(x => x.id !== uid)) { elMsg.textContent = 'Ce pseudo est déjà pris, choisis-en un autre.'; return; }
+    } catch (e) { /* vérification impossible : on continue */ }
+  }
+  const ancien = profil.pseudo;
+  try {
+    const tache = ecriture.then(async () => {
+      const ligne = await lireMaLigne();
+      await dbRef.doc(COLL + '/' + uid).set({ ...ligne, pseudo: p, ...styleProfil(), maj: Date.now() });
+    });
+    ecriture = tache.catch(() => {});
+    await tache;
+  } catch (e) {
+    console.error(e); elMsg.textContent = 'Impossible de changer de pseudo pour le moment, réessaie plus tard.'; return;
+  }
+  profil.pseudo = p;
+  // même pseudo dans les autres jeux, si le compte y a déjà joué
+  for (const c of AUTRES_COLL) {
+    try { const ref = dbRef.doc(c + '/' + uid), s = await ref.get(); if (s.exists) await ref.update({ pseudo: p, maj: Date.now() }); }
+    catch (e) { console.error(e); }
+  }
+  auth.currentUser.updateProfile({ displayName: p }).catch(() => {});
+  ouvrirChangePseudo(false); afficherProfil(); afficherClassement();
+  elMsg.textContent = 'Pseudo changé : « ' + ancien + ' » devient « ' + p + ' ». Pour te connecter, garde ton pseudo de départ.';
+}
+$('btnModifPseudo').onclick = () => ouvrirChangePseudo(true);
+$('btnAnnulerPseudo').onclick = () => { ouvrirChangePseudo(false); elMsg.textContent = ''; };
+$('btnValiderPseudo').onclick = () => changerPseudo();
+$('nouveauPseudo').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); changerPseudo(); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ouvrirChangePseudo(false); }
+});
 
   // ----- statistiques détaillées (par IA, par mode, dernières parties) -----
   const IA_STATS = [['facile', 'Facile', '#5dff9b'], ['normal', 'Normal', '#3ff0ff'], ['difficile', 'Difficile', '#ffd36e'], ['impossible', 'Impossible', '#ff4f6e']];
