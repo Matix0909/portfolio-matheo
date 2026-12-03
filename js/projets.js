@@ -532,7 +532,7 @@
       return '<figure><img src="' + im.src + '" alt="' + (im.legende || '') + '" loading="lazy">' + (im.legende ? '<figcaption>' + im.legende + '</figcaption>' : '') + '</figure>'; }).join('') + '</div></div>';
     if (has(p.resultats)) side += '<div class="panel"><h2>' + (p.jeu ? 'Ce que j’ai appris' : 'Résultats') + '</h2><ul class="checks">' + p.resultats.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
     if (has(p.competences)) side += '<div class="panel"><h2>Compétences BTS</h2><ul class="skills-list">' + p.competences.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
-    if (has(p.documents)) side += '<div class="panel"><h2>Documents</h2><ul class="docs">' + p.documents.map(function (x) { return '<li><a href="' + x.lien + '" target="_blank" rel="noopener">' + DOC + x.nom + '</a></li>'; }).join('') + '</ul></div>';
+    if (has(p.documents)) side += '<div class="panel"><h2>Documents</h2><ul class="docs">' + p.documents.map(function (x) { var dl = /^Télécharger /.test(x.nom) ? ' download="' + x.lien.split('/').pop() + '"' : ' target="_blank" rel="noopener"'; return '<li><a href="' + x.lien + '"' + dl + '>' + DOC + x.nom + '</a></li>'; }).join('') + '</ul></div>';
 
     var actions = (p.jeu || has(p.code)) ? '<div class="d-actions">' +
       (p.jeu ? '<button class="d-btn principal" type="button" data-cible="jeu">' + PLAY + 'Jouer maintenant</button>' : '') +
