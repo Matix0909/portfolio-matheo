@@ -294,7 +294,7 @@ var PROJETS = [
       { auto: "lignes", lbl: "lignes de code" }
     ],
     jeu: {
-      src: "../grand-saut/index.html",
+      src: "../grand-saut/index.html?v=2",
       ratio: 1.3,
       commandes: [
         { t: ["Q", "D"], a: "bouger" },
@@ -305,7 +305,7 @@ var PROJETS = [
         { t: ["M"], a: "couper le son" }
       ],
       mobile: "Sur téléphone et tablette : utilise les boutons affichés à l’écran.",
-      note: "Le classement en ligne ne fonctionne pas ici : il a besoin de la plateforme sur laquelle le jeu a été créé. Tes records restent enregistrés dans ton navigateur."
+      note: "Connecte-toi avec le même compte que pour Pong et Esquive cosmique : ta progression est enregistrée et tu apparais au classement."
     },
     etapes: [
       { titre: "Des niveaux générés automatiquement", texte: "Chaque niveau est construit par le programme à partir de petits morceaux (trous, escaliers, plateformes, pics…). Un générateur de nombres « à graine » donne toujours le même niveau pour le même numéro, et la difficulté augmente de monde en monde." },
@@ -338,7 +338,6 @@ var PROJETS = [
     ],
     documents: [
       { nom: "Ouvrir le jeu dans un nouvel onglet", lien: "../grand-saut/index.html" },
-      { nom: "Télécharger index.html", lien: "../grand-saut/index.html" },
       { nom: "Télécharger jeu.js", lien: "../grand-saut/jeu.js" }
     ],
     images: []
