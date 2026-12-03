@@ -288,6 +288,9 @@
 .confirme-boite { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px 28px; max-width: 440px; text-align: center; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); box-shadow: 0 0 40px rgba(255, 79, 216, .18); }
 .confirme-boite .note { font-size: 13px; }
 #zoneNouveauPseudo[hidden], #btnModifPseudo[hidden] { display: none !important; }
+#vProfil { position: relative; }
+.retour-haut { position: absolute; top: 0; left: 0; z-index: 2; }
+@media (max-width: 560px) { #vProfil { padding-top: 40px; } }
 </style>
 
 <canvas id="espace" aria-hidden="true"></canvas>
@@ -420,6 +423,7 @@
 
       <!-- Profil -->
       <div class="vue" id="vProfil" hidden>
+        <button class="btn retour-haut" type="button" data-aller="vAccueil">← Retour</button>
         <h2 class="titre2">PROFIL</h2>
         <div class="niveau">
           <div class="niv-haut"><b id="nivNom">RECRUE</b><span id="nivTexte">Niveau 1 · 0 / 100 XP</span></div>
@@ -473,7 +477,6 @@
         </div>
         <div class="options">
           <button class="btn plein" type="button" data-aller="vSucces" id="btnSucces">Mes succès (0 / 15)</button>
-          <button class="btn" type="button" data-aller="vAccueil">← Retour</button>
         </div>
       </div>
 
