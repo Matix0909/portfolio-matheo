@@ -124,6 +124,8 @@
   .champ { display: flex; gap: 8px; width: min(100%, 420px); }
   .champ input { flex: 1; font: 600 17px var(--corps); color: var(--texte); background: rgba(0, 0, 0, .35); border: 1px solid var(--trait); border-radius: 10px; padding: 9px 12px; text-align: center; min-height: 44px; }
   .champ input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .champ.compte { flex-wrap: wrap; justify-content: center; width: min(100%, 520px); }
+  .champ.compte input { flex: 1 1 150px; }
   .msg { min-height: 1.3em; margin: 0; font-size: 15px; color: var(--or); }
   .onglets { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
   .onglet { font: 700 14px var(--corps); color: var(--doux); background: rgba(0, 0, 0, .3); border: 1px solid var(--trait); border-radius: 999px; padding: 7px 14px; cursor: pointer; min-height: 36px; }
@@ -208,11 +210,14 @@
       </div>
       <div class="vue" id="vProfil" hidden>
         <h2>PROFIL</h2>
-        <form class="champ" id="formPseudo" novalidate>
-          <label for="pseudo" class="cache-mobile" style="align-self:center;color:var(--doux);font-size:14px">PSEUDO</label>
-          <input id="pseudo" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Ex. : Leo42">
-          <button class="bouton petit" type="submit">Enregistrer</button>
+        <form class="champ compte" id="formPseudo" novalidate>
+          <input id="pseudo" type="text" maxlength="16" autocomplete="username" spellcheck="false" placeholder="Pseudo" aria-label="Pseudo">
+          <input id="mdp" type="password" maxlength="64" autocomplete="current-password" placeholder="Mot de passe" aria-label="Mot de passe">
+          <button class="bouton petit" type="submit">Se connecter</button>
+          <button class="bouton petit" type="button" id="btnInscription">Créer un compte</button>
         </form>
+        <div class="rangee" id="compteConnecte" hidden><span class="qui" style="align-self:center">Connecté : <b id="nomConnecte"></b></span><button class="bouton petit" type="button" id="btnModifPseudo">Modifier mon pseudo</button><button class="bouton petit" type="button" id="btnDeconnexion">Se déconnecter</button></div>
+        <div class="champ compte" id="zoneNouveauPseudo" hidden><input id="nouveauPseudo" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Nouveau pseudo" aria-label="Nouveau pseudo"><button class="bouton petit" type="button" id="btnValiderPseudo">Valider</button><button class="bouton petit" type="button" id="btnAnnulerPseudo">Annuler</button></div>
         <p class="msg" id="msgProfil" role="status"></p>
         <p class="solde" id="soldeProfil"></p>
         <div class="stats grande-stats" id="grilleStats"></div>
@@ -329,6 +334,9 @@
   <span><button id="btnSon" type="button">Son : activé</button></span>
 </div>
 
-<script src="jeu.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="jeu.js?v=2"></script>
 </body>
 </html>
