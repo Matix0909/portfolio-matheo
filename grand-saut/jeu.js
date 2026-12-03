@@ -752,12 +752,13 @@
     const b = $(id).querySelector('button:not(:disabled), input'); if (b) b.focus({ preventScroll: true });
   }
   document.querySelectorAll('[data-aller]').forEach(b => b.addEventListener('click', () => { Son.init(); aller(b.dataset.aller); }));
-  $('btnJouer').onclick = () => {
-    Son.init();
-    if (!P.pseudo && !P.sansPseudo) { aller('vProfil'); $('msgProfil').textContent = 'Choisis un pseudo pour apparaître au classement (ou va directement à la carte).'; return; }
-    ouvrirCarte();
+  // Il faut être connecté pour jouer (même compte que Pong et Esquive cosmique)
+  const doitSeConnecter = () => {
+    if (auth && !uid) { aller('vProfil'); $('msgProfil').textContent = 'Connecte-toi ou crée un compte pour jouer.'; return true; }
+    return false;
   };
-  $('btnJouerProfil').onclick = () => { if (!P.pseudo) P.sansPseudo = true; ouvrirCarte(); };
+  $('btnJouer').onclick = () => { Son.init(); if (doitSeConnecter()) return; ouvrirCarte(); };
+  $('btnJouerProfil').onclick = () => { if (doitSeConnecter()) return; ouvrirCarte(); };
 
   function afficherAccueil() {
     const q = $('qui'); q.textContent = '';
@@ -765,7 +766,7 @@
       q.append('Pilote ');
       const b = document.createElement('b'); b.textContent = P.pseudo; q.append(b);
       q.append(` · ${nbFinis()} / ${NB} niveaux · ${totalGrandes()} / ${NB * 3} grandes étoiles · ${fmt(P.points || 0)} points`);
-    } else q.textContent = totalGrandes() ? `${totalGrandes()} / ${NB * 3} grandes étoiles trouvées` : 'Crée ton profil pour apparaître au classement';
+    } else q.textContent = totalGrandes() ? `${totalGrandes()} / ${NB * 3} grandes étoiles trouvées` : 'Connecte-toi pour jouer et apparaître au classement';
   }
 
   // ===================== CARTE DES MONDES =====================
@@ -914,7 +915,7 @@
 
   // ===================== PROFIL =====================
   function afficherProfil() {
-    $('pseudo').value = P.pseudo;
+    majCompte();
     const s = P.stats, min = Math.floor(s.temps / 3600);
     const recs = Object.values(P.niveaux).concat(Object.values(P.niveauxX));
     const meilleur = recs.reduce((m, n) => Math.max(m, n.record || 0), 0), chronos = recs.map(n => n.chrono).filter(v => v > 0);
@@ -935,26 +936,20 @@
     $('titreSucces').textContent = `SUCCÈS · ${nbS} / ${SUCCES.length}`; $('btnSucces').textContent = `🏆 Succès ${nbS} / ${SUCCES.length}`;
     for (const [n, v] of cases) { const d = document.createElement('div'); d.className = 'stat'; const b = document.createElement('b'); b.textContent = v; const sp = document.createElement('span'); sp.textContent = n; d.append(b, sp); g.appendChild(d); }
   }
-  $('formPseudo').addEventListener('submit', e => {
-    e.preventDefault();
-    const p = $('pseudo').value.replace(/\s+/g, ' ').trim(), msg = $('msgProfil');
-    if (p.length < 2) { msg.textContent = 'Ton pseudo doit faire au moins 2 caractères.'; return; }
-    if (!/^[\p{L}\p{N} _.\-]+$/u.test(p)) { msg.textContent = 'Utilise seulement des lettres, des chiffres, des espaces, « - », « _ » ou « . ».'; return; }
-    if (partage && classement.some(r => r.id !== uid && (r.pseudo || '').toLowerCase() === p.toLowerCase())) { msg.textContent = 'Ce pseudo est déjà pris, choisis-en un autre.'; return; }
-    const ancien = P.pseudo; P.pseudo = p; sauver(true);
-    msg.textContent = ancien && ancien !== p ? 'Pseudo modifié ! Tes scores sont gardés.' : 'Profil enregistré ! Tu apparais au classement.';
-    afficherProfil();
-  });
 
   // ===================== CLASSEMENT PARTAGÉ =====================
   let partage = false, dbRef = null, uid = null, classement = [], ecriture = Promise.resolve(), lectureSeule = false;
+  // Progression enregistrée sur l'appareil (une par compte) et dans le classement partagé
+  const cleProfil = () => uid ? 'saut.profil2.' + uid : 'saut.profil2';
+  const ligneProfil = () => JSON.parse(JSON.stringify({ points: P.points || 0, achats: P.achats || {}, decor: P.decor || 'jour', tenue: P.tenue || 'vert', succes: P.succes || {}, pseudo: P.pseudo,
+    debloque: P.debloque || 0, niveaux: P.niveaux || {}, debloqueX: P.debloqueX || 0, niveauxX: P.niveauxX || {}, stats: P.stats || {}, total: scoreTotal(), etoiles: totalGrandes(), finis: nbFinis(), maj: Date.now() }));
   function sauver(distant) {
-    ecrire('saut.profil2', P);
-    if (distant && partage && !lectureSeule && P.pseudo) {
-      const ligne = { points: P.points || 0, achats: P.achats, decor: P.decor, tenue: P.tenue, succes: P.succes || {}, pseudo: P.pseudo, debloque: P.debloque, niveaux: P.niveaux, debloqueX: P.debloqueX, niveauxX: P.niveauxX, stats: P.stats, total: scoreTotal(), etoiles: totalGrandes(), finis: nbFinis(), maj: Date.now() };
-      ecriture = ecriture.then(() => dbRef.doc('joueurs/' + uid).set(ligne)).catch(err => {
-        if (err && err.code === 'invalid_argument') lectureSeule = true;
-        $('msgProfil').textContent = 'Ton score n’a pas pu être envoyé au classement partagé.';
+    ecrire(cleProfil(), P);
+    if (distant && partage && uid && !lectureSeule && P.pseudo) {
+      const ligne = ligneProfil();
+      ecriture = ecriture.then(() => dbRef.doc(COLL + '/' + uid).set(ligne)).catch(err => {
+        console.error(err);
+        $('msgProfil').textContent = 'Ta progression n’a pas pu être envoyée au classement.';
       });
     }
   }
@@ -1016,26 +1011,136 @@
       const c4 = document.createElement('td'); c4.textContent = `${r.finis || 0} / ${NB}`;
       tr.append(c1, c2, c3, c4); tb.appendChild(tr);
     });
-    $('noteClassement').textContent = partage ? 'Classement partagé entre tous les joueurs de ce lien. Il se met à jour à chaque niveau fini.'
+    $('noteClassement').textContent = partage ? 'Classement partagé entre tous les joueurs. Il se met à jour à chaque niveau fini.'
       : 'Classement de cet appareil : tes records restent enregistrés dans ce navigateur.';
   }
-  (async () => {
-    if (!window.claude || typeof window.claude.use !== 'function') return;
-    let base = null, u = null;
-    try { [base, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); } catch (e) { return; }
-    if (!base || !u) return;
-    let id = null; try { id = await u.id(); } catch (e) { return; }
-    if (!id) return;
-    dbRef = base; uid = id; partage = true;
-    let premier = true;
-    dbRef.collection('joueurs').limit(500).onSnapshot(snap => {
+  // ===================== COMPTES (communs à Pong et Esquive cosmique) =====================
+  const FIREBASE_CONFIG = { apiKey: 'AIzaSyBr4kWih_MQX67NtFTJ2hNZSeQ-cherHog', authDomain: 'jeux-matixxs.firebaseapp.com', projectId: 'jeux-matixxs', storageBucket: 'jeux-matixxs.firebasestorage.app', messagingSenderId: '996073941478', appId: '1:996073941478:web:cc76beddcd6949ae3ace27' };
+  const COLL = 'saut_joueurs';
+  const AUTRES_COLL = ['pong_joueurs', 'esquive_joueurs']; // les autres jeux qui partagent le même compte
+  let auth = null, pseudoEnAttente = null;
+  // Le pseudo sert d'identifiant : il est transformé en adresse technique, jamais affichée (même compte que les autres jeux)
+  const courriel = p => 'j-' + p.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_') + '@joueurs.jeux-matixxs.fr';
+  const ERREURS = {
+    'auth/invalid-credential': 'Pseudo ou mot de passe incorrect.', 'auth/wrong-password': 'Pseudo ou mot de passe incorrect.', 'auth/user-not-found': 'Ce compte n’existe pas. Clique sur « Créer un compte ».',
+    'auth/email-already-in-use': 'Ce pseudo est déjà pris, choisis-en un autre.', 'auth/weak-password': 'Le mot de passe doit faire au moins 8 caractères.', 'auth/password-does-not-meet-requirements': 'Le mot de passe doit faire au moins 8 caractères.', 'auth/admin-restricted-operation': 'Les inscriptions sont fermées pour le moment.',
+    'auth/too-many-requests': 'Trop d’essais. Attends un peu avant de réessayer.', 'auth/network-request-failed': 'Pas de connexion internet.',
+  };
+  const msgCompte = t => { $('msgProfil').textContent = t; };
+  const normaliser = v => ({ ...vierge(), ...v, stats: { ...STATS0, ...(v.stats || {}) }, achats: { jour: true, vert: true, ...(v.achats || {}) } });
+  function majCompte() {
+    const co = !!uid;
+    $('formPseudo').hidden = co; $('compteConnecte').hidden = !co;
+    $('nomConnecte').textContent = co ? P.pseudo : '';
+    if (!co) { $('zoneNouveauPseudo').hidden = true; $('btnModifPseudo').hidden = false; }
+  }
+  function rafraichirMenu() {
+    if (etat !== 'menu') return;
+    if (!$('vProfil').hidden || !$('vSucces').hidden) afficherProfil();
+    if (!$('vAccueil').hidden) afficherAccueil();
+    if (!$('vClassement').hidden) afficherClassement();
+    if (!$('vBoutique').hidden) afficherBoutique();
+  }
+  async function compte(inscription) {
+    const p = $('pseudo').value.replace(/\s+/g, ' ').trim(), m = $('mdp').value;
+    if (p.length < 2) { msgCompte('Ton pseudo doit faire au moins 2 caractères.'); return; }
+    if (!/^[\p{L}\p{N} _.\-]+$/u.test(p)) { msgCompte('Utilise seulement des lettres, des chiffres, des espaces, « - », « _ » ou « . ».'); return; }
+    if (m.length < 8) { msgCompte('Le mot de passe doit faire au moins 8 caractères.'); return; }
+    if (!auth) { msgCompte('Connexion impossible pour le moment. Vérifie ta connexion internet et recharge la page.'); return; }
+    msgCompte(inscription ? 'Création du compte…' : 'Connexion…');
+    try {
+      if (inscription) {
+        // 1 compte par personne : un seul compte peut être créé sur cet appareil (commun à tous les jeux)
+        if (lire('jeux.compteCree', false)) { msgCompte('Un compte existe déjà sur cet appareil (1 compte par personne). Connecte-toi avec ton pseudo.'); return; }
+        pseudoEnAttente = p; await auth.createUserWithEmailAndPassword(courriel(p), m); ecrire('jeux.compteCree', true);
+      }
+      else await auth.signInWithEmailAndPassword(courriel(p), m);
+      $('mdp').value = '';
+    } catch (e) { pseudoEnAttente = null; msgCompte(ERREURS[e.code] || 'Erreur : ' + (e.code || e.message)); }
+  }
+  $('formPseudo').addEventListener('submit', e => { e.preventDefault(); compte(false); });
+  $('btnInscription').onclick = () => compte(true);
+  $('btnDeconnexion').onclick = () => { if (auth) auth.signOut(); msgCompte('Tu es déconnecté.'); };
+
+  // ----- changer de pseudo -----
+  // Le pseudo de connexion ne change pas (il sert d'identifiant) : seul le pseudo affiché change, dans tous les jeux du compte.
+  function ouvrirChangePseudo(ouvrir) {
+    $('zoneNouveauPseudo').hidden = !ouvrir; $('btnModifPseudo').hidden = ouvrir;
+    if (ouvrir) { msgCompte(''); $('nouveauPseudo').value = P.pseudo || ''; setTimeout(() => $('nouveauPseudo').select(), 30); }
+  }
+  async function changerPseudo() {
+    const p = $('nouveauPseudo').value.replace(/\s+/g, ' ').trim();
+    if (!uid || !auth || !auth.currentUser || !dbRef) { msgCompte('Connecte-toi pour changer de pseudo.'); return; }
+    if (p === P.pseudo) { ouvrirChangePseudo(false); return; }
+    if (p.length < 2) { msgCompte('Ton pseudo doit faire au moins 2 caractères.'); return; }
+    if (!/^[\p{L}\p{N} _.\-]+$/u.test(p)) { msgCompte('Utilise seulement des lettres, des chiffres, des espaces, « - », « _ » ou « . ».'); return; }
+    const meme = r => r.id !== uid && String(r.pseudo || '').toLowerCase() === p.toLowerCase();
+    if (classement.some(meme)) { msgCompte('Ce pseudo est déjà pris, choisis-en un autre.'); return; }
+    msgCompte('Changement du pseudo…');
+    for (const c of AUTRES_COLL) {
+      try {
+        const s = await dbRef.collection(c).where('pseudo', '==', p).limit(3).get();
+        if (s.docs.some(x => x.id !== uid)) { msgCompte('Ce pseudo est déjà pris, choisis-en un autre.'); return; }
+      } catch (e) { /* vérification impossible : on continue */ }
+    }
+    const ancien = P.pseudo;
+    P.pseudo = p;
+    try {
+      const ligne = ligneProfil();
+      const tache = ecriture.then(() => dbRef.doc(COLL + '/' + uid).set(ligne));
+      ecriture = tache.catch(() => {});
+      await tache;
+    } catch (e) {
+      console.error(e); P.pseudo = ancien; msgCompte('Impossible de changer de pseudo pour le moment, réessaie plus tard.'); return;
+    }
+    ecrire(cleProfil(), P);
+    // même pseudo dans les autres jeux, si le compte y a déjà joué
+    for (const c of AUTRES_COLL) {
+      try { const ref = dbRef.doc(c + '/' + uid), s = await ref.get(); if (s.exists) await ref.update({ pseudo: p, maj: Date.now() }); }
+      catch (e) { console.error(e); }
+    }
+    try { const k = 'esquive.profil.' + uid, lp = lire(k, null); if (lp) { lp.pseudo = p; ecrire(k, lp); } } catch (e) { /* rien */ }
+    auth.currentUser.updateProfile({ displayName: p }).catch(() => {});
+    ouvrirChangePseudo(false); afficherProfil();
+    msgCompte('Pseudo changé : « ' + ancien + ' » devient « ' + p + ' ». Pour te connecter, garde ton pseudo de départ.');
+  }
+  $('btnModifPseudo').onclick = () => ouvrirChangePseudo(true);
+  $('btnAnnulerPseudo').onclick = () => { ouvrirChangePseudo(false); msgCompte(''); };
+  $('btnValiderPseudo').onclick = () => changerPseudo();
+  $('nouveauPseudo').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); changerPseudo(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ouvrirChangePseudo(false); }
+  });
+
+  // ----- connexion à la base et classement partagé -----
+  (() => {
+    if (!window.firebase) { $('noteClassement').textContent = 'Classement en ligne indisponible pour le moment.'; return; }
+    try {
+      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+      auth = firebase.auth(); dbRef = firebase.firestore();
+    } catch (e) { auth = null; return; }
+    partage = true;
+    dbRef.collection(COLL).onSnapshot(snap => {
       classement = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      const moi = classement.find(r => r.id === uid);
-      if (premier && moi) { fusionner(moi); ecrire('saut.profil2', P); }
-      if (premier && !snap.metadata.fromCache) { premier = false; if (P.pseudo && (!moi || scoreTotal() > (moi.total || 0) || totalGrandes() > (moi.etoiles || 0))) sauver(true); }
-      if (!$('vClassement').hidden && etat === 'menu') afficherClassement();
-      if (!$('vAccueil').hidden && etat === 'menu') afficherAccueil();
-    }, () => { partage = false; });
+      if (etat === 'menu' && (!$('vClassement').hidden || !$('vAccueil').hidden)) rafraichirMenu();
+    }, () => { $('noteClassement').textContent = 'Le classement partagé n’est pas disponible pour le moment.'; });
+    auth.onAuthStateChanged(async user => {
+      if (!user) { uid = null; P = normaliser({}); appliquerDecor(); majCompte(); rafraichirMenu(); return; }
+      let enLigne = null;
+      try { const s = await dbRef.doc(COLL + '/' + user.uid).get(); if (s.exists) enLigne = s.data(); } catch (e) { /* hors ligne */ }
+      ecrire('jeux.compteCree', true);
+      const local = lire('saut.profil2.' + user.uid, null);
+      uid = user.uid; lectureSeule = false;
+      // premier passage avec ce compte : on reprend la progression déjà faite sur cet appareil
+      P = local ? normaliser(local) : enLigne ? normaliser({}) : normaliser(charger());
+      fusionner(enLigne);
+      P.pseudo = (enLigne && enLigne.pseudo) || pseudoEnAttente || user.displayName || $('pseudo').value.replace(/\s+/g, ' ').trim();
+      if (!user.displayName && P.pseudo) user.updateProfile({ displayName: P.pseudo }).catch(() => {});
+      pseudoEnAttente = null; appliquerDecor();
+      sauver(true);
+      msgCompte('Connecté ! Tu peux jouer.');
+      majCompte(); rafraichirMenu();
+    });
   })();
 
   // ===================== BOUTIQUE =====================
