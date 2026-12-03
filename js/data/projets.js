@@ -271,6 +271,75 @@ var PROJETS = [
       { nom: "Télécharger pong.py", lien: "../pong.py" }
     ],
     images: []
+  },
+  {
+    id: "grand-saut",
+    titre: "Grand Saut",
+    domaine: "jeu",
+    visuel: "saut",
+    statut: "Terminé",
+    annee: "2026",
+    contexte: "Projet perso",
+    duree: "",
+    role: "Seul",
+    resume: "Un jeu de plateforme rétro : Léo traverse cinq royaumes, saute sur les ennemis et affronte un boss à la fin de chaque monde. Il se joue directement dans la page.",
+    stack: ["JavaScript", "Canvas 2D", "HTML / CSS", "Web Audio"],
+    image: "",
+    vedette: false,
+    objectif: "Créer un jeu de plateforme complet dans le navigateur, sans aucune bibliothèque : des niveaux générés automatiquement, des ennemis aux comportements différents, des boss, une musique composée par le programme et une progression qui donne envie de rejouer.",
+    chiffres: [
+      { val: "5", lbl: "mondes" },
+      { val: "25", lbl: "niveaux" },
+      { val: "5", lbl: "boss" },
+      { auto: "lignes", lbl: "lignes de code" }
+    ],
+    jeu: {
+      src: "../grand-saut/index.html",
+      ratio: 1.3,
+      commandes: [
+        { t: ["Q", "D"], a: "bouger" },
+        { t: ["Espace"], a: "sauter" },
+        { t: ["Maj"], a: "courir / lancer des boules de feu" },
+        { t: ["S"], a: "entrer dans une porte" },
+        { t: ["P"], a: "pause" },
+        { t: ["M"], a: "couper le son" }
+      ],
+      mobile: "Sur téléphone et tablette : utilise les boutons affichés à l’écran.",
+      note: "Le classement en ligne ne fonctionne pas ici : il a besoin de la plateforme sur laquelle le jeu a été créé. Tes records restent enregistrés dans ton navigateur."
+    },
+    etapes: [
+      { titre: "Des niveaux générés automatiquement", texte: "Chaque niveau est construit par le programme à partir de petits morceaux (trous, escaliers, plateformes, pics…). Un générateur de nombres « à graine » donne toujours le même niveau pour le même numéro, et la difficulté augmente de monde en monde." },
+      { titre: "La physique du saut", texte: "Gravité, vitesse maximale, sol glissant dans le monde de glace et gravité faible dans le royaume des nuages. Le saut est plus haut si on garde la touche appuyée, et une petite marge permet encore de sauter juste après avoir quitté le bord." },
+      { titre: "Ennemis et boss", texte: "Cinq types d’ennemis avec chacun leur comportement (gelée, carapace qu’on peut pousser, piqueur, volant, tourelle). Le dernier niveau de chaque monde enferme le joueur dans une arène face à un boss qui saute et tire." },
+      { titre: "Une musique composée par le programme", texte: "Aucun fichier audio : la musique et les bruitages sont créés en direct avec Web Audio. Chaque monde a sa gamme, son tempo et sa mélodie générée à partir d’une graine." },
+      { titre: "Progression", texte: "Carte des mondes, grandes étoiles cachées, salles secrètes, niveaux bonus, mode expert, mode 2 joueurs, boutique de décors et de tenues, succès et statistiques détaillées." }
+    ],
+    extraits: [
+      { titre: "La génération d’un niveau", fichier: "jeu.js", cherche: "function genNiveau(m, n, expert) {", max: 30, texte: "Le niveau est rempli morceau par morceau jusqu’à la fin. Chaque morceau est tiré au hasard parmi ceux autorisés pour la difficulté du moment." },
+      { titre: "Les collisions avec le décor", fichier: "jeu.js", cherche: "function bouger(b) {", max: 17, texte: "Le personnage avance d’abord à l’horizontale puis à la verticale. À chaque fois, on regarde les cases touchées et on le replace contre le mur ou sur le sol." },
+      { titre: "Sauter sur un ennemi", fichier: "jeu.js", cherche: "function contactEnnemi(e) {", max: 24, texte: "Si le joueur tombe sur l’ennemi par le dessus, il rebondit et gagne de plus en plus de points en enchaînant. Sinon, c’est lui qui est touché." },
+      { titre: "La musique générée", fichier: "jeu.js", cherche: "function composer(d, seed) {", max: 9, texte: "Une mélodie de 16 notes est créée en se déplaçant dans la gamme du monde, puis déclinée en quatre variantes pour former un morceau qui tourne en boucle." }
+    ],
+    code: [
+      { nom: "jeu.js", src: "../grand-saut/jeu.js", langage: "js", note: "Tout le jeu" },
+      { nom: "index.html", src: "../grand-saut/index.html", langage: "html", note: "La page et les menus" }
+    ],
+    resultats: [
+      "25 niveaux générés automatiquement, toujours identiques d’une partie à l’autre",
+      "Une physique de plateforme précise et agréable",
+      "5 boss avec chacun leur arène",
+      "Une musique et des bruitages entièrement créés par le code",
+      "Un jeu jouable au clavier, à la manette et sur téléphone"
+    ],
+    competences: [
+      "Développer la présence en ligne de l'organisation",
+      "Travailler en mode projet",
+      "Organiser son développement professionnel"
+    ],
+    documents: [
+      { nom: "Ouvrir le jeu dans un nouvel onglet", lien: "../grand-saut/index.html" }
+    ],
+    images: []
   }
 ];
 /* ======================= FIN DES PROJETS ============================= */
