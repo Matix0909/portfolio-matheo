@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Grand Saut</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Audiowide&family=Rajdhani:wght@500;600;700&display=swap">
+<style>
+  /* VOICE : jeu de plateforme rétro, remasterisé façon arcade.
+     IDEA : une borne d'arcade 3:2 où l'on court à travers cinq royaumes.
+     PICTURE : le niveau lui-même, en parallaxe, ciel de jour ; la carte des royaumes animée.
+     COLOUR and TYPE : borne sombre, niveaux lumineux ; Audiowide pour les titres, Rajdhani pour le texte.
+     LAYOUT : l'écran de jeu en haut, menus en surimpression, barre d'aide dessous. */
+  :root {
+    --fond: #05040d; --panneau: rgba(12, 9, 32, .82); --trait: rgba(150, 140, 255, .28);
+    --texte: #eef0ff; --doux: #a3a7cf; --cyan: #46f2ff; --rose: #ff4fb8; --or: #ffd166; --vert: #5dff9b;
+    --titre: "Audiowide", "Arial Black", sans-serif; --corps: "Rajdhani", "Segoe UI", system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: #1b2a6b; color: var(--texte);
+    font-family: var(--corps); font-size: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    padding: max(14px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    min-height: 100%; user-select: none; -webkit-user-select: none; overflow-x: clip;
+  }
+  .decor { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+           --ciel: linear-gradient(180deg, #1b2a6b 0%, #3f6fd8 38%, #8fc6ff 70%, #ffd9a8 100%);
+           --astre: radial-gradient(circle, #fff7d0 0 45%, rgba(255,214,120,.55) 46%, rgba(255,214,120,0) 70%); --astre-haut: 8%; --astre-taille: 13vmin;
+           --nuage: #fff; --nuages: .9; --c1: #5aa86a; --c2: #3f8f4f; --c3: #2f6f3c; --bord: none; --part: none; --part-taille: 220px; --part-anim: none;
+           background: var(--ciel); transition: background .6s; }
+  .decor .soleil { position: absolute; top: var(--astre-haut); right: 9%; width: var(--astre-taille); aspect-ratio: 1; border-radius: 50%; background: var(--astre); }
+  .decor svg path { stroke: var(--bord); stroke-width: 3; vector-effect: non-scaling-stroke; }
+  .decor svg path:nth-child(1) { fill: var(--c1); } .decor svg path:nth-child(2) { fill: var(--c2); } .decor svg path:nth-child(3) { fill: var(--c3); }
+  .decor .particules { position: absolute; inset: -260px 0 0 0; background-image: var(--part); background-size: var(--part-taille) var(--part-taille); animation: var(--part-anim); }
+  .decor .particules.p2 { background-size: calc(var(--part-taille) * 1.7) calc(var(--part-taille) * 1.7); opacity: .6; animation-duration: 34s; }
+  @keyframes chute { from { transform: translateY(0); } to { transform: translateY(220px); } }
+  @keyframes montee { from { transform: translateY(220px); } to { transform: translateY(0); } }
+  @keyframes scintille { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+  [data-decor="coucher"] .decor { --ciel: linear-gradient(180deg, #2a1a4a 0%, #8a3a7a 40%, #e8607a 68%, #ffb070 100%);
+    --astre: radial-gradient(circle, #ffd08a 0 48%, rgba(255,140,90,.5) 50%, rgba(255,120,90,0) 72%); --astre-haut: 42%; --astre-taille: 22vmin;
+    --nuage: #ffc0c8; --nuages: .55; --c1: #7a3a6a; --c2: #4a1f4a; --c3: #2a1030; }
+  [data-decor="nuit"] .decor { --ciel: linear-gradient(180deg, #03061a 0%, #0d1a46 60%, #23366e 100%);
+    --astre: radial-gradient(circle at 40% 40%, #fffbe8 0 44%, rgba(220,230,255,.3) 46%, rgba(220,230,255,0) 68%); --nuage: #5a6a9a; --nuages: .25;
+    --c1: #17384a; --c2: #0f2834; --c3: #081820; --part: radial-gradient(1.6px 1.6px at 20% 30%, #fff 99%, transparent), radial-gradient(1.2px 1.2px at 70% 60%, #fff 99%, transparent), radial-gradient(2px 2px at 45% 85%, #cfe0ff 99%, transparent);
+    --part-anim: scintille 3s ease-in-out infinite; }
+  [data-decor="neige"] .decor { --ciel: linear-gradient(180deg, #6d88aa 0%, #a8c0d8 55%, #e8f0f8 100%);
+    --astre: radial-gradient(circle, rgba(255,255,255,.9) 0 40%, rgba(255,255,255,0) 70%); --nuage: #dfe8f2; --nuages: .8; --c1: #dfe9f6; --c2: #c4d4ea; --c3: #a8bcd8;
+    --part: radial-gradient(3px 3px at 15% 20%, #fff 99%, transparent), radial-gradient(2px 2px at 60% 50%, #fff 99%, transparent), radial-gradient(4px 4px at 85% 80%, #fff 99%, transparent), radial-gradient(2.5px 2.5px at 35% 75%, #fff 99%, transparent);
+    --part-anim: chute 12s linear infinite; }
+  [data-decor="ocean"] .decor { --ciel: linear-gradient(180deg, #2ab8d0 0%, #0a6a96 40%, #053a66 75%, #021a3a 100%);
+    --astre: radial-gradient(circle, rgba(220,255,255,.55) 0 30%, rgba(220,255,255,0) 70%); --astre-taille: 40vmin; --astre-haut: -10%; --nuages: 0;
+    --c1: #c8a060; --c2: #a07840; --c3: #ff7a6a; --part: radial-gradient(circle at 20% 30%, transparent 4px, rgba(255,255,255,.6) 5px, transparent 6px), radial-gradient(circle at 70% 70%, transparent 7px, rgba(255,255,255,.5) 8px, transparent 9px), radial-gradient(circle at 45% 90%, transparent 2px, rgba(255,255,255,.7) 3px, transparent 4px);
+    --part-anim: montee 10s linear infinite; }
+  [data-decor="volcan"] .decor { --ciel: linear-gradient(180deg, #150404 0%, #4a1208 45%, #a8300e 80%, #ff6a1a 100%);
+    --astre: radial-gradient(circle, rgba(255,120,40,.65) 0 25%, rgba(255,60,20,0) 70%); --astre-taille: 45vmin; --astre-haut: 30%; --nuage: #3a2a2a; --nuages: .6;
+    --c1: #3a1a14; --c2: #24100a; --c3: #140604; --bord: #ff5a1a; --part: radial-gradient(2.5px 2.5px at 25% 40%, #ffb020 99%, transparent), radial-gradient(2px 2px at 75% 70%, #ff6a1a 99%, transparent), radial-gradient(3px 3px at 50% 15%, #ffd070 99%, transparent);
+    --part-anim: montee 7s linear infinite; }
+  [data-decor="espace"] .decor { --ciel: radial-gradient(ellipse at 30% 20%, #3a1a6a 0%, #120a30 40%, #02010a 100%);
+    --astre: radial-gradient(circle at 35% 35%, #ffb8e0 0 20%, #b04ad8 45%, #3a1a7a 62%, rgba(80,40,160,.0) 64%), radial-gradient(ellipse 100% 22% at 50% 50%, transparent 52%, rgba(255,200,240,.7) 54%, transparent 60%);
+    --astre-taille: 24vmin; --nuages: 0; --c1: #2a1a4a; --c2: #1a1030; --c3: #0e0820;
+    --part: radial-gradient(1.6px 1.6px at 10% 20%, #fff 99%, transparent), radial-gradient(1.2px 1.2px at 60% 40%, #bfe 99%, transparent), radial-gradient(2.2px 2.2px at 35% 80%, #fdf 99%, transparent), radial-gradient(1px 1px at 85% 65%, #fff 99%, transparent);
+    --part-taille: 160px; --part-anim: scintille 4s ease-in-out infinite; }
+  [data-decor="arcade"] .decor { --ciel: linear-gradient(180deg, #0a0020 0%, #2a0a4a 50%, #7a1a6a 72%, #0a0020 73%, #12002a 100%);
+    --astre: repeating-linear-gradient(180deg, transparent 0 58%, #2a0a4a 58% 62%), linear-gradient(180deg, #ffe14d, #ff4fb8); --astre-haut: 28%; --astre-taille: 30vmin; --nuages: 0;
+    --c1: rgba(18,0,42,.6); --c2: rgba(18,0,42,.85); --c3: #12002a; --bord: #ff4fb8;
+    --part: linear-gradient(90deg, rgba(70,242,255,.35) 2px, transparent 2px), linear-gradient(0deg, rgba(70,242,255,.35) 2px, transparent 2px); --part-taille: 80px; }
+  [data-decor="arcade"] .decor .particules { inset: 74% -50% -30% -50%; transform: perspective(300px) rotateX(60deg); animation: none; }
+  [data-decor="arcade"] .decor .particules.p2, [data-decor="arcade"] .decor .soleil { border-radius: 50%; }
+  [data-decor="arcade"] .decor .particules.p2 { display: none; }
+  .decor .nuage { position: absolute; left: -30vw; width: 24vw; max-width: 340px; aspect-ratio: 2 / 1; opacity: var(--nuages); animation: derive linear infinite;
+                  background: radial-gradient(circle at 28% 62%, var(--nuage) 0 21%, transparent 22%), radial-gradient(circle at 50% 42%, var(--nuage) 0 27%, transparent 28%),
+                              radial-gradient(circle at 72% 60%, var(--nuage) 0 22%, transparent 23%), radial-gradient(ellipse 46% 18% at 50% 74%, var(--nuage) 0 98%, transparent 100%); }
+  .decor .nuage:nth-child(4) { top: 14%; animation-duration: 95s; animation-delay: -20s; }
+  .decor .nuage:nth-child(5) { top: 30%; animation-duration: 130s; animation-delay: -70s; transform: scale(.7); }
+  .decor .nuage:nth-child(6) { top: 6%; animation-duration: 160s; animation-delay: -110s; transform: scale(.5); }
+  .decor .nuage:nth-child(7) { top: 44%; animation-duration: 115s; animation-delay: -45s; transform: scale(.85); }
+  .decor svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 34vh; }
+  .decor .grille { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,4,13,.0) 0%, rgba(5,4,13,.35) 100%); }
+  @keyframes derive { from { translate: 0 0; } to { translate: 160vw 0; } }
+  @media (prefers-reduced-motion: reduce) { .decor .particules { animation: none !important; } .decor .nuage { animation: none; left: 10vw; } .decor .nuage:nth-child(5) { left: 55vw; } .decor .nuage:nth-child(6) { left: 75vw; } }
+  .borne { position: relative; width: 100%; max-width: 1000px; }
+  .ecran { position: relative; width: 100%; aspect-ratio: 3 / 2; border-radius: 16px; overflow: hidden;
+           box-shadow: 0 0 0 1px var(--trait), 0 0 50px rgba(110, 80, 255, .28), 0 0 140px rgba(70, 242, 255, .08); }
+  canvas#jeu { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .calque { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; overflow-y: auto;
+            padding: 16px; text-align: center; background: radial-gradient(ellipse at center, rgba(8, 5, 26, .5), rgba(3, 2, 10, .92)); }
+  [hidden] { display: none !important; }
+  .vue { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 1.6vw, 13px); width: 100%; }
+  h1 { margin: 0; font-family: var(--titre); font-weight: 400; font-size: clamp(32px, 7.5vw, 70px); line-height: 1; letter-spacing: .04em;
+       background: linear-gradient(100deg, var(--cyan), #9d7bff 45%, var(--rose) 80%, var(--or)); -webkit-background-clip: text; background-clip: text;
+       color: transparent; filter: drop-shadow(0 0 22px rgba(157, 123, 255, .5)); text-wrap: balance; }
+  h2 { margin: 0; font-family: var(--titre); font-weight: 400; font-size: clamp(22px, 4vw, 36px); letter-spacing: .05em; }
+  .sous { margin: 0; color: var(--doux); font-size: clamp(15px, 2vw, 18px); max-width: 56ch; }
+  .qui { margin: 0; color: var(--doux); font-size: 16px; }
+  .qui b { color: var(--cyan); }
+  .bouton { font-family: var(--titre); font-size: clamp(15px, 2vw, 18px); letter-spacing: .1em; color: var(--texte);
+            background: linear-gradient(90deg, rgba(70, 242, 255, .22), rgba(255, 79, 184, .22)); border: 1px solid rgba(70, 242, 255, .6);
+            border-radius: 12px; padding: 12px 26px; min-height: 44px; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+  .bouton:hover:not(:disabled), .bouton:focus-visible { transform: translateY(-2px); box-shadow: 0 0 24px rgba(70, 242, 255, .45); outline: none; }
+  .bouton:disabled { opacity: .4; cursor: not-allowed; }
+  .petit { font-family: var(--corps); font-weight: 700; font-size: 16px; letter-spacing: .05em; padding: 9px 16px; background: var(--panneau); border-color: var(--trait); }
+  .rangee { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .grille-menu { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; width: min(100%, 760px); }
+  .solde { margin: 0; font: 400 16px var(--titre); color: var(--or); letter-spacing: .05em; }
+  .boutique { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: min(100%, 720px); }
+  .article { display: flex; flex-direction: column; gap: 5px; padding: 7px; border-radius: 11px; border: 1px solid var(--trait); background: var(--panneau); text-align: left; }
+  .article.porte-le { border-color: var(--or); box-shadow: 0 0 14px rgba(255, 209, 102, .35); }
+  .apercu { height: 46px; border-radius: 7px; border: 1px solid rgba(255,255,255,.12); position: relative; overflow: hidden; }
+  .article b { font-size: 14px; }
+  .article .bouton { padding: 6px 8px; min-height: 34px; font-size: 14px; }
+  .article .bouton.prix { border-color: rgba(255, 209, 102, .6); color: var(--or); }
+  .grande-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .grande-stats .stat { padding: 5px 4px; } .grande-stats .stat b { font-size: clamp(16px, 2.2vw, 20px); } .grande-stats .stat span { font-size: 12px; }
+  .grille-menu .bouton { padding: 12px 8px; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: min(100%, 640px); }
+  .stat { background: var(--panneau); border: 1px solid var(--trait); border-radius: 10px; padding: 7px 4px; }
+  .stat b { display: block; font-weight: 700; font-size: clamp(18px, 2.6vw, 24px); font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--doux); font-size: 13px; }
+  .grand-score { font-family: var(--titre); font-size: clamp(34px, 6.5vw, 58px); color: var(--or); text-shadow: 0 0 26px rgba(255, 209, 102, .6); line-height: 1; font-variant-numeric: tabular-nums; }
+  .nouveau { color: var(--cyan); font-family: var(--titre); letter-spacing: .08em; }
+  .champ { display: flex; gap: 8px; width: min(100%, 420px); }
+  .champ input { flex: 1; font: 600 17px var(--corps); color: var(--texte); background: rgba(0, 0, 0, .35); border: 1px solid var(--trait); border-radius: 10px; padding: 9px 12px; text-align: center; min-height: 44px; }
+  .champ input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .msg { min-height: 1.3em; margin: 0; font-size: 15px; color: var(--or); }
+  .onglets { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
+  .onglet { font: 700 14px var(--corps); color: var(--doux); background: rgba(0, 0, 0, .3); border: 1px solid var(--trait); border-radius: 999px; padding: 7px 14px; cursor: pointer; min-height: 36px; }
+  .onglet[aria-selected="true"] { color: var(--texte); border-color: var(--or); background: rgba(255, 209, 102, .12); }
+  .onglet:focus-visible { outline: 2px solid var(--texte); outline-offset: 2px; }
+  .choixNiv { font: 400 14px var(--titre); color: var(--or); min-width: 13ch; }
+  .tableau { width: min(100%, 660px); max-height: clamp(130px, 30vw, 280px); overflow: auto; border: 1px solid var(--trait); border-radius: 12px; background: var(--panneau); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+  th { position: sticky; top: 0; background: #0e0b28; font: 600 12px var(--corps); letter-spacing: .12em; color: var(--doux); text-align: right; padding: 8px 12px; }
+  td { padding: 6px 12px; text-align: right; border-top: 1px solid rgba(150, 140, 255, .12); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: center; width: 40px; }
+  th:nth-child(2), td:nth-child(2) { text-align: left; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+  td:nth-child(3) { font-weight: 700; }
+  tr.moi td { background: rgba(70, 242, 255, .08); } tr.moi td:nth-child(2) { color: var(--cyan); }
+  .rang1 { color: var(--or); } .rang2 { color: #d4dbef; } .rang3 { color: #e3a173; }
+  .vide { text-align: center !important; color: var(--doux); padding: 18px 10px !important; white-space: normal !important; }
+  h3 { margin: 4px 0 0; font: 400 13px var(--titre); letter-spacing: .12em; color: var(--or); }
+  .succes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; width: min(100%, 680px); text-align: left; }
+  .succes div { padding: 6px 9px; border-radius: 9px; border: 1px solid var(--trait); background: var(--panneau); font-size: 13px; color: var(--doux); line-height: 1.25; }
+  .succes div b { display: block; color: var(--texte); font-size: 14px; }
+  .succes div.ok { border-color: rgba(255, 209, 102, .6); background: rgba(255, 209, 102, .1); }
+  .succes div.ok b { color: var(--or); }
+  .succes div:not(.ok) { opacity: .55; }
+  .reglages { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; width: min(100%, 420px); text-align: left; }
+  .reglages .touche { min-width: 120px; }
+  .reglages .ecoute { border-color: var(--or); color: var(--or); }
+  .reglages input[type=range] { width: 160px; accent-color: var(--cyan); }
+  .aide-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; width: min(100%, 760px); text-align: left; }
+  .aide-grille h4 { grid-column: 1 / -1; margin: 6px 0 0; font: 400 13px var(--titre); letter-spacing: .12em; color: var(--or); }
+  .aide-carte { padding: 8px 10px; border: 1px solid var(--trait); border-radius: 10px; background: var(--panneau); font-size: 14px; color: var(--doux); line-height: 1.35; }
+  .aide-carte b { display: block; color: var(--texte); font-size: 15px; }
+  .sur-carte { position: absolute; display: flex; gap: 8px; }
+  #carteHaut { top: 2.2%; right: 2%; } #carteBas { bottom: 3%; right: 2.4%; }
+  #carteBas .bouton { padding: 10px 20px; }
+  .tactile { position: absolute; inset: auto 0 0 0; height: 34%; pointer-events: none; }
+  .tactile button { position: absolute; bottom: 4%; width: clamp(54px, 12vw, 84px); aspect-ratio: 1; border-radius: 50%; pointer-events: auto; touch-action: none;
+                    background: rgba(12, 9, 32, .45); border: 1.5px solid rgba(70, 242, 255, .5); color: var(--texte); font: 700 clamp(15px, 3vw, 22px) var(--corps); }
+  .tactile button.on { background: rgba(70, 242, 255, .3); }
+  #tGauche { left: 3%; } #tDroite { left: calc(5% + clamp(54px, 12vw, 84px)); }
+  #tBas { left: calc(7% + 2 * clamp(54px, 12vw, 84px)); width: clamp(44px, 9vw, 64px); }
+  .sur-carte .bouton[aria-pressed="true"] { border-color: var(--or); color: var(--or); }
+  #tAction { right: calc(5% + clamp(54px, 12vw, 84px)); border-color: rgba(255, 79, 184, .6); } #tSaut { right: 3%; bottom: 14%; border-color: rgba(255, 209, 102, .7); }
+  .barre { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; width: 100%; max-width: 1000px; color: var(--texte); font-size: 15px;
+           background: rgba(8, 10, 30, .72); border: 1px solid var(--trait); border-radius: 12px; padding: 8px 14px; backdrop-filter: blur(4px); }
+  .barre b { color: var(--texte); }
+  .barre button { font: 700 15px var(--corps); color: var(--texte); background: var(--panneau); border: 1px solid var(--trait); border-radius: 8px; padding: 6px 12px; min-height: 36px; cursor: pointer; }
+  @media (max-width: 640px) {
+    .stats, .grille-menu, .boutique { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cache-mobile { display: none; }
+    table { font-size: 13px; } td, th { padding: 5px 7px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .bouton { transition: none; } }
+</style>
+</head>
+<body>
+<div class="decor" aria-hidden="true">
+  <div class="particules"></div><div class="particules p2"></div><div class="soleil"></div><div class="nuage"></div><div class="nuage"></div><div class="nuage"></div><div class="nuage"></div>
+  <svg viewBox="0 0 1200 300" preserveAspectRatio="none">
+    <path d="M0 170 C150 90 300 90 420 150 S700 60 860 130 S1100 80 1200 120 V300 H0Z" opacity=".55"/>
+    <path d="M0 220 C120 170 260 160 380 210 S620 150 780 200 S1040 160 1200 190 V300 H0Z"/>
+    <path d="M0 262 C200 240 400 250 600 262 S1000 250 1200 258 V300 H0Z"/>
+  </svg>
+  <div class="grille"></div>
+</div>
+<div class="borne">
+  <div class="ecran">
+    <canvas id="jeu" width="900" height="600" aria-label="Zone de jeu"></canvas>
+
+    <div class="calque" id="menu">
+      <div class="vue" id="vAccueil">
+        <h1>GRAND SAUT</h1>
+        <p class="sous">Léo doit traverser cinq royaumes et vaincre leurs gardiens pour sauver son village.</p>
+        <p class="qui" id="qui"></p>
+        <button class="bouton" type="button" id="btnJouer">JOUER</button>
+        <div class="grille-menu">
+          <button class="bouton petit" type="button" data-aller="vProfil">Profil</button>
+          <button class="bouton petit" type="button" data-aller="vBoutique">Boutique</button>
+          <button class="bouton petit" type="button" data-aller="vClassement">Classement</button>
+          <button class="bouton petit" type="button" data-aller="vOptions">Options</button>
+          <button class="bouton petit" type="button" data-aller="vAide">Comment jouer</button>
+        </div>
+      </div>
+      <div class="vue" id="vProfil" hidden>
+        <h2>PROFIL</h2>
+        <form class="champ" id="formPseudo" novalidate>
+          <label for="pseudo" class="cache-mobile" style="align-self:center;color:var(--doux);font-size:14px">PSEUDO</label>
+          <input id="pseudo" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Ex. : Leo42">
+          <button class="bouton petit" type="submit">Enregistrer</button>
+        </form>
+        <p class="msg" id="msgProfil" role="status"></p>
+        <p class="solde" id="soldeProfil"></p>
+        <div class="stats grande-stats" id="grilleStats"></div>
+        <div class="rangee">
+          <button class="bouton" type="button" id="btnJouerProfil">CARTE DES MONDES</button>
+          <button class="bouton petit" type="button" data-aller="vSucces" id="btnSucces">Succès</button>
+          <button class="bouton petit" type="button" data-aller="vBoutique">Boutique</button>
+          <button class="bouton petit" type="button" data-aller="vAccueil">← Retour</button>
+        </div>
+      </div>
+      <div class="vue" id="vBoutique" hidden>
+        <h2>BOUTIQUE</h2>
+        <p class="solde" id="solde"></p>
+        <div class="onglets" id="ongletsBoutique" role="tablist"></div>
+        <div class="boutique" id="grilleBoutique"></div>
+        <p class="msg" id="msgBoutique" role="status"></p>
+        <p class="sous" style="font-size:14px">Gagne des points en jouant : 1 par pièce, 25 par grande étoile, 50 par niveau fini (100 la première fois), 150 par boss et 100 par succès.</p>
+        <button class="bouton petit" type="button" data-aller="vAccueil">← Retour</button>
+      </div>
+      <div class="vue" id="vSucces" hidden>
+        <h2 id="titreSucces">SUCCÈS</h2>
+        <div class="succes" id="grilleSucces"></div>
+        <button class="bouton petit" type="button" data-aller="vProfil">← Profil</button>
+      </div>
+      <div class="vue" id="vClassement" hidden>
+        <h2>CLASSEMENT</h2>
+        <div class="onglets" id="onglets" role="tablist"></div>
+        <div class="onglets" id="selNiv" hidden>
+          <button class="onglet" type="button" id="nivPrec" aria-label="Niveau précédent">◀</button>
+          <span class="choixNiv" id="nomNiv"></span>
+          <button class="onglet" type="button" id="nivSuiv" aria-label="Niveau suivant">▶</button>
+        </div>
+        <p class="sous" id="noteClassement" style="font-size:14px">Chargement…</p>
+        <div class="tableau"><table><thead><tr id="entete"></tr></thead><tbody id="lignes"></tbody></table></div>
+        <button class="bouton petit" type="button" data-aller="vAccueil">← Retour</button>
+      </div>
+      <div class="vue" id="vOptions" hidden>
+        <h2>OPTIONS</h2>
+        <div class="reglages" id="reglages"></div>
+        <p class="msg" id="msgOptions" role="status"></p>
+        <div class="rangee">
+          <button class="bouton petit" type="button" id="btnDefaut">Touches par défaut</button>
+          <button class="bouton petit" type="button" data-aller="vAccueil">← Retour</button>
+        </div>
+      </div>
+      <div class="vue" id="vAide" hidden>
+        <h2>COMMENT JOUER</h2>
+        <div class="aide-grille" id="grilleAide"></div>
+        <button class="bouton petit" type="button" data-aller="vAccueil">← Retour</button>
+      </div>
+    </div>
+
+    <div class="sur-carte" id="carteHaut" hidden>
+      <button class="bouton petit" type="button" id="btnDuo" aria-pressed="false">1 joueur</button>
+      <button class="bouton petit" type="button" id="btnExpert" aria-pressed="false" hidden>Mode expert</button>
+      <button class="bouton petit" type="button" id="btnMenuCarte">← Menu</button>
+    </div>
+    <div class="sur-carte" id="carteBas" hidden>
+      <button class="bouton" type="button" id="btnJouerCarte">JOUER ▶</button>
+    </div>
+
+    <div class="calque" id="pause" hidden>
+      <div class="vue">
+        <h2>PAUSE</h2>
+        <div class="rangee">
+          <button class="bouton" id="btnReprendre" type="button">REPRENDRE</button>
+          <button class="bouton petit" id="btnRecommencer" type="button">Recommencer le niveau</button>
+          <button class="bouton petit" id="btnCartePause" type="button">Carte</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="calque" id="resultat" hidden>
+      <div class="vue">
+        <h2 id="titreRes">NIVEAU TERMINÉ !</h2>
+        <div class="grand-score" id="scoreRes">0</div>
+        <div class="nouveau" id="recordRes" hidden>★ NOUVEAU RECORD ★</div>
+        <div class="stats">
+          <div class="stat"><b id="resPieces">0</b><span>Pièces</span></div>
+          <div class="stat"><b id="resGrandes">0 / 3</b><span>Grandes étoiles</span></div>
+          <div class="stat"><b id="resTemps">0</b><span>Temps restant</span></div>
+          <div class="stat"><b id="resEnnemis">0</b><span>Ennemis vaincus</span></div>
+        </div>
+        <p class="sous" id="noteRes"></p>
+        <div class="rangee">
+          <button class="bouton" id="btnSuivant" type="button">CARTE ▶</button>
+          <button class="bouton petit" id="btnRejouer" type="button">Rejouer</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="calque" id="perdu" hidden>
+      <div class="vue">
+        <h2>PLUS DE VIES</h2>
+        <p class="sous">Tes niveaux débloqués et tes grandes étoiles sont gardés.</p>
+        <div class="rangee">
+          <button class="bouton" id="btnReessayer" type="button">RÉESSAYER</button>
+          <button class="bouton petit" id="btnCartePerdu" type="button">Carte</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tactile" id="tactile" hidden>
+      <button id="tGauche" type="button" data-a="gauche" aria-label="Gauche">◀</button>
+      <button id="tDroite" type="button" data-a="droite" aria-label="Droite">▶</button>
+      <button id="tBas" type="button" data-a="bas" aria-label="Entrer dans une porte">▼</button>
+      <button id="tAction" type="button" data-a="action" aria-label="Courir et tirer">TIR</button>
+      <button id="tSaut" type="button" data-a="saut" aria-label="Sauter">SAUT</button>
+    </div>
+  </div>
+</div>
+<div class="barre">
+  <span id="aideBarre"></span>
+  <span><button id="btnSon" type="button">Son : activé</button></span>
+</div>
+
+<script src="jeu.js"></script>
+</body>
+</html>
