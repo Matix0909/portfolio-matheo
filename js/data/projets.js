@@ -337,7 +337,9 @@ var PROJETS = [
       "Organiser son développement professionnel"
     ],
     documents: [
-      { nom: "Ouvrir le jeu dans un nouvel onglet", lien: "../grand-saut/index.html" }
+      { nom: "Ouvrir le jeu dans un nouvel onglet", lien: "../grand-saut/index.html" },
+      { nom: "Télécharger index.html", lien: "../grand-saut/index.html" },
+      { nom: "Télécharger jeu.js", lien: "../grand-saut/jeu.js" }
     ],
     images: []
   }
