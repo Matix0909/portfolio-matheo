@@ -1237,7 +1237,7 @@ $('btnDeconnexion').onclick = () => { if (auth) auth.signOut(); elMsg.textConten
 
 // ----- changer de pseudo -----
 // Le pseudo de connexion ne change pas (il sert d'identifiant) : seul le pseudo affiché change, dans tous les jeux du compte.
-const AUTRES_COLL = ['esquive_joueurs']; // collections des autres jeux qui partagent le même compte
+const AUTRES_COLL = ['esquive_joueurs', 'saut_joueurs']; // collections des autres jeux qui partagent le même compte
 function ouvrirChangePseudo(ouvrir) {
   $('zoneNouveauPseudo').hidden = !ouvrir; $('btnModifPseudo').hidden = ouvrir;
   if (ouvrir) { elMsg.textContent = ''; $('nouveauPseudo').value = profil.pseudo; setTimeout(() => $('nouveauPseudo').select(), 30); }
