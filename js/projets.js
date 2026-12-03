@@ -72,6 +72,47 @@
     return '<radialGradient id="' + k + n + '"><stop offset="0" stop-color="' + c + '" stop-opacity="' + o + '"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
   }
   var VISUELS = {
+    saut: function (p) {
+      var k = 'v' + (++uid), sol = '', pieces = '';
+      for (var x = 0; x < 400; x += 20) {
+        if (x >= 200 && x < 240) continue;
+        sol += '<rect x="' + x + '" y="168" width="20" height="32" fill="#c07a3e"/><rect x="' + x + '" y="168" width="20" height="5" fill="#5bd13f"/>' +
+          '<rect x="' + (x + 19) + '" y="173" width="1" height="27" fill="#000" opacity=".12"/>';
+      }
+      for (var i = 0; i < 5; i++) {
+        var t = i / 4;
+        pieces += '<ellipse cx="' + (196 + t * 48).toFixed(1) + '" cy="' + (128 - Math.sin(t * Math.PI) * 26).toFixed(1) + '" rx="4.5" ry="6.5" fill="#ffd166" stroke="#e0912a" stroke-width="1.2"/>';
+      }
+      var nuage = function (x, y, s) {
+        return '<g fill="#fff" opacity=".92" transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><circle cx="-14" cy="4" r="10"/><circle cx="0" cy="-4" r="14"/><circle cx="15" cy="3" r="10"/><rect x="-24" y="2" width="50" height="10" rx="5"/></g>';
+      };
+      return '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
+        '<linearGradient id="' + k + 'c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f9cff"/><stop offset="1" stop-color="#c4ecff"/></linearGradient>' +
+        '<radialGradient id="' + k + 's"><stop offset="0" stop-color="#fff6c8"/><stop offset=".3" stop-color="#ffd27a" stop-opacity=".7"/><stop offset="1" stop-color="#ff9a5a" stop-opacity="0"/></radialGradient>' +
+        lueurDefs(k) + '</defs>' +
+        '<rect width="400" height="200" fill="url(#' + k + 'c)"/>' +
+        '<circle cx="335" cy="40" r="70" fill="url(#' + k + 's)"/><circle cx="335" cy="40" r="15" fill="#fff6c8"/>' +
+        nuage(70, 42, 1) + nuage(215, 28, .7) + nuage(290, 70, .55) +
+        '<path d="M0 140 C60 104 120 104 180 132 S300 96 400 124 V200 H0Z" fill="#6cc46a"/>' +
+        '<path d="M0 156 C80 136 160 146 240 154 S340 140 400 150 V200 H0Z" fill="#3f9a4a"/>' +
+        '<g fill="#6b4226"><rect x="40" y="124" width="5" height="34"/><rect x="352" y="118" width="5" height="34"/></g>' +
+        '<g fill="#2f8a3a"><circle cx="42" cy="118" r="15"/><circle cx="32" cy="128" r="10"/><circle cx="53" cy="128" r="10"/><circle cx="354" cy="112" r="14"/><circle cx="344" cy="122" r="9"/><circle cx="365" cy="122" r="9"/></g>' +
+        sol +
+        '<rect x="120" y="96" width="20" height="20" fill="#c8643a"/><rect x="160" y="96" width="20" height="20" fill="#c8643a"/>' +
+        '<g stroke="#000" stroke-opacity=".3" stroke-width="1.5"><path d="M120 106 H140 M130 96 V106 M160 106 H180 M170 96 V106"/></g>' +
+        '<rect x="140.5" y="96.5" width="19" height="19" rx="3" fill="#ffc24a" stroke="#a8560f"/><path d="M150 99 L152 104 L157 106 L152 108 L150 113 L148 108 L143 106 L148 104Z" fill="#fff8dd"/>' +
+        pieces +
+        '<g transform="translate(108 140)">' +
+          '<rect x="-7" y="10" width="5" height="10" rx="2" fill="#4a3a6a" transform="rotate(25 -5 10)"/><rect x="2" y="10" width="5" height="10" rx="2" fill="#4a3a6a" transform="rotate(-15 4 10)"/>' +
+          '<rect x="-8" y="-4" width="16" height="16" rx="4" fill="#2f9e5a"/><rect x="-8" y="8" width="16" height="3" fill="#6b4226"/>' +
+          '<rect x="2" y="-14" width="5" height="12" rx="2" fill="#2f9e5a" transform="rotate(-150 4 -3)"/>' +
+          '<circle cx="2" cy="-12" r="9" fill="#ffd2a8"/><path d="M-9 -12 A10 10 0 0 1 10 -15 L-2 -14Z" fill="#23804a"/>' +
+          '<circle cx="6" cy="-12" r="1.6" fill="#2a1a10"/><rect x="-9" y="-6" width="18" height="4" rx="2" fill="#ffd166"/>' +
+        '</g>' +
+        '<g transform="translate(290 168)"><path d="M-14 0 C-15 -24 15 -24 14 0Z" fill="#e0335e"/><circle cx="-4" cy="-11" r="3.6" fill="#fff"/><circle cx="5" cy="-11" r="3.6" fill="#fff"/><circle cx="-5" cy="-10" r="1.8" fill="#120a24"/><circle cx="4" cy="-10" r="1.8" fill="#120a24"/></g>' +
+        '<g transform="translate(370 136)" filter="url(#' + k + 'f)"><ellipse rx="16" ry="28" fill="none" stroke="#46f2ff" stroke-width="3"/><ellipse rx="10" ry="19" fill="none" stroke="#ff4fb8" stroke-width="2.5"/><ellipse rx="6" ry="11" fill="#fff" opacity=".7"/></g>' +
+        '</svg>';
+    },
     esquive: function (p) {
       var r = seed(p.id), k = 'v' + (++uid);
       function roche(cx, cy, rr, d) {
