@@ -209,6 +209,13 @@
   .cadre-diamant { border-color: #9ff3ff; color: #e9fdff !important; animation: diamant 2.4s linear infinite; }
   @keyframes diamant { 0% { box-shadow: 0 0 10px #9ff3ff; } 33% { box-shadow: 0 0 14px #ff9ff3; } 66% { box-shadow: 0 0 14px #fff39f; } 100% { box-shadow: 0 0 10px #9ff3ff; } }
   @media (prefers-reduced-motion: reduce) { .cadre-diamant { animation: none; box-shadow: 0 0 12px #9ff3ff; } }
+  /* Récompenses du mode Cauchemar */
+  .cadre-cauchemar { border: 1.5px solid #c77dff; border-radius: 7px; padding: 2px 7px; color: #f3e2ff !important; background: linear-gradient(90deg, rgba(90, 20, 140, .45), rgba(255, 79, 216, .25), rgba(90, 20, 140, .45)); background-size: 200% 100%; animation: cauchemar 3s linear infinite; }
+  @keyframes cauchemar { 0% { box-shadow: 0 0 10px #b04aff; background-position: 0 0; } 50% { box-shadow: 0 0 18px #ff4fd8, 0 0 4px #fff inset; } 100% { box-shadow: 0 0 10px #b04aff; background-position: 200% 0; } }
+  .titre-cauchemar { margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: #f3e2ff; background: rgba(176, 74, 255, .3); border: 1px solid #b04aff; box-shadow: 0 0 8px rgba(176, 74, 255, .6); white-space: nowrap; }
+  .pastille.exclusif:not(:disabled) { box-shadow: 0 0 12px rgba(176, 74, 255, .8); }
+  .titre-special { margin: 0; font-family: var(--display); font-size: 15px; letter-spacing: .12em; color: #e9c8ff; text-shadow: 0 0 14px #b04aff, 0 0 30px #ff4fd8; }
+  @media (prefers-reduced-motion: reduce) { .cadre-cauchemar { animation: none; box-shadow: 0 0 14px #b04aff; } }
   .tactile { display: flex; justify-content: space-between; gap: 12px; }
   .tactile[hidden] { display: none; }
   .tactile .groupe { display: flex; gap: 10px; }
@@ -436,7 +443,7 @@
             <tbody id="lignes"></tbody>
           </table>
         </div>
-        <p class="note" id="noteOnglet">Une victoire rapporte : Facile 1 pt · Normal 2 pts · Difficile 3 pts · Impossible 5 pts</p>
+        <p class="note" id="noteOnglet">Une victoire rapporte : Facile 1 pt · Normal 2 pts · Difficile 3 pts · Impossible 5 pts · Cauchemar 10 pts</p>
         <button class="btn" type="button" data-aller="vAccueil">← Retour</button>
       </div>
 
@@ -448,6 +455,7 @@
           <div class="niv-haut"><b id="nivNom">RECRUE</b><span id="nivTexte">Niveau 1 · 0 / 100 XP</span></div>
           <div class="barre"><i id="nivBarre"></i></div>
         </div>
+        <p class="titre-special" id="titreJoueur" hidden>☠ BRISEUR DE CAUCHEMAR ☠</p>
         <form class="profil" id="formProfil" novalidate>
 <label for="pseudo">CONNEXION</label>
 <div id="zoneConnexion">
@@ -722,6 +730,14 @@
           n.beginPath(); n.moveTo(x, base); n.lineTo(x + 30 + r * 10, base - ht); n.lineTo(x + 60 + r * 20, base); n.fill();
         }
       }
+    } else if (theme === 'cauchemar') {
+      const gr = n.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#05000f'); gr.addColorStop(.5, '#14022a'); gr.addColorStop(1, '#030008');
+      n.fillStyle = gr; n.fillRect(0, 0, W, H);
+      for (const [x, y, r, c] of [[160, 140, 260, '120,30,200'], [760, 120, 220, '255,60,180'], [470, 470, 300, '60,20,160'], [820, 500, 200, '40,180,255'], [90, 520, 180, '200,40,255']]) {
+        const nb = n.createRadialGradient(x, y, 0, x, y, r); nb.addColorStop(0, `rgba(${c},.45)`); nb.addColorStop(.5, `rgba(${c},.14)`); nb.addColorStop(1, `rgba(${c},0)`);
+        n.fillStyle = nb; n.fillRect(0, 0, W, H);
+      }
+      for (let i = 0; i < 260; i++) { const x = rnd(0, W), y = rnd(0, H), t = rnd(.4, 1.6); n.fillStyle = `rgba(${rnd(200, 255) | 0},${rnd(180, 230) | 0},255,${rnd(.3, .9)})`; n.fillRect(x, y, t, t); }
     } else if (theme === 'lave') {
       const gr = n.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#1a0504'); gr.addColorStop(.7, '#3a0d06'); gr.addColorStop(1, '#5a1405');
       n.fillStyle = gr; n.fillRect(0, 0, W, H);
@@ -734,7 +750,7 @@
     }
     return (fondsThemes[theme] = c);
   }
-  let bulles = [];
+  let bulles = [], eclairCauchemar = null;
   function dessinerTheme(theme) {
     ctx.drawImage(fondFixe(theme), 0, 0);
     if (theme === 'neon') {
@@ -767,6 +783,31 @@
         ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 6.29); ctx.fill();
       }
       ctx.shadowBlur = 0;
+    } else if (theme === 'cauchemar') {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 3; i++) { // aurores qui ondulent
+        const base = 120 + i * 70;
+        const gr = ctx.createLinearGradient(0, base - 60, 0, base + 60); const col = ['176,74,255', '255,79,216', '63,240,255'][i];
+        gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(.5, `rgba(${col},.16)`); gr.addColorStop(1, `rgba(${col},0)`);
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(0, base + 60);
+        for (let x = 0; x <= W; x += 20) ctx.lineTo(x, base + Math.sin(x * .008 + temps * .012 + i * 2) * 40 + Math.sin(x * .02 - temps * .02) * 12);
+        ctx.lineTo(W, base + 60); ctx.closePath(); ctx.fill();
+      }
+      const cx = W / 2, cy = H / 2; // vortex qui tourne au centre du terrain
+      for (let i = 0; i < 140; i++) {
+        const a = i * 2.399 + temps * .006 * (1 + (i % 5) * .2), rr = 30 + (i * 37 % 220), sp = Math.sin(temps * .03 + i) * .5 + .5;
+        ctx.fillStyle = i % 3 ? `rgba(200,120,255,${.15 + sp * .35})` : `rgba(255,120,220,${.15 + sp * .35})`;
+        ctx.fillRect(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * .45, 1.8, 1.8);
+      }
+      const coeur = ctx.createRadialGradient(cx, cy, 0, cx, cy, 70); coeur.addColorStop(0, `rgba(255,220,255,${.25 + Math.sin(temps * .05) * .08})`); coeur.addColorStop(1, 'rgba(176,74,255,0)');
+      ctx.fillStyle = coeur; ctx.beginPath(); ctx.arc(cx, cy, 70, 0, 6.29); ctx.fill();
+      ctx.restore();
+      if (!CALME && temps % 260 === 0) eclairCauchemar = { vie: 1, pts: (() => { let x = rnd(80, W - 80), y = 0; const p = [[x, y]]; while (y < H * .7) { x += rnd(-40, 40); y += rnd(30, 60); p.push([x, y]); } return p; })() };
+      if (eclairCauchemar && eclairCauchemar.vie > 0) { // éclair lointain
+        ctx.save(); ctx.strokeStyle = `rgba(230,200,255,${eclairCauchemar.vie})`; ctx.lineWidth = 2; ctx.shadowColor = '#b04aff'; ctx.shadowBlur = 20;
+        ctx.beginPath(); eclairCauchemar.pts.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = `rgba(176,74,255,${eclairCauchemar.vie * .12})`; ctx.fillRect(0, 0, W, H); eclairCauchemar.vie -= .04;
+      }
     } else if (theme === 'lave') {
       if (bulles.length < 50 && Math.random() < .5) bulles.push({ x: rnd(0, W), y: H + 5, r: rnd(1, 2.6), v: rnd(.6, 1.8) });
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -833,12 +874,14 @@
     { id: 'orange', nom: 'Orange', c: '#ff8a3d', seuil: 10 },
     { id: 'violet', nom: 'Violet', c: '#b28cff', seuil: 20 },
     { id: 'blanc', nom: 'Blanc', c: '#f4f6ff', seuil: 40 },
+    { id: 'cauchemar', nom: 'Cauchemar (exclusif)', c: '#c77dff', cauchemar: true },
   ];
   const BALLES = [
     { id: 'soleil', nom: 'Soleil', base: [255, 211, 110], chaud: [255, 61, 30], seuil: 0 },
     { id: 'plasma', nom: 'Plasma', base: [110, 190, 255], chaud: [225, 245, 255], seuil: 0 },
     { id: 'toxique', nom: 'Toxique', base: [120, 255, 110], chaud: [235, 255, 80], seuil: 15 },
     { id: 'arcenciel', nom: 'Arc-en-ciel', arcenciel: true, seuil: 30 },
+    { id: 'cauchemar', nom: 'Âme du cauchemar', base: [176, 74, 255], chaud: [255, 240, 255], cauchemar: true },
   ];
   // Thèmes du terrain et cadres : débloqués en montant de niveau (index dans NIVEAUX)
   const THEMES = [
@@ -847,6 +890,7 @@
     { id: 'ocean', nom: 'Océan', c: '#2fa8ff', niveau: 2 },
     { id: 'foret', nom: 'Forêt', c: '#5dff9b', niveau: 3 },
     { id: 'lave', nom: 'Lave', c: '#ff6a2a', niveau: 4 },
+    { id: 'cauchemar', nom: 'Cauchemar', c: '#b04aff', cauchemar: true },   // exclusif : battre l'IA Cauchemar
   ];
   const CADRES = [
     { id: 'aucun', nom: 'Aucun', c: '#5a5f80', niveau: 0 },
@@ -854,6 +898,7 @@
     { id: 'argent', nom: 'Argent', c: '#d4dbef', niveau: 3 },
     { id: 'or', nom: 'Or', c: '#ffd36e', niveau: 4 },
     { id: 'diamant', nom: 'Diamant', c: '#9ff3ff', niveau: 6 },
+    { id: 'cauchemar', nom: 'Cauchemar', c: '#c77dff', cauchemar: true },
   ];
   // Traînées et effets de but : débloqués avec les points
   const TRAINEES = [
@@ -1069,7 +1114,7 @@
   const ONGLETS = {
     general: { cols: ['Points', 'Vict.', 'Déf.', 'Série'], tri: r => [r.points || 0, r.victoires || 0, r.serie || 0],
                val: r => [r.points || 0, r.victoires || 0, r.defaites || 0, r.serie || 0], filtre: () => true,
-               note: 'Une victoire rapporte : Facile 1 pt · Normal 2 pts · Difficile 3 pts · Impossible 5 pts' },
+               note: 'Une victoire rapporte : Facile 1 pt · Normal 2 pts · Difficile 3 pts · Impossible 5 pts · Cauchemar 10 pts' },
     chrono:  { cols: ['Record de buts', 'Victoires'], tri: r => [r.chronoMax || 0, r.chronoV || 0],
                val: r => [r.chronoMax || 0, r.chronoV || 0], filtre: r => (r.chronoMax || 0) > 0,
                note: 'Le plus de buts marqués en une partie de 2 minutes' },
@@ -1118,6 +1163,7 @@
           td.appendChild(nomEl);
           const nv = document.createElement('span'); nv.className = 'niv-tableau'; nv.textContent = niveau(r.xp || 0).nom;
           td.appendChild(nv);
+          if (aBattuCauchemar(r)) { const t = document.createElement('span'); t.className = 'titre-cauchemar'; t.textContent = '☠ Briseur'; t.title = 'Briseur de cauchemar : a battu l’IA Cauchemar'; td.appendChild(t); }
         } else td.textContent = v;
         if (j === 0) td.className = 'rang' + (i < 3 ? ' r' + (i + 1) : '');
         tr.appendChild(td);
@@ -1156,12 +1202,15 @@
   // Cadre autour du pseudo dans le haut de l'écran
   function majCadreHud() {
     const el = elNom[0];
-    el.classList.remove('cadre-bronze', 'cadre-argent', 'cadre-or', 'cadre-diamant');
+    el.classList.remove('cadre-bronze', 'cadre-argent', 'cadre-or', 'cadre-diamant', 'cadre-cauchemar');
     const sansCadre = enJeu && (mode === MODES.duo || ['entrainement', 'quatre'].includes(varianteJeu) || (enLigne && enLigne.role === 'invite'));
     if (profil.cadre && profil.cadre !== 'aucun' && !sansCadre) el.classList.add('cadre-' + profil.cadre);
   }
+  const aBattuCauchemar = s => !!s && ((s.succes || []).includes('cauchemar') || Number((((s.details || {}).ia || {}).cauchemar || {}).v) > 0);
+  const verrouille = (item, s, nvIdx) => item.cauchemar ? !aBattuCauchemar(s) : item.niveau !== undefined ? nvIdx < item.niveau : (s.points || 0) < item.seuil;
   function pastilles(conteneur, liste, cle, points, estBalle, nivIdx = 0) {
     conteneur.textContent = '';
+    const moi = mesStats();
     for (const item of liste) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -1169,8 +1218,9 @@
       const coul = item.c || (item.arcenciel ? 'conic-gradient(#ff4f6e,#ffd36e,#5dff9b,#3ff0ff,#b28cff,#ff4f6e)' : `rgb(${item.base.join(',')})`);
       b.style.setProperty('--c', coul);
       const parNiveau = item.niveau !== undefined;
-      const bloque = parNiveau ? nivIdx < item.niveau : points < item.seuil;
-      const condition = parNiveau ? `niveau ${NIVEAUX[item.niveau][0].charAt(0) + NIVEAUX[item.niveau][0].slice(1).toLowerCase()}` : `${item.seuil} points`;
+      const bloque = item.cauchemar ? !aBattuCauchemar(moi) : parNiveau ? nivIdx < item.niveau : points < item.seuil;
+      const condition = item.cauchemar ? 'battre l’IA Cauchemar' : parNiveau ? `niveau ${NIVEAUX[item.niveau][0].charAt(0) + NIVEAUX[item.niveau][0].slice(1).toLowerCase()}` : `${item.seuil} points`;
+      if (item.cauchemar) b.classList.add('exclusif');
       b.disabled = bloque;
       b.setAttribute('aria-pressed', String(profil[cle] === item.id));
       b.setAttribute('aria-label', item.nom + (bloque ? ` (se débloque : ${condition})` : ''));
@@ -1178,7 +1228,7 @@
       if (estBalle) b.append(item.nom);
       if (bloque) {
         const c = document.createElement('span'); c.className = 'cadenas';
-        c.textContent = parNiveau ? NIVEAUX[item.niveau][0].charAt(0) + NIVEAUX[item.niveau][0].slice(1).toLowerCase() : (estBalle ? `dès ${item.seuil} pts` : `${item.seuil} pts`);
+        c.textContent = item.cauchemar ? '☠ Cauchemar' : parNiveau ? NIVEAUX[item.niveau][0].charAt(0) + NIVEAUX[item.niveau][0].slice(1).toLowerCase() : (estBalle ? `dès ${item.seuil} pts` : `${item.seuil} pts`);
         b.append(c);
       }
       b.addEventListener('click', () => choisirStyle(cle, item.id));
@@ -1192,8 +1242,9 @@ majCompte();
     const nvIdx = niveau(s.xp || 0).i;
     for (const [cle, liste, defaut] of STYLES) {
       const item = liste().find(c => c.id === profil[cle]);
-      if (!item || (item.niveau !== undefined ? nvIdx < item.niveau : (s.points || 0) < item.seuil)) profil[cle] = defaut;
+      if (!item || verrouille(item, s, nvIdx)) profil[cle] = defaut;
     }
+    $('titreJoueur').hidden = !aBattuCauchemar(s);
     pastilles($('choixCouleur'), COULEURS, 'couleur', s.points || 0, false);
     pastilles($('choixBalle'), BALLES, 'balle', s.points || 0, true);
     pastilles($('choixTheme'), THEMES, 'theme', s.points || 0, true, nvIdx);
@@ -1217,6 +1268,7 @@ majCompte();
       elQui.append('Connecté en tant que ');
       const b = document.createElement('b'); b.textContent = profil.pseudo; elQui.append(b);
       elQui.append(` · ${s.points || 0} pt${(s.points || 0) > 1 ? 's' : ''}`);
+      if (aBattuCauchemar(s)) { const t = document.createElement('span'); t.className = 'titre-cauchemar'; t.textContent = '☠ Briseur de cauchemar'; elQui.append(t); }
     } else elQui.textContent = 'Connecte-toi pour jouer et apparaître au classement';
   }
 
@@ -1495,6 +1547,8 @@ function enregistrerResultat(res) {
     if (res.champion) pts += 10;                        // gros bonus pour un tournoi gagné
     const xpGagne = res.abandon ? 0 : 10 + pts * 10 + (gagne ? 20 : 0) + Math.floor(res.record / 5) * 5 + (res.type === 'survie' ? Math.floor(res.secs / 10) * 2 : 0) + (res.champion ? 100 : 0);
     partieInfo.pts = pts; partieInfo.xp = xpGagne;
+    partieInfo.cauchemar = gagne && !res.abandon && nomMode === 'cauchemar';
+    partieInfo.premierCauchemar = partieInfo.cauchemar && !aBattuCauchemar(mesStats());
     const appliquer = s => {
       const xp = (s.xp || 0) + xpGagne;
       const deja = new Set(s.succes || []);
@@ -2712,12 +2766,22 @@ function enregistrerResultat(res) {
       const c = gagnant === 'ÉGALITÉ' || gagnant.startsWith('FIN') || gagnant === 'ÉLIMINÉ !' || gagnant.startsWith('CHAMPION') ? GOLD
               : (gagnant.includes('IA') || gagnant.includes('2') || gagnant === 'TOURNOI TERMINÉ' || gagnant === 'TU AS PERDU' ? PINK : CJ1);
       const secs = Math.floor(pasJeu / 60), duree = `${Math.floor(secs / 60)} min ${String(secs % 60).padStart(2, '0')} s`;
+      if (partieInfo.cauchemar) { // célébration : feu d'artifice violet et récompenses
+        const gl = ctx.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, 420); gl.addColorStop(0, 'rgba(176,74,255,.35)'); gl.addColorStop(1, 'rgba(176,74,255,0)');
+        ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
+        if (!CALME && temps % 18 === 0) exploser(rnd(120, W - 120), rnd(60, H / 2 - 40), ['#b04aff', '#ff4fd8', '#f3e2ff', '#3ff0ff'][Math.floor(rnd(0, 4))], 40, 1.6);
+        texte('TU AS BRISÉ LE CAUCHEMAR !', W / 2, H / 2 - 120, 30, '#e9c8ff', 900, 40);
+      }
       texte(gagnant, W / 2, H / 2 - 60, gagnant.length > 16 ? 40 : 50, c, 900, 35);
       texte(varianteJeu === 'survie' ? (viesIA <= 0 ? `IA éliminée en ${duree}` : `Tu as tenu ${duree}`)
             : varianteJeu === 'quatre' ? (gagnant === 'ÉLIMINÉ !' ? `Éliminé après ${duree}` : `Dernier en vie après ${duree}`)
             : `${scores[0]}  –  ${scores[1]}   ·   ${duree}`, W / 2, H / 2, 26, FG, 500);
       texte(`Plus longue série : ${record} échange${record > 1 ? 's' : ''}` + (partieInfo.xp ? `   ·   +${partieInfo.xp} XP` : ''), W / 2, H / 2 + 36, 16, GOLD, 500);
       let ly = H / 2 + 70;
+      if (partieInfo.premierCauchemar) {
+        texte('☠ NOUVEAU TITRE : BRISEUR DE CAUCHEMAR ☠', W / 2, ly, 18, '#e9c8ff', 900, 24); ly += 26;
+        texte('Débloqué : fond Cauchemar · cadre Cauchemar · raquette et balle exclusives (dans ton profil)', W / 2, ly, 13, '#d9a8ff', 600, 10); ly += 26;
+      } else if (partieInfo.cauchemar) { texte('Encore une victoire contre le Cauchemar !', W / 2, ly, 15, '#e9c8ff', 700, 14); ly += 24; }
       if (partieInfo.niveauSup) { texte(`NIVEAU SUPÉRIEUR : ${partieInfo.niveauSup}`, W / 2, ly, 18, '#5dff9b', 900, 16); ly += 28; }
       for (const n of partieInfo.nouveaux.slice(0, 3)) { texte(`★ Succès débloqué : ${n}`, W / 2, ly, 15, GOLD, 700, 10); ly += 24; }
       if (partieInfo.nouveaux.length > 3) { texte(`et ${partieInfo.nouveaux.length - 3} autre${partieInfo.nouveaux.length > 4 ? 's' : ''}…`, W / 2, ly, 13, GOLD, 500); ly += 22; }
