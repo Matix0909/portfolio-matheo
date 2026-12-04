@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com; frame-src https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Grand Saut</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Audiowide&family=Rajdhani:wght@500;600;700&display=swap">
@@ -197,7 +199,7 @@
     <div class="calque" id="menu">
       <div class="vue" id="vAccueil">
         <h1>GRAND SAUT</h1>
-        <p class="sous">Léo doit traverser cinq royaumes et vaincre leurs gardiens pour sauver son village.</p>
+        <p class="sous">Léo doit traverser cinq royaumes, battre leurs mini-boss et vaincre les gardiens dans leurs châteaux pour sauver son village.</p>
         <p class="qui" id="qui"></p>
         <button class="bouton" type="button" id="btnJouer">JOUER</button>
         <div class="grille-menu">
@@ -234,7 +236,7 @@
         <div class="onglets" id="ongletsBoutique" role="tablist"></div>
         <div class="boutique" id="grilleBoutique"></div>
         <p class="msg" id="msgBoutique" role="status"></p>
-        <p class="sous" style="font-size:14px">Gagne des points en jouant : 1 par pièce, 25 par grande étoile, 50 par niveau fini (100 la première fois), 150 par boss et 100 par succès.</p>
+        <p class="sous" style="font-size:14px">Gagne des points en jouant : 1 par pièce étoilée, 25 par grande étoile, 50 par niveau fini (100 la première fois), 60 par mini-boss, 150 par gardien et 100 par succès.</p>
         <button class="bouton petit" type="button" data-aller="vAccueil">← Retour</button>
       </div>
       <div class="vue" id="vSucces" hidden>
@@ -337,6 +339,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="jeu.js?v=2"></script>
+<script src="jeu.js?v=3"></script>
 </body>
 </html>
