@@ -1016,7 +1016,9 @@
     elChrono.style.color = '';
     CJ1 = (COULEURS.find(c => c.id === profil.couleur) || COULEURS[0]).c;
     elScore[0].style.color = CJ1; elScore[0].style.textShadow = `0 0 18px ${CJ1}`;
-    Son.demarrer(); Son.musique(true);
+    Son.demarrer();
+    if (nm === 'cauchemar') Son.musique(true, 'cauchemar', () => (enJeu && !gagnant && Math.max(scores[0], scores[1]) >= GAGNANT - 1) ? 1 : 0); // musique spéciale
+    else Son.musique(true);
     scores = [0, 0]; pause = false; gagnant = null; particules = []; anneaux = []; popups = [];
     secousse = 0; flash = 0; pasJeu = 0;
     elNom[0].textContent = mode === MODES.duo ? 'J1' : (profil.pseudo || 'TOI');
@@ -1671,11 +1673,45 @@ function enregistrerResultat(res) {
       if (i % 8 === 0) bip(acc[0] / 2, 1.2, 'triangle', .06, 0, 0, 'mus');
       pasMus++;
     }
+    // Musique « tryhard » du mode Cauchemar : 160 BPM, grosse caisse, basse qui pompe, arpège nerveux.
+    // Elle monte en intensité au fil de la partie, et encore plus à la balle de match.
+    function souffle(duree, vol, f0, f1, type = 'highpass') {
+      if (!ac || !actif) return;
+      const n = Math.floor(ac.sampleRate * duree), buf = ac.createBuffer(1, n, ac.sampleRate), dta = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) dta[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+      const src = ac.createBufferSource(), f = ac.createBiquadFilter(), gn = ac.createGain();
+      f.type = type; f.frequency.setValueAtTime(f0, ac.currentTime); f.frequency.exponentialRampToValueAtTime(f1, ac.currentTime + duree);
+      gn.gain.value = vol; src.buffer = buf; src.connect(f); f.connect(gn); gn.connect(busMus); src.start();
+    }
+    const GRILLE_C = [[110, 130.8, 164.8], [87.3, 110, 130.8], [98, 123.5, 146.8], [82.4, 103.8, 123.5]]; // La m · Fa · Sol · Mi
+    const ARPEGE = [0, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 3, 2, 1, 0, 2];
+    let tensionMus = () => 0;
+    function tempsCauchemar() {
+      if (!ac || !actif) return;
+      const i = pasMus % 16, mesure = Math.floor(pasMus / 16), acc = GRILLE_C[mesure % 4], racine = acc[0];
+      const montee = Math.min(1, pasMus / 256), tension = tensionMus();   // 0 → 1 au fil de la partie
+      if (i % 4 === 0 || (tension > .5 && i === 14) || (mesure % 4 === 3 && i >= 12 && i % 2 === 0)) bip(150, .2, 'sine', .3, .22, 0, 'mus');   // grosse caisse
+      if (i === 4 || i === 12) { souffle(.16, .16, 2400, 900, 'bandpass'); bip(190, .08, 'triangle', .08, .6, 0, 'mus'); }   // caisse claire
+      souffle(.035, i % 2 ? .05 : .025, 8000, 6000);                                                                     // charleston
+      bip(racine * (i % 2 ? 1 : .5), .09, 'sawtooth', .075, 0, 0, 'mus');                                                // basse qui pompe
+      if (i === 0) for (const f of acc) bip(f * 2, .32, 'sawtooth', .03, 0, 0, 'mus');                                    // accord au début de la mesure
+      if (montee > .25 || mesure % 2) {                                                                                  // arpège nerveux
+        const n = ARPEGE[i], f = n === 3 ? acc[0] * 2 : acc[n];
+        bip(f * 4, .07, 'square', .02 + montee * .015, 0, 0, 'mus');
+      }
+      if (tension > .5 && i % 2 === 0) bip(acc[2] * 8, .05, 'square', .012, 0, 0, 'mus');                              // sirène de balle de match
+      if (mesure % 8 === 7 && i === 15) souffle(.5, .12, 300, 6000, 'bandpass');                                       // montée avant la reprise
+      pasMus++;
+    }
     return {
       demarrer: init,
-      musique(on) {
+      musique(on, style, tension) {
         clearInterval(minuterie); minuterie = null;
-        if (on) { init(); minuterie = setInterval(temps, 190); }
+        if (on) {
+          init(); pasMus = 0;
+          if (style === 'cauchemar') { tensionMus = tension || (() => 0); minuterie = setInterval(tempsCauchemar, 94); }
+          else minuterie = setInterval(temps, 190);
+        }
       },
       basculer() {
         init(); actif = !actif; ecrire('pong.son', actif);
