@@ -29,17 +29,18 @@
   const BOSS_MONDE = ['golem', 'scarabee', 'yeti', 'volcan', 'vents', 'araignee', 'chaos'];
   const MINIS = ['glorpRoi', 'carapaxGeant', 'reineZap', 'megaTourelle'];
   const BOSS = {
-    golem: { nom: 'GOLEM DES PLAINES', c: '#c0743a', w: 92, h: 92, pv: 6 },
-    scarabee: { nom: 'SCARABÉE GÉANT', c: '#3f8fd0', w: 108, h: 70, pv: 6 },
-    yeti: { nom: 'YÉTI DES NEIGES', c: '#46a8ff', w: 86, h: 100, pv: 6 },
-    volcan: { nom: 'ROI DU VOLCAN', c: '#ff4a2a', w: 88, h: 98, pv: 8 },
-    vents: { nom: 'SEIGNEUR DES VENTS', c: '#ff5aa8', w: 90, h: 80, pv: 8, vole: true },
-    araignee: { nom: 'ARAIGNÉE DE CRISTAL', c: '#7cf7ff', w: 96, h: 66, pv: 8, vole: true },
-    chaos: { nom: 'ROI DU CHAOS', c: '#b04ad8', w: 80, h: 108, pv: 12 },
-    glorpRoi: { nom: 'ROI GLORP', c: '#ff6b8b', w: 72, h: 60, pv: 4, mini: true },
-    carapaxGeant: { nom: 'CARAPAX GÉANT', c: '#46c8ff', w: 74, h: 60, pv: 4, mini: true },
-    reineZap: { nom: 'REINE ZAPPEUSE', c: '#ffe14d', w: 64, h: 56, pv: 4, mini: true, vole: true },
-    megaTourelle: { nom: 'MÉGA-TOURELLE', c: '#ff8a3d', w: 78, h: 64, pv: 4, mini: true },
+    // pv : chaque saut sur la tête enlève 2. À la moitié, le boss passe en phase 2 (plus rapide, nouvelles attaques).
+    golem: { nom: 'GOLEM DES PLAINES', c: '#c0743a', w: 92, h: 92, pv: 10 },
+    scarabee: { nom: 'SCARABÉE GÉANT', c: '#3f8fd0', w: 108, h: 70, pv: 10 },
+    yeti: { nom: 'YÉTI DES NEIGES', c: '#46a8ff', w: 86, h: 100, pv: 10 },
+    volcan: { nom: 'ROI DU VOLCAN', c: '#ff4a2a', w: 88, h: 98, pv: 12 },
+    vents: { nom: 'SEIGNEUR DES VENTS', c: '#ff5aa8', w: 90, h: 80, pv: 12, vole: true },
+    araignee: { nom: 'ARAIGNÉE DE CRISTAL', c: '#7cf7ff', w: 96, h: 66, pv: 12, vole: true },
+    chaos: { nom: 'ROI DU CHAOS', c: '#b04ad8', w: 80, h: 108, pv: 18 },
+    glorpRoi: { nom: 'ROI GLORP', c: '#ff6b8b', w: 72, h: 60, pv: 8, mini: true },
+    carapaxGeant: { nom: 'CARAPAX GÉANT', c: '#46c8ff', w: 74, h: 60, pv: 8, mini: true },
+    reineZap: { nom: 'REINE ZAPPEUSE', c: '#ffe14d', w: 64, h: 56, pv: 8, mini: true, vole: true },
+    megaTourelle: { nom: 'MÉGA-TOURELLE', c: '#ff8a3d', w: 78, h: 64, pv: 8, mini: true },
   };
   const nomNiveau = i => i >= NB ? `${i - NB + 1}-★` : `${Math.floor(i / PAR_MONDE) + 1}-${i % PAR_MONDE + 1}`;
   const MODE = { duo: false, expert: false };
@@ -324,15 +325,18 @@
     const get = (x, y) => (x >= 0 && x < LW && y >= 0 && y < ROWS) ? t[y * LW + x] : 0;
     const sol = (x0, x1, g) => { for (let x = x0; x < x1; x++) for (let y = g; y < ROWS; y++) set(x, y, 1); };
     const pieces = (x0, nb, y) => { for (let i = 0; i < nb; i++) if (!get(x0 + i, y)) set(x0 + i, y, 8); };
-    const pool = difficile ? (m === 0 ? ['glorp', 'carapax', 'carapax', 'piqueur'] : ['glorp', 'carapax', 'piqueur', 'piqueur', 'piqueur'])
-      : m === 0 ? (n === 0 ? ['glorp'] : ['glorp', 'glorp', 'carapax']) : m === 1 ? ['glorp', 'carapax', 'piqueur'] : ['glorp', 'carapax', 'piqueur', 'piqueur'];
+    const pool = (difficile ? (m === 0 ? ['glorp', 'carapax', 'carapax', 'piqueur'] : ['glorp', 'carapax', 'piqueur', 'piqueur', 'piqueur'])
+      : m === 0 ? (n === 0 ? ['glorp'] : ['glorp', 'glorp', 'carapax']) : m === 1 ? ['glorp', 'carapax', 'piqueur'] : ['glorp', 'carapax', 'piqueur', 'piqueur'])
+      // nouveaux ennemis : sauteur (dès le niveau 1-2), bombe (dès le monde 2), spectre (dès le monde 3)
+      .concat(m === 0 ? (n >= 1 ? ['sauteur'] : []) : m === 1 ? ['sauteur', 'bombe'] : ['sauteur', 'bombe', 'spectre'], difficile ? ['sauteur', 'bombe'] : []);
     const ennemi = (type, cx, g) => ents.push(creerEnnemi(type, cx * T + 5, g * T));
     const bloc = (x, y, quoi) => { set(x, y, 3); contenu[y * LW + x] = quoi; };
     const CHUNKS = [['plat', 3, 0], ['trou', 3, 0], ['blocs', 3, 0], ['colonnes', 2, 0], ['colline', 2, 0], ['ennemis', 2, 0], ['escalier', 1.5, 1],
-                    ['pics', 1.6, 1], ['plateformes', 1.6, 2], ['mobile', 1.3, 3], ['volants', 1.2, 3], ['chute', 1.3, 6], ['tourelles', 1.3, 8]];
+                    ['pics', 1.6, 1], ['plateformes', 1.6, 2], ['mobile', 1.3, 3], ['volants', 1.2, 3], ['chute', 1.3, 6], ['tourelles', 1.3, 8],
+                    ['jets', 1.4, 2], ['scies', 1.3, 4], ['pilons', 1.2, 5]]; // obstacles : jets de flammes, scies, pilons
     let x = 0, g = 12, dernier = '';
     sol(0, 14, g); x = 14;
-    const fin = estBoss ? 94 : mini ? LW - 56 : LW - 24, bonusTrou = m === 4 || difficile ? 1 : 0;
+    const fin = estBoss ? 94 : mini ? LW - 56 : LW - 38, bonusTrou = m === 4 || difficile ? 1 : 0;
     // dans les niveaux durs : tous les pièges sont possibles, et les passages faciles sont plus rares
     const poids = c => difficile && ['plat', 'colline', 'blocs'].includes(c[0]) ? c[1] * .45 : difficile && ['pics', 'chute', 'tourelles', 'volants', 'mobile', 'trou'].includes(c[0]) ? c[1] * 1.6 : c[1];
     while (x < fin) {
@@ -433,6 +437,22 @@
         pieces(x + 1, 3, g - 3); pieces(x + 9, 2, g - 3);
         if (r() < .4) cand.push({ x: (x + 6.5) * T, y: (g - 6) * T });
         x += len;
+      } else if (ch === 'jets') { // jets de flammes qui sortent du sol par intervalles
+        const len = 11; sol(x, x + len, g);
+        for (const [i, dec] of [[3, 0], [7, 60]]) ents.push({ type: 'jet', piege: true, x: (x + i) * T + 6, y: g * T, w: 28, h: 0, cycle: 0, dec: dec + RI(0, 20), actif: false });
+        pieces(x + 4, 3, g - 4);
+        x += len;
+      } else if (ch === 'scies') { // une scie qui va et vient au ras du sol : saute par-dessus au bon moment
+        const len = 12; sol(x, x + len, g);
+        ents.push({ type: 'scie', piege: true, x: (x + 3) * T, y: g * T - 40, w: 36, h: 36, min: (x + 2) * T, max: (x + len - 3) * T, v: 1.4 + diff * .05, actif: false });
+        pieces(x + 3, 6, g - 4);
+        if (r() < .4) cand.push({ x: (x + 6) * T, y: (g - 5) * T });
+        x += len;
+      } else if (ch === 'pilons') { // blocs de pierre qui s'écrasent sur le sol
+        const len = 12; sol(x, x + len, g);
+        for (const [i, dec] of [[3, 0], [8, 70]]) ents.push({ type: 'pilon', piege: true, x: (x + i) * T, y: (g - 6) * T, haut: (g - 6) * T, bas: g * T - 40, w: 2 * T - 4, h: 40, phase: 'attend', t: dec, actif: false });
+        pieces(x + 5, 2, g - 3);
+        x += len;
       }
     }
     let portail = null, arene = null, chateau = null;
@@ -452,7 +472,8 @@
     if (chateau) for (let i = ents.length - 1; i >= 0; i--) if (ents[i].etat && ents[i].x > chateau.x0 * T) ents.splice(i, 1); // pas d'ennemis dans le hall du château
     let cp = null;
     const cpCible = estBoss ? arene.x0 - 9 : Math.floor(fin / 2), cpFin = estBoss ? arene.x0 - 2 : fin;
-    const dangereux = (c, marge) => marge > 0 && ents.some(e => e.etat && Math.abs(e.x - c * T) < (e.type === 'tourelle' ? 14 : marge) * T);
+    const dist = (e, px) => e.type === 'scie' ? Math.max(0, e.min - px, px - e.max - e.w) : Math.abs(e.x - px); // une scie parcourt tout son rail
+    const dangereux = (c, marge) => marge > 0 && ents.some(e => (e.etat || e.piege) && dist(e, c * T) < (e.type === 'tourelle' ? 14 : marge) * T);
     const vide = (c, y) => { const v = get(c, y); return !v || v === 8; }; // une pièce ne gêne pas
     const plat = (c, y) => [c - 1, c, c + 1, c + 2].every(cc => get(cc, y) === 1 && vide(cc, y - 1) && vide(cc, y - 2) && vide(cc, y - 3));
     for (const marge of [6, 4, 0]) {
@@ -461,7 +482,7 @@
       }
       if (cp) break;
     }
-    if (cp) for (let i = ents.length - 1; i >= 0; i--) if (ents[i].etat && Math.abs(ents[i].x - cp.x) < 4 * T) ents.splice(i, 1);
+    if (cp) for (let i = ents.length - 1; i >= 0; i--) if ((ents[i].etat || ents[i].piege) && dist(ents[i], cp.x) < 4 * T) ents.splice(i, 1);
     if (!estBoss) { // porte secrète vers une salle cachée, et sa sortie plus loin
       const haut = c => { for (let y = 4; y < ROWS; y++) { const v = get(c, y); if (v) return v === 1 ? y : -1; } return -1; };
       const essaie = (de, a) => {
@@ -552,7 +573,7 @@
   }
 
   function creerEnnemi(type, x, sol) {
-    const tailles = { glorp: [30, 26], carapax: [32, 30], piqueur: [30, 30], zappeur: [30, 28], tourelle: [34, 30] };
+    const tailles = { glorp: [30, 26], carapax: [32, 30], piqueur: [30, 30], zappeur: [30, 28], tourelle: [34, 30], sauteur: [30, 26], bombe: [28, 28], spectre: [30, 30] };
     const [w, h] = tailles[type];
     return { type, x, y: sol - h, w, h, vx: 0, vy: 0, dir: -1, etat: 'marche', t: Math.random() * 100, actif: false, base: sol - h, cd: 90 };
   }
@@ -785,7 +806,7 @@
   function placerJoueur(depuisBalise) {
     if (depuisBalise) { const pris = N.cp && N.cp.pris; chargerNiveau(monde, niv, true); if (pris && N.cp) N.cp.pris = true; }
     const sp = N.cp && N.cp.pris ? { x: N.cp.x, y: N.cp.y } : N.spawn;
-    if (depuisBalise) N.ents = N.ents.filter(e => !(e.etat && Math.abs(e.x - sp.x) < 4 * T)); // sécurité : rien sur la balise
+    if (depuisBalise) N.ents = N.ents.filter(e => !((e.etat || e.piege) && (e.type === 'scie' ? Math.max(0, e.min - sp.x, sp.x - e.max - e.w) : Math.abs(e.x - sp.x)) < 4 * T)); // sécurité : rien sur la balise
     const nouveau = (n, x) => ({ n, x, y: sp.y - 30, w: 22, h: 30, vx: 0, vy: 0, taille: 0, dir: 1, sol: false, coyote: 0, tampon: 0, inv: depuisBalise ? 120 : 0, etoile: 0, anim: 0, chaine: 0, plat: null, tirCd: 0, echelle: 1, mort: 0 });
     JOUEURS = [nouveau(0, sp.x)]; if (MODE.duo) JOUEURS.push(nouveau(1, sp.x + 34));
     J = JOUEURS[0];
@@ -1399,8 +1420,9 @@
     sec('BUT DU JEU');
     c('Carte des mondes', 'Léo marche de niveau en niveau. Finis un niveau pour ouvrir le suivant.', '#7cf7c9');
     c('Portail', 'Atteins le portail au bout de chaque niveau avant la fin du temps.', '#46f2ff');
-    c('Châteaux', 'Le 6e niveau de chaque monde est le château de son gardien. Chaque gardien attaque à sa façon : observe-le, puis saute-lui sur la tête.', '#ff4fb8');
+    c('Châteaux', 'Le 6e niveau de chaque monde est le château de son gardien. Chaque gardien attaque à sa façon : observe-le, puis saute-lui sur la tête (5 fois ou plus).', '#ff4fb8');
     c('Mini-boss', 'Les niveaux 3 et 5 de chaque monde se terminent par un mini-boss. Bats-le pour faire apparaître le portail.', '#ff7a8a');
+    c('Phase 2', 'À la moitié de leur vie, les boss et les mini-boss se mettent en colère : ils deviennent plus rapides et ont de nouvelles attaques.', '#ff2a5a');
     c('Niveaux difficiles', 'Les niveaux 4 et 5 (cercle rouge sur la carte) ont plus de pièges, de trous et d’ennemis.', '#ff7a8a');
     c('Grandes étoiles', 'Trois par niveau, souvent bien cachées mais toujours atteignables. Elles comptent pour le classement.', '#ffd166');
     c('Boutique', 'Les pièces étoilées et les grandes étoiles rapportent des points : achète de nouveaux fonds de jeu, des décors et des tenues.', '#ffd166');
@@ -1422,6 +1444,13 @@
     c('Piqueur', 'Couvert de pics : ne saute jamais dessus. Boule de feu, carapace ou étoile seulement.', '#c08cff');
     c('Zappeur', 'Il vole en vagues. On peut l’écraser en l’attrapant par le haut.', '#ffe14d');
     c('Tourelle', 'Elle tire des boulets en cloche. Saute-lui dessus pour la casser.', '#ff8a3d');
+    c('Sauteur', 'Une grenouille qui bondit vers toi. Écrase-la quand elle retombe.', '#5bd13f');
+    c('Bombe', 'Saute dessus : sa mèche s’allume et elle explose 1 seconde plus tard. Éloigne-toi ! L’explosion détruit aussi les ennemis autour.', '#ff8a2a');
+    c('Spectre', 'Il traverse les murs et s’approche quand tu lui tournes le dos. Regarde-le pour le figer, puis saute-lui dessus.', '#c8d0ff');
+    sec('OBSTACLES');
+    c('Jets de flammes', 'Des flammes sortent du sol par moments. Des étincelles préviennent juste avant.', '#ff6a1a');
+    c('Scie', 'Elle va et vient au ras du sol : saute par-dessus au bon moment.', '#c9ccdf');
+    c('Pilon', 'Un bloc de pierre qui s’écrase. Ses yeux deviennent rouges et il tremble avant de tomber. On peut monter dessus quand il est posé.', '#ffd166');
   }
   function mettreEnPause() { etat = 'pause'; Son.musique(false); afficherCalque('pause'); $('btnReprendre').focus(); }
   function reprendre() { etat = 'jeu'; Son.musique(true, monde, !!boss); afficherCalque(null); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
@@ -1684,6 +1713,7 @@
         continue;
       }
       if (e.type === 'porte') continue;
+      if (e.piege) { majPiege(e); if (etat !== 'jeu') return; continue; }
       if (e.type === 'item') { majItem(e); continue; }
       majEnnemi(e);
       if (etat !== 'jeu') return;
@@ -1710,10 +1740,49 @@
     }
   }
 
+  // Pièges : ils ne meurent pas, il faut les éviter
+  function majPiege(e) {
+    if (e.type === 'jet') {
+      const c = (temps + e.dec) % 150; e.allume = c < 55; e.previent = c >= 125;
+      e.h = e.allume ? Math.min(110, c * 8) : 0; e.yh = e.y - e.h;
+      if (e.allume && e.h > 20) for (const j of vivants()) if (chevauche(j, { x: e.x + 4, y: e.yh, w: e.w - 8, h: e.h })) { J = j; blesser(); }
+      if (e.allume && c === 1 && e.x > camX - 40 && e.x < camX + VW + 40) Son.casse();
+    } else if (e.type === 'scie') {
+      e.x += e.v; if (e.x < e.min || e.x > e.max) { e.v = -e.v; e.x = clamp(e.x, e.min, e.max); }
+      const boite = { x: e.x + 6, y: e.y + 6, w: e.w - 12, h: e.h - 6 };
+      for (const j of vivants()) if (chevauche(j, boite)) { J = j; blesser(); }
+    } else if (e.type === 'pilon') {
+      e.t++;
+      if (e.phase === 'attend' && e.t > 90) { e.phase = 'tremble'; e.t = 0; }
+      else if (e.phase === 'tremble' && e.t > 30) { e.phase = 'tombe'; e.vy = 0; }
+      else if (e.phase === 'tombe') { e.vy = Math.min((e.vy || 0) + 1.2, 16); e.y += e.vy; if (e.y >= e.bas) { e.y = e.bas; e.phase = 'pose'; e.t = 0; if (e.x > camX - 40 && e.x < camX + VW + 40) { secousse = CALME ? 0 : 4; Son.casse(); } } }
+      else if (e.phase === 'pose' && e.t > 35) e.phase = 'monte';
+      else if (e.phase === 'monte') { e.y -= 2; if (e.y <= e.haut) { e.y = e.haut; e.phase = 'attend'; e.t = 0; } }
+      if (e.phase === 'tombe') for (const j of vivants()) if (chevauche(j, e)) { J = j; if (j.sol || j.y + j.h > e.bas + e.h - 4) mourir(); else blesser(); }
+      // on peut marcher dessus quand il est posé
+      if (e.phase === 'pose' || e.phase === 'monte' || e.phase === 'attend') for (const j of vivants()) if (j.vy >= 0 && j.y + j.h <= e.y + 8 && j.y + j.h >= e.y - 2 && j.x + j.w > e.x + 2 && j.x < e.x + e.w - 2) { j.y = e.y - j.h; j.vy = 0; j.sol = true; }
+    }
+  }
+  function exploser(e) {
+    e.suppr = true; e.etat = 'tombe'; const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+    eclats(cx, cy, '#ff8a2a', 40, 2); eclats(cx, cy, '#ffe14d', 20, 1.4); Son.bossCoup(); secousse = CALME ? 0 : 6;
+    for (const o of N.ents) if (o !== e && o.etat && o.etat !== 'tombe' && Math.hypot(o.x + o.w / 2 - cx, o.y + o.h / 2 - cy) < 90) tuer(o, Math.sign(o.x - cx) * 2 || 1);
+    for (const j of vivants()) if (Math.hypot(j.x + j.w / 2 - cx, j.y + j.h / 2 - cy) < 70) { J = j; blesser(); }
+    if (boss && !boss.mort && Math.hypot(boss.x + boss.w / 2 - cx, boss.y + boss.h / 2 - cy) < 100 && boss.inv <= 0 && !boss.blinde) { boss.pv -= 1; boss.inv = 40; if (boss.pv <= 0) vaincreBoss(); }
+  }
   function majEnnemi(e) {
     if (e.etat === 'tombe') { e.vy += .5; e.y += e.vy; e.x += e.vx; return; }
     if (e.etat === 'ecrase') { if (--e.ecrase <= 0) e.suppr = true; return; }
-    if (e.type === 'zappeur') {
+    if (e.etat === 'meche') { e.vx = 0; e.vy = Math.min(e.vy + .5, 10); bouger(e); if (--e.meche <= 0) exploser(e); else if (e.meche % 10 === 0) Son.alerte(); return; }
+    if (e.type === 'sauteur') { // saute vers toi par petits bonds
+      e.vy = Math.min(e.vy + .5, 10);
+      if (e.sol) { e.vx = 0; if (--e.cd <= 0) { e.dir = J.x < e.x ? -1 : 1; e.vy = -8.5; e.vx = e.dir * (2.2 + (MODE.expert ? .8 : 0)); e.cd = 60 + Math.floor(Math.random() * 40); } }
+      bouger(e); if (e.mur) e.vx = -e.vx;
+    } else if (e.type === 'spectre') { // il avance quand tu lui tournes le dos, et se cache quand tu le regardes
+      const regarde = (J.x < e.x) === (J.dir > 0), dx = J.x + J.w / 2 - (e.x + e.w / 2), dy = J.y + J.h / 2 - (e.y + e.h / 2), d = Math.hypot(dx, dy) || 1;
+      e.cache = regarde; e.dir = dx < 0 ? -1 : 1;
+      if (!regarde && d < 520) { const v = .8 * (MODE.expert ? 1.3 : 1); e.x += dx / d * v; e.y += dy / d * v; }
+    } else if (e.type === 'zappeur') {
       e.x += e.dir * 1.3 * (MODE.expert ? 1.3 : 1); e.y = e.base + Math.sin(e.t * .045) * 46;
     } else if (e.type === 'tourelle') {
       e.vx = 0; e.vy = Math.min(e.vy + .5, 10); bouger(e);
@@ -1724,7 +1793,7 @@
       }
       if (e.recul > 0) e.recul--;
     } else {
-      const vit = e.etat === 'glisse' ? 7.5 : e.etat === 'coquille' ? 0 : (e.type === 'glorp' ? .9 : e.type === 'carapax' ? .8 : .7) * (MODE.expert ? 1.4 : 1);
+      const vit = e.etat === 'glisse' ? 7.5 : e.etat === 'coquille' ? 0 : (e.type === 'glorp' ? .9 : e.type === 'carapax' ? .8 : e.type === 'bombe' ? .75 : .7) * (MODE.expert ? 1.4 : 1);
       e.vx = e.dir * vit; e.vy = Math.min(e.vy + .5, 10);
       bouger(e);
       if (e.mur) { e.dir = -e.mur; if (e.etat === 'glisse' && e.x > camX - 40 && e.x < camX + VW + 40) Son.tok(); }
@@ -1735,7 +1804,7 @@
       }
     }
     for (const j of vivants()) {
-      if (etat !== 'jeu' || e.etat === 'tombe' || e.etat === 'ecrase') return;
+      if (etat !== 'jeu' || e.etat === 'tombe' || e.etat === 'ecrase' || e.etat === 'meche') return;
       J = j; if (chevauche(J, e)) { contactEnnemi(e); return; }
     }
   }
@@ -1757,6 +1826,8 @@
       else if (e.type === 'carapax') { e.etat = 'coquille'; e.reveil = 420; }
       else if (e.type === 'zappeur') { e.etat = 'tombe'; e.vy = -4; e.vx = 0; }
       else if (e.type === 'tourelle') { e.etat = 'tombe'; e.vy = -6; e.vx = J.dir * 1.5; eclats(e.x + 17, e.y + 10, '#ff8a3d', 18, 1.2); }
+      else if (e.type === 'bombe') { e.etat = 'meche'; e.meche = 70; texte('ATTENTION !', e.x + 14, e.y - 10, '#ff8a2a', 14); } // elle explose : éloigne-toi !
+      else if (e.type === 'spectre') { e.etat = 'tombe'; e.vy = -3; e.vx = 0; eclats(e.x + 15, e.y + 15, '#ffffff', 16, 1); }
       else { e.etat = 'ecrase'; e.ecrase = 30; }
       return;
     }
@@ -1785,7 +1856,7 @@
   function creerBoss(sorte) {
     const d = BOSS[sorte], a = N.arene, pv = d.pv + (MODE.expert ? 2 : 0);
     return { sorte, nom: d.nom, c: d.c, mini: !!d.mini, vole: !!d.vole, x: (a.x0 + 15) * T, y: d.vole ? -d.h - 20 : -d.h - 40, w: d.w, h: d.h, vx: 0, vy: 0,
-      pv, pvMax: pv, inv: 0, t: 0, dir: -1, cd: 140, cd2: 260, phase: d.vole ? 'arrivee' : 'normal', ph: 0, mort: 0, sol: false, blinde: false };
+      pv, pvMax: pv, inv: 0, t: 0, dir: -1, cd: 140, cd2: 260, cd3: 120, phase: d.vole ? 'arrivee' : 'normal', ph: 0, mort: 0, sol: false, blinde: false };
   }
   function tirer(x, y, vx, vy, o = {}) { projectiles.push({ x, y, vx, vy, t: 0, c: o.c || boss.c, r: o.r || 9, g: o.g === undefined ? .18 : o.g, forme: o.forme || 'boule', sol: !!o.sol, attente: o.attente || 0 }); }
   function choc(b, fort = 1) { secousse = CALME ? 0 : 7 * fort; Son.casse(); eclats(b.x + b.w / 2, b.y + b.h, MONDES[monde].herbe, 14, 1); }
@@ -1938,6 +2009,21 @@
       }
     },
   };
+  // Nouvelles attaques de la phase 2 : chaque fonction attaque et renvoie le temps avant la suivante
+  const pluie = (k, n, o) => { for (let i = 0; i < n; i++) tirer(k.ax0 + 30 + (i + Math.random() * .7) * (k.ax1 - k.ax0 - 60) / n, 18, 0, 0, { attente: 35 + i * 8, ...o }); };
+  const PHASE2 = {
+    golem: (b, k) => { pluie(k, 4, { forme: 'roc', c: '#8a6a4a', r: 13, g: .3 }); Son.casse(); return 200; }, // des rochers tombent du plafond
+    scarabee: (b, k) => { for (let i = 0; i < 5; i++) tirer(b.x + b.w / 2, b.y + 10, (i - 2) * 1.8, -9, { c: '#e6bc6c', forme: 'sable' }); return 140; },
+    yeti: (b, k) => { const dx = J.x - (b.x + b.w / 2); for (let i = -1; i <= 1; i++) tirer(b.x + b.w / 2, b.y + 10, clamp(dx / 55, -5.5, 5.5) + i * 1.6, -7, { c: '#ffffff', forme: 'neige', r: 11 }); return 150; },
+    volcan: (b, k) => { for (let i = 0; i < 4; i++) tirer(k.ax0 + 60 + Math.random() * (k.ax1 - k.ax0 - 120), k.sol - 12, 0, -10, { c: '#ff6a1a', forme: 'flamme', r: 12, g: .28, attente: 45 }); return 190; }, // colonnes de feu
+    vents: (b, k) => { const d = J.x < (k.ax0 + k.ax1) / 2 ? 1 : -1; tirer(d > 0 ? k.ax0 + 20 : k.ax1 - 20, k.sol - 22, d * 3.2, 0, { c: '#ffe6f6', forme: 'tornade', r: 18, g: 0, sol: true }); return 210; }, // tornade au sol
+    araignee: (b, k) => { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; tirer(b.x + b.w / 2, b.y + b.h / 2, Math.cos(a) * 3.5, Math.sin(a) * 3.5, { c: '#7cf7ff', forme: 'cristal', r: 8, g: .05 }); } return 170; },
+    chaos: (b, k) => { pluie(k, 5, { forme: 'meteore', c: '#46f2ff', r: 12, g: .22 }); return 230; },
+    glorpRoi: (b, k) => { for (let i = 0; i < 4; i++) tirer(b.x + b.w / 2, b.y + 10, (i - 1.5) * 2, -7, { c: '#ff6b8b' }); return 120; }, // il crache de la gelée
+    carapaxGeant: (b, k) => { if (b.phase === 'glisse') for (const d of [-1, 1]) tirer(b.x + b.w / 2, b.y, d * 2.5, -7, { c: '#e8f8ff', forme: 'cristal', r: 7 }); return 45; },
+    reineZap: (b, k) => { for (let i = 0; i < 3; i++) tirer(clamp(J.x + (i - 1) * 90, k.ax0 + 20, k.ax1 - 20), 18, 0, 6, { c: '#ffe14d', forme: 'eclair', r: 9, g: .4, attente: 30 + i * 6 }); Son.alerte(); return 150; }, // éclairs du ciel
+    megaTourelle: (b, k) => { tirer(b.x + b.w / 2, b.y, clamp((J.x - b.x) / 110, -4, 4), -12, { c: '#ff4a2a', r: 12 }); return 90; }, // obus en cloche
+  };
   function majBoss() {
     const b = boss;
     if (b.mort) {
@@ -1958,7 +2044,14 @@
     const k = { G: grav(), rage, vit: (MODE.expert ? 1.3 : 1) * (rage ? 1.25 : 1) * (1 + monde * .08), dirJ: J.x + J.w / 2 < b.x + b.w / 2 ? -1 : 1,
       ax0: a.x0 * T, ax1: (a.x0 + 22) * T, sol: a.g * T };
     if (!b.vole && b.y < -40) { b.vy += .5; b.y += b.vy; return; }
+    if (rage && !b.phase2) { // PHASE 2 : le boss se met en colère
+      b.phase2 = true; b.inv = 90; flash = .7; secousse = CALME ? 0 : 10; Son.boss(); projectiles = [];
+      texte(`${b.nom} SE MET EN COLÈRE !`, camX + VW / 2, 170, '#ff2a5a', 22); eclats(b.x + b.w / 2, b.y + b.h / 2, '#ff2a5a', 50, 1.8);
+    }
     IA[b.sorte](b, k);
+    if (rage && --b.cd3 <= 0) { // attaques en plus pendant la phase 2
+      b.cd3 = 1e9; const f = PHASE2[b.sorte]; if (f) b.cd3 = f(b, k);
+    }
     for (const j of vivants()) {
       J = j; if (!chevauche(J, b) || b.mort) continue;
       const surDessus = J.vy > 0 && J.y + J.h - J.vy <= b.y + 20;
@@ -2383,6 +2476,29 @@
       ctx.fillStyle = gr; ctx.shadowColor = '#ffe14d'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(0, 0, 12, 0, 6.29); ctx.fill(); ctx.shadowBlur = 0;
       regard(-4, -1, 3.2); regard(4, -1, 3.2);
       if (e.t % 20 < 6) { ctx.strokeStyle = '#fff6a0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-14, 8); ctx.lineTo(-9, 12); ctx.lineTo(-12, 16); ctx.moveTo(14, 8); ctx.lineTo(9, 13); ctx.lineTo(12, 17); ctx.stroke(); }
+    } else if (e.type === 'sauteur') {
+      ctx.translate(x + 15, y + e.h); const air = !e.sol, ecr = e.etat === 'ecrase';
+      if (ecr) { ctx.fillStyle = '#5bd13f'; ctx.beginPath(); ctx.ellipse(0, -4, 18, 5, 0, 0, 6.29); ctx.fill(); ctx.restore(); return; }
+      ctx.scale(e.dir, 1);
+      ctx.fillStyle = '#3a9a2a'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * 10, air ? -2 : -4, 7, air ? 9 : 4, s * (air ? .6 : 0), 0, 6.29); ctx.fill(); }
+      const gr = ctx.createRadialGradient(-4, -18, 2, 0, -12, 18); gr.addColorStop(0, '#b8ff8a'); gr.addColorStop(1, '#2f9a2a');
+      ctx.fillStyle = gr; ctx.shadowColor = '#5bd13f'; ctx.shadowBlur = 8; ctx.beginPath(); ctx.ellipse(0, -12, 15, 12, 0, 0, 6.29); ctx.fill(); ctx.shadowBlur = 0;
+      regard(-6, -22, 4.5); regard(6, -22, 4.5);
+      ctx.strokeStyle = '#1a5a1a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -10, 7, .2, Math.PI - .2); ctx.stroke();
+    } else if (e.type === 'bombe') {
+      ctx.translate(x + 14, y + e.h - 14); const meche = e.etat === 'meche', cl = meche && Math.floor(e.meche / (e.meche < 30 ? 3 : 6)) % 2;
+      if (meche) ctx.scale(1 + (70 - e.meche) * .004, 1 + (70 - e.meche) * .004);
+      ctx.fillStyle = cl ? '#ffffff' : '#2a2840'; ctx.shadowColor = '#ff8a2a'; ctx.shadowBlur = meche ? 18 : 6; ctx.beginPath(); ctx.arc(0, 0, 13, 0, 6.29); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.arc(-4, -5, 4, 0, 6.29); ctx.fill();
+      ctx.fillStyle = '#8a8aa8'; ctx.fillRect(-3, -17, 6, 5); ctx.strokeStyle = '#c8a060'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -17); ctx.quadraticCurveTo(5, -24, 2, -28); ctx.stroke();
+      ctx.fillStyle = temps % 6 < 3 ? '#ffe14d' : '#ff6a1a'; ctx.beginPath(); ctx.arc(2, -29, meche ? 4 : 2.5, 0, 6.29); ctx.fill();
+      if (!meche) { regard(-4, 1, 3.5); regard(5, 1, 3.5); const pa = Math.sin(e.t * .3) * 3; ctx.fillStyle = '#ffb46b'; ctx.fillRect(-8 + pa, 11, 6, 4); ctx.fillRect(3 - pa, 11, 6, 4); }
+    } else if (e.type === 'spectre') {
+      ctx.translate(x + 15, y + 15); ctx.globalAlpha = e.cache ? .45 : .9; ctx.scale(e.dir, 1);
+      ctx.fillStyle = '#eef2ff'; ctx.shadowColor = '#c8d0ff'; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.arc(0, -2, 14, Math.PI, 0); ctx.lineTo(14, 12); for (let i = 0; i < 4; i++) ctx.lineTo(14 - i * 7 - 3.5, 12 - (i % 2 ? 0 : 5) + Math.sin(temps * .2 + i) * 2); ctx.lineTo(-14, 12); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+      if (e.cache) { ctx.fillStyle = '#c8d0ff'; ctx.fillRect(-10, -8, 8, 10); ctx.fillRect(2, -8, 8, 10); }
+      else { ctx.fillStyle = '#2a2a4a'; ctx.beginPath(); ctx.ellipse(-5, -4, 3, 4.5, 0, 0, 6.29); ctx.fill(); ctx.beginPath(); ctx.ellipse(6, -4, 3, 4.5, 0, 0, 6.29); ctx.fill(); ctx.fillStyle = '#ff6b8b'; ctx.beginPath(); ctx.ellipse(1, 5, 4, 3, 0, 0, 6.29); ctx.fill(); }
     } else if (e.type === 'tourelle') {
       ctx.translate(x + 17, y + e.h);
       const a = J ? Math.atan2(J.y - (e.y + 6), (J.x - e.x) || 1) : Math.PI;
@@ -2420,6 +2536,37 @@
     ctx.restore();
   }
 
+  function dessinerPiege(e) {
+    const x = e.x - camX; if (x < -80 || x > VW + 80) return;
+    ctx.save();
+    if (e.type === 'jet') {
+      ctx.fillStyle = '#3a3550'; rr(ctx, x, e.y - 8, e.w, 10, 3); ctx.fill(); ctx.fillStyle = '#1a1626'; ctx.fillRect(x + 6, e.y - 6, e.w - 12, 4);
+      if (e.previent) { ctx.fillStyle = `rgba(255,140,40,${.4 + .4 * Math.sin(temps * .8)})`; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x + 7 + i * 7, e.y - 10 - (temps * 2 + i * 5) % 14, 2.5, 0, 6.29); ctx.fill(); } }
+      if (e.allume && e.h > 0) {
+        const gr = ctx.createLinearGradient(0, e.yh, 0, e.y); gr.addColorStop(0, 'rgba(255,225,77,0)'); gr.addColorStop(.25, '#ffb020'); gr.addColorStop(1, '#ff4a2a');
+        ctx.fillStyle = gr; ctx.shadowColor = '#ff6a1a'; ctx.shadowBlur = 20; ctx.beginPath(); ctx.moveTo(x + 2, e.y - 6);
+        for (let i = 0; i <= 6; i++) ctx.lineTo(x + 2 + i * (e.w - 4) / 6, e.yh + (i % 2 ? 10 : 0) + Math.sin(temps * .6 + i) * 6);
+        ctx.lineTo(x + e.w - 2, e.y - 6); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(255,255,220,.8)'; ctx.fillRect(x + e.w / 2 - 3, e.yh + 20, 6, e.h - 26);
+      }
+    } else if (e.type === 'scie') {
+      const cx = x + e.w / 2, cy = e.y + e.h / 2;
+      ctx.strokeStyle = '#3a3550'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(e.min - camX + e.w / 2, e.y + e.h - 2); ctx.lineTo(e.max - camX + e.w / 2, e.y + e.h - 2); ctx.stroke(); // le rail
+      ctx.translate(cx, cy); ctx.rotate(temps * .35 * Math.sign(e.v));
+      ctx.fillStyle = '#c9ccdf'; ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 6; ctx.beginPath();
+      for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, rr2 = i % 2 ? 14 : 19; ctx.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2); } ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = '#7b7f99'; ctx.beginPath(); ctx.arc(0, 0, 6, 0, 6.29); ctx.fill(); ctx.fillStyle = '#ff4a4a'; ctx.beginPath(); ctx.arc(0, 0, 2.5, 0, 6.29); ctx.fill();
+    } else if (e.type === 'pilon') {
+      const th = MONDES[monde], tr = e.phase === 'tremble' ? rnd(-2, 2) : 0;
+      ctx.strokeStyle = 'rgba(40,30,50,.8)'; ctx.lineWidth = 3; for (const dx of [8, e.w - 8]) { ctx.beginPath(); ctx.moveTo(x + dx, 0); ctx.lineTo(x + dx + tr, e.y); ctx.stroke(); } // chaînes
+      const gr = ctx.createLinearGradient(0, e.y, 0, e.y + e.h); gr.addColorStop(0, th.pierre); gr.addColorStop(1, '#2a2840');
+      ctx.fillStyle = gr; rr(ctx, x + tr, e.y, e.w, e.h, 4); ctx.fill();
+      ctx.fillStyle = '#1a1626'; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x + tr + 4 + i * (e.w - 8) / 4, e.y + e.h); ctx.lineTo(x + tr + 4 + (i + .5) * (e.w - 8) / 4, e.y + e.h + 9); ctx.lineTo(x + tr + 4 + (i + 1) * (e.w - 8) / 4, e.y + e.h); ctx.fill(); }
+      ctx.fillStyle = e.phase === 'tremble' || e.phase === 'tombe' ? '#ff2a5a' : '#ffd166'; ctx.beginPath(); ctx.arc(x + tr + e.w / 2 - 9, e.y + 17, 4, 0, 6.29); ctx.arc(x + tr + e.w / 2 + 9, e.y + 17, 4, 0, 6.29); ctx.fill();
+      if (e.phase === 'attend' || e.phase === 'tremble') { ctx.fillStyle = `rgba(0,0,0,${e.phase === 'tremble' ? .35 : .15})`; ctx.beginPath(); ctx.ellipse(x + e.w / 2, e.bas + e.h, e.w / 2, 5, 0, 0, 6.29); ctx.fill(); } // ombre au sol
+    }
+    ctx.restore();
+  }
   function dessinerDecorsNiveau() {
     const th = MONDES[monde];
     for (const e of N.ents) {
@@ -2476,6 +2623,7 @@
     ctx.save(); ctx.translate(x + b.w / 2, y + b.h);
     if (b.mort) ctx.translate(rnd(-3, 3), rnd(-3, 3));
     const rage = b.pv <= b.pvMax / 2, dx = clamp((J.x - b.x) / 150, -1, 1) * 5, t = b.t;
+    if (b.phase2 && !b.mort) { const gl = ctx.createRadialGradient(0, -b.h / 2, 10, 0, -b.h / 2, b.w); gl.addColorStop(0, `rgba(255,42,90,${.25 + .1 * Math.sin(t * .2)})`); gl.addColorStop(1, 'rgba(255,42,90,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, -b.h / 2, b.w, 0, 6.29); ctx.fill(); }
     const oeil = (ex, ey, r, coul = '#fff') => { ctx.fillStyle = coul; ctx.beginPath(); ctx.arc(ex, ey, r, 0, 6.29); ctx.fill(); ctx.fillStyle = rage ? '#ff2a5a' : '#120a24'; ctx.beginPath(); ctx.arc(ex + dx * r / 8, ey + 1, r * .5, 0, 6.29); ctx.fill(); };
     const sourcils = (ex, ey, l) => { ctx.strokeStyle = '#120a24'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-ex - l, ey - 6); ctx.lineTo(-ex + l * .6, ey); ctx.moveTo(ex + l, ey - 6); ctx.lineTo(ex - l * .6, ey); ctx.stroke(); };
     const halo = (r = 26) => { ctx.shadowColor = c; ctx.shadowBlur = r; };
@@ -2622,6 +2770,13 @@
     } else if (p.forme === 'vent') {
       ctx.rotate(temps * .3); ctx.strokeStyle = '#ffe6f6'; ctx.lineWidth = 3; ctx.shadowColor = '#ff5aa8'; ctx.shadowBlur = 12;
       ctx.beginPath(); ctx.arc(0, 0, r, 0, 4.4); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, r * .5, 2, 6); ctx.stroke();
+    } else if (p.forme === 'flamme') {
+      const f = Math.sin(temps * .5) * 3; ctx.fillStyle = '#ffb020'; ctx.shadowColor = '#ff4a2a'; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.moveTo(-r, 4); ctx.quadraticCurveTo(-r, -r, f, -r * 2.2); ctx.quadraticCurveTo(r, -r, r, 4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.arc(0, -2, r * .4, 0, 6.29); ctx.fill();
+    } else if (p.forme === 'tornade') {
+      ctx.strokeStyle = 'rgba(255,240,250,.85)'; ctx.lineWidth = 3; ctx.shadowColor = '#ff5aa8'; ctx.shadowBlur = 10;
+      for (let i = 0; i < 5; i++) { const w = 6 + i * 4, yy = 12 - i * 8; ctx.beginPath(); ctx.ellipse(Math.sin(temps * .3 + i) * 3, yy, w, 3, 0, temps * .4 + i, temps * .4 + i + 4.5); ctx.stroke(); }
     } else if (p.forme === 'cristal') {
       ctx.rotate(Math.atan2(p.vy, p.vx) + Math.PI / 2); ctx.fillStyle = '#c8fbff'; ctx.shadowColor = '#7cf7ff'; ctx.shadowBlur = 12;
       ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(6, 0); ctx.lineTo(0, 11); ctx.lineTo(-6, 0); ctx.closePath(); ctx.fill();
@@ -2657,7 +2812,7 @@
     if (boss) {
       const w = 320, x = VW / 2 - w / 2, y = VH - 34;
       ctx.fillStyle = 'rgba(5,4,13,.7)'; rr(ctx, x - 8, y - 22, w + 16, 40, 8); ctx.fill();
-      lab(boss.mini ? `MINI-BOSS · ${boss.nom}` : boss.nom, VW / 2, y - 18, 'center');
+      lab(`${boss.mini ? 'MINI-BOSS · ' : ''}${boss.nom}${boss.phase2 ? ' · PHASE 2' : ''}`, VW / 2, y - 18, 'center');
       ctx.fillStyle = 'rgba(255,255,255,.12)'; rr(ctx, x, y, w, 8, 4); ctx.fill();
       ctx.fillStyle = boss.c; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10; rr(ctx, x, y, Math.max(0, w * boss.pv / boss.pvMax), 8, 4); ctx.fill(); ctx.shadowBlur = 0;
     }
@@ -2699,7 +2854,8 @@
         ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 20; const gr = ctx.createLinearGradient(0, -16, 0, 16); gr.addColorStop(0, '#fff6c8'); gr.addColorStop(1, '#ffb020');
         ctx.fillStyle = gr; etoile(ctx, 0, 0, 17, 7.5); ctx.fill(); ctx.shadowBlur = 0;
         ctx.fillStyle = '#5a3a00'; ctx.fillRect(-4, -4, 2.5, 5); ctx.fillRect(2, -4, 2.5, 5); ctx.restore();
-      } else if (e.etat) dessinerEnnemi(e);
+      } else if (e.piege) dessinerPiege(e);
+      else if (e.etat) dessinerEnnemi(e);
     }
     if (boss) dessinerBoss();
     for (const p of projectiles) dessinerProjectile(p);
