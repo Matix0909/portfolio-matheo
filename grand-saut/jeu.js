@@ -17,10 +17,16 @@
     { nom: 'ROYAUME DES NUAGES', ciel: ['#8fcaff', '#ffeefa'], loin: '#ffffff', pres: '#dce9ff', sol: '#f6f9ff', sol2: '#b8cce8', herbe: '#ffcf4a', brique: '#e8b860',
       pierre: '#c4d0ee', astre: 'soleil', relief: 'nuages', deco: 'ballons', boss: 'SEIGNEUR DES VENTS', bossC: '#ff5aa8', gravite: .72, nuages: true,
       niveaux: ['Escalier du ciel', 'Îles flottantes', 'Tempête', 'Orage éternel', 'Pont des éclairs', 'Château des vents', 'Salle aux trésors'] },
+    { nom: 'CAVERNES DE CRISTAL', ciel: ['#07071e', '#24184e'], loin: '#2a2456', pres: '#18123a', sol: '#4a3a7a', sol2: '#22183e', herbe: '#7cf7ff', brique: '#6a5aaa',
+      pierre: '#5a4a8a', astre: 'aurore', relief: 'pics', deco: 'cristaux', boss: 'ARAIGNÉE DE CRISTAL', bossC: '#7cf7ff', nuit: true,
+      niveaux: ['Grotte scintillante', 'Galerie des échos', 'Lac souterrain', 'Mine abandonnée', 'Gouffre sans fond', 'Château de l’Araignée', 'Salle aux trésors'] },
+    { nom: 'CITADELLE DU CHAOS', ciel: ['#050210', '#3a0a3a'], loin: '#2a0a2e', pres: '#160618', sol: '#3e2a44', sol2: '#1a0a1e', herbe: '#ff4fb8', brique: '#5a2a4a',
+      pierre: '#4a3a54', astre: 'vortex', relief: 'modules', deco: 'tours', boss: 'ROI DU CHAOS', bossC: '#b04ad8', lave: true, nuit: true,
+      niveaux: ['Portes du chaos', 'Remparts brisés', 'Forge noire', 'Pont des ombres', 'Salle des miroirs', 'Trône du Chaos', 'Salle aux trésors'] },
   ];
   const NB = MONDES.length * PAR_MONDE;
   // Gardiens de fin de monde (dans leur château) et mini-boss (à la fin des niveaux 3 et 5 de chaque monde)
-  const BOSS_MONDE = ['golem', 'scarabee', 'yeti', 'volcan', 'vents'];
+  const BOSS_MONDE = ['golem', 'scarabee', 'yeti', 'volcan', 'vents', 'araignee', 'chaos'];
   const MINIS = ['glorpRoi', 'carapaxGeant', 'reineZap', 'megaTourelle'];
   const BOSS = {
     golem: { nom: 'GOLEM DES PLAINES', c: '#c0743a', w: 92, h: 92, pv: 6 },
@@ -28,6 +34,8 @@
     yeti: { nom: 'YÉTI DES NEIGES', c: '#46a8ff', w: 86, h: 100, pv: 6 },
     volcan: { nom: 'ROI DU VOLCAN', c: '#ff4a2a', w: 88, h: 98, pv: 8 },
     vents: { nom: 'SEIGNEUR DES VENTS', c: '#ff5aa8', w: 90, h: 80, pv: 8, vole: true },
+    araignee: { nom: 'ARAIGNÉE DE CRISTAL', c: '#7cf7ff', w: 96, h: 66, pv: 8, vole: true },
+    chaos: { nom: 'ROI DU CHAOS', c: '#b04ad8', w: 80, h: 108, pv: 12 },
     glorpRoi: { nom: 'ROI GLORP', c: '#ff6b8b', w: 72, h: 60, pv: 4, mini: true },
     carapaxGeant: { nom: 'CARAPAX GÉANT', c: '#46c8ff', w: 74, h: 60, pv: 4, mini: true },
     reineZap: { nom: 'REINE ZAPPEUSE', c: '#ffe14d', w: 64, h: 56, pv: 4, mini: true, vole: true },
@@ -36,13 +44,15 @@
   const nomNiveau = i => i >= NB ? `${i - NB + 1}-★` : `${Math.floor(i / PAR_MONDE) + 1}-${i % PAR_MONDE + 1}`;
   const MODE = { duo: false, expert: false };
 
-  // Musiques originales, composées à partir de ces réglages (une par monde, plus la carte)
+  // Musiques originales, composées à partir de ces réglages (une par monde, plus la carte en dernier)
   const MUSIQUES = [
     { tempo: 125, racine: 220, gamme: [0, 2, 4, 7, 9], prog: [0, 3, 4, 2], lead: 'square', vLead: .03, basse: 'triangle', pat: 'r...r.o.r...f.o.', kick: 'x.......x.......', caisse: '....x.......x...', hh: '..x...x...x...x.', densite: .62, echo: true },
     { tempo: 140, racine: 147, gamme: [0, 1, 4, 5, 7, 8, 10], prog: [0, 0, 5, 4], lead: 'sawtooth', vLead: .018, basse: 'triangle', pat: 'r..rr..or..rf...', kick: 'x..x....x..x....', caisse: '....x.......x..x', hh: 'x.x.x.x.x.x.x.x.', densite: .5 },
     { tempo: 150, racine: 262, gamme: [0, 2, 3, 7, 8], prog: [0, 2, 3, 1], lead: 'sine', vLead: .05, basse: 'sine', pat: 'r.......o.......', kick: 'x...............', caisse: '........x.......', hh: '....x.......x...', densite: .45, echo: true },
     { tempo: 118, racine: 110, gamme: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 3, 4], lead: 'square', vLead: .025, basse: 'sawtooth', pat: 'r.r.r.r.o.r.f.r.', kick: 'x...x...x...x...', caisse: '....x.......x.x.', hh: '..x...x...x...xx', densite: .55 },
     { tempo: 122, racine: 196, gamme: [0, 2, 3, 5, 7, 9, 10], prog: [0, 3, 1, 4], lead: 'triangle', vLead: .05, basse: 'square', pat: 'r.o.r.o.f.o.r.o.', kick: 'x.....x...x.....', caisse: '....x.......x...', hh: 'xxxxxxxxxxxxxxxx', densite: .7, echo: true },
+    { tempo: 135, racine: 233, gamme: [0, 2, 3, 7, 10], prog: [0, 5, 3, 4], lead: 'sine', vLead: .045, basse: 'triangle', pat: 'r...o...r.f.o...', kick: 'x.......x.......', caisse: '........x.......', hh: '..x...x...x...x.', densite: .5, echo: true },
+    { tempo: 112, racine: 98, gamme: [0, 1, 3, 5, 6, 8, 10], prog: [0, 1, 5, 4], lead: 'sawtooth', vLead: .02, basse: 'sawtooth', pat: 'r.r.o.r.r.r.f.o.', kick: 'x..x..x.x..x..x.', caisse: '....x.......x...', hh: 'x.x.x.x.x.x.x.x.', densite: .6 },
     { tempo: 170, racine: 262, gamme: [0, 2, 4, 7, 9], prog: [0, 4, 3, 2], lead: 'sine', vLead: .04, basse: 'sine', pat: 'r.......f.......', kick: '................', caisse: '................', hh: '................', densite: .4, echo: true },
   ];
 
@@ -62,13 +72,13 @@
   // ===================== PROFIL =====================
   function lire(cle, defaut) { try { const v = localStorage.getItem(cle); return v ? JSON.parse(v) : defaut; } catch (e) { return defaut; } }
   function ecrire(cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
-  // stats.version : 3 = 6 niveaux par monde (avant : 4 niveaux par monde)
-  const VERSION = 3;
+  // stats.version : 3 = 6 niveaux par monde · 4 = 7 mondes (avant : 5 mondes, puis 4 niveaux par monde)
+  const VERSION = 4;
   const STATS0 = { parties: 0, finis: 0, ennemis: 0, eclats: 0, boss: 0, mini: 0, morts: 0, sauts: 0, temps: 0, salles: 0, duo: 0, bonus: 0, eclair: 0, combo: 0, distance: 0, points: 0, expertFinis: 0, version: 0 };
   const vierge = () => ({ points: 0, achats: { jour: true, vert: true }, decor: 'jour', tenue: 'vert', fond: 'monde', succes: {}, pseudo: '', debloque: 0, niveaux: {}, debloqueX: 0, niveauxX: {}, stats: { ...STATS0, version: VERSION } });
 
   // ----- sécurité : on ne fait jamais confiance aux données lues (navigateur ou en ligne) -----
-  const MAX_RECORD = 300000, MAX_POINTS = 5000000, MAX_STAT = 1e9, NB_MAX = 5 * PAR_MONDE + 5;
+  const MAX_RECORD = 300000, MAX_POINTS = 5000000, MAX_STAT = 1e9, NB_MAX = MONDES.length * (PAR_MONDE + 1);
   const entier = (v, max = MAX_STAT) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? clamp(n, 0, max) : 0; };
   const objet = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   const texteSur = (v, max) => typeof v === 'string' ? v.replace(/[\u0000-\u001f<>]/g, '').slice(0, max) : '';
@@ -98,11 +108,18 @@
   function migrer(v) {
     v = assainir(v);
     if (v.stats.version >= VERSION) return v;
-    const ANC = 4, NB_ANC = 5 * ANC;
-    const conv = i => i >= NB_ANC ? 5 * PAR_MONDE + (i - NB_ANC) : Math.floor(i / ANC) * PAR_MONDE + (i % ANC === ANC - 1 ? PAR_MONDE - 1 : i % ANC);
-    const convDeb = d => d >= NB_ANC ? 5 * PAR_MONDE - 1 : Math.floor(d / ANC) * PAR_MONDE + (d % ANC === ANC - 1 ? 3 : d % ANC);
-    for (const cle of ['niveaux', 'niveauxX']) { const n = {}; for (const [i, info] of Object.entries(v[cle])) n[conv(+i)] = info; v[cle] = n; }
-    v.debloque = convDeb(v.debloque); v.debloqueX = convDeb(v.debloqueX);
+    const NB5 = 5 * PAR_MONDE; // les 5 premiers mondes (version 3)
+    if (v.stats.version < 3) {
+      const ANC = 4, NB_ANC = 5 * ANC;
+      const conv = i => i >= NB_ANC ? NB5 + (i - NB_ANC) : Math.floor(i / ANC) * PAR_MONDE + (i % ANC === ANC - 1 ? PAR_MONDE - 1 : i % ANC);
+      const convDeb = d => d >= NB_ANC ? NB5 - 1 : Math.floor(d / ANC) * PAR_MONDE + (d % ANC === ANC - 1 ? 3 : d % ANC);
+      for (const cle of ['niveaux', 'niveauxX']) { const n = {}; for (const [i, info] of Object.entries(v[cle])) n[conv(+i)] = info; v[cle] = n; }
+      v.debloque = convDeb(v.debloque); v.debloqueX = convDeb(v.debloqueX);
+    }
+    // version 4 : deux mondes en plus, les salles aux trésors sont rangées après eux
+    for (const cle of ['niveaux', 'niveauxX']) { const n = {}; for (const [i, info] of Object.entries(v[cle])) n[+i >= NB5 ? +i - NB5 + NB : +i] = info; v[cle] = n; }
+    if (v.niveaux[NB5 - 1] && v.niveaux[NB5 - 1].fini) v.debloque = Math.max(v.debloque, NB5);
+    if (v.niveauxX[NB5 - 1] && v.niveauxX[NB5 - 1].fini) v.debloqueX = Math.max(v.debloqueX, NB5);
     v.stats.version = VERSION;
     return v;
   }
@@ -111,7 +128,7 @@
     if (v2) return migrer(v2);
     const p = vierge(), v1 = lire('saut.profil', null);
     if (v1) { // très ancienne version : 3 niveaux par monde
-      const conv = i => { const m = Math.floor(i / 3), n = i % 3; return m * PAR_MONDE + (n === 2 ? PAR_MONDE - 1 : n); };
+      const conv = i => { const m = Math.floor(i / 3), n = i % 3; return m >= 5 ? NB + (m - 5) : m * PAR_MONDE + (n === 2 ? PAR_MONDE - 1 : n); };
       for (const [i, info] of Object.entries(objet(v1.niveaux))) p.niveaux[conv(+i)] = info;
       p.debloque = conv(entier(v1.debloque, 99));
     }
@@ -179,11 +196,11 @@
     ['riche', 'Fortune', 'Ramasse 1 000 pièces.', () => P.stats.eclats >= 1000],
     ['chasseur', 'Nettoyeur', 'Bats 200 ennemis.', () => P.stats.ennemis >= 200],
     ['sauteur', 'Ressort', 'Saute 2 000 fois.', () => P.stats.sauts >= 2000],
-    ['heros', 'Héros des royaumes', 'Finis le jeu.', () => !!infoNiv(NB - 1, P.niveaux).fini],
+    ['heros', 'Héros des royaumes', 'Bats le Roi du Chaos et vois la fin du jeu.', () => !!infoNiv(NB - 1, P.niveaux).fini],
     ['legende', 'Légende', 'Finis le mode expert.', () => !!infoNiv(NB - 1, P.niveauxX).fini],
     ['complet', 'Collection complète', `Trouve les ${NB * 3} grandes étoiles.`, () => totalGrandes() >= NB * 3],
     ['mini5', 'Dompteur', 'Bats 5 mini-boss.', () => P.stats.mini >= 5],
-    ['chateaux', 'Maître des châteaux', 'Bats les 5 gardiens dans leurs châteaux.', () => [0, 1, 2, 3, 4].every(m => infoNiv(m * PAR_MONDE + PAR_MONDE - 1, P.niveaux).fini)],
+    ['chateaux', 'Maître des châteaux', `Bats les ${MONDES.length} gardiens dans leurs châteaux.`, () => MONDES.map((x, m) => m).every(m => infoNiv(m * PAR_MONDE + PAR_MONDE - 1, P.niveaux).fini)],
     ['boutique', 'Collectionneur', 'Achète 3 fonds de jeu.', () => Object.keys(P.achats).filter(k => k.startsWith('f-')).length >= 3],
   ];
   let annonce = null;
@@ -801,6 +818,7 @@
     if (k === 'm') { Son.basculer(); majSon(); return; }
     if ((k === 'p' || k === 'escape') && etat === 'jeu') { mettreEnPause(); return; }
     if ((k === 'p' || k === 'escape') && etat === 'pause') { reprendre(); return; }
+    if (etat === 'fin' && (k === 'enter' || k === 'escape')) { e.preventDefault(); passerFin(); return; }
     if (etat === 'carte') {
       if (k === 'enter') { e.preventDefault(); jouerCarte(); return; }
       if (k === 'escape') { aller('vAccueil'); return; }
@@ -830,7 +848,8 @@
       for (const a of ACTIONS) { man[n][a] = now[a]; if (front(a)) frappe[n][a] = true; }
       manPrec[k] = now;
       if (k !== 0) return;
-      if (etat === 'carte') { if (front('start')) jouerCarte(); if (front('retour')) aller('vAccueil'); }
+      if (etat === 'fin') { if (front('start')) passerFin(); }
+      else if (etat === 'carte') { if (front('start')) jouerCarte(); if (front('retour')) aller('vAccueil'); }
       else if (etat === 'jeu') { if (front('start')) mettreEnPause(); }
       else if (etat === 'pause' && front('start')) reprendre();
       else if (etat !== 'mort' && etat !== 'fini') {
@@ -889,27 +908,27 @@
   }
 
   // ===================== CARTE DES MONDES =====================
-  const NOEUDS = [];
+  const NOEUDS = [], CW = VW / MONDES.length; // largeur d'une colonne de la carte
   for (let m = 0; m < MONDES.length; m++) for (let k = 0; k < PAR_MONDE; k++) {
     const k2 = m % 2 ? PAR_MONDE - 1 - k : k;
-    NOEUDS.push({ x: m * 180 + 90 + (k % 2 ? 36 : -36), y: 184 + k2 * 59, m, k });
+    NOEUDS.push({ x: m * CW + CW / 2 + (k % 2 ? 24 : -24), y: 184 + k2 * 59, m, k });
   }
   let fondCarte = null;
   function creerFondCarte() {
     fondCarte = toile(VW, VH, g => {
       g.fillStyle = '#05040d'; g.fillRect(0, 0, VW, VH);
       MONDES.forEach((th, m) => {
-        g.save(); g.beginPath(); g.rect(m * 180, 0, 180, VH); g.clip();
-        const gr = g.createLinearGradient(0, 0, 0, VH); gr.addColorStop(0, th.ciel[0]); gr.addColorStop(1, th.ciel[1]); g.fillStyle = gr; g.fillRect(m * 180, 0, 180, VH);
+        g.save(); g.beginPath(); g.rect(m * CW, 0, CW, VH); g.clip();
+        const gr = g.createLinearGradient(0, 0, 0, VH); gr.addColorStop(0, th.ciel[0]); gr.addColorStop(1, th.ciel[1]); g.fillStyle = gr; g.fillRect(m * CW, 0, CW, VH);
         const r = mulberry(m + 50);
-        if (th.nuit) for (let i = 0; i < 50; i++) { g.fillStyle = `rgba(255,200,160,${.15 + r() * .4})`; g.fillRect(m * 180 + r() * 180, r() * VH, 1.3, 1.3); }
-        dessinerAstre(g, th, r, m * 180 + 140, th.astre === 'braise' ? 420 : 120, .35);
-        if (th.nuages) for (let i = 0; i < 3; i++) nuage(g, m * 180 + 20 + r() * 140, 200 + r() * 300, .45, 'rgba(255,255,255,.55)');
-        g.fillStyle = th.loin; g.beginPath(); g.moveTo(m * 180, VH);
-        for (let x = 0; x <= 180; x += 6) g.lineTo(m * 180 + x, 540 - 30 * Math.abs(Math.sin(x / 30 + m)) - (th.relief === 'pics' ? 25 * (1 - Math.abs(Math.sin(x / 18))) : 0));
-        g.lineTo(m * 180 + 180, VH); g.fill();
+        if (th.nuit) for (let i = 0; i < 50; i++) { g.fillStyle = `rgba(255,200,160,${.15 + r() * .4})`; g.fillRect(m * CW + r() * CW, r() * VH, 1.3, 1.3); }
+        dessinerAstre(g, th, r, m * CW + CW - 40, th.astre === 'braise' ? 420 : 120, .35);
+        if (th.nuages) for (let i = 0; i < 3; i++) nuage(g, m * CW + 20 + r() * (CW - 40), 200 + r() * 300, .45, 'rgba(255,255,255,.55)');
+        g.fillStyle = th.loin; g.beginPath(); g.moveTo(m * CW, VH);
+        for (let x = 0; x <= CW; x += 6) g.lineTo(m * CW + x, 540 - 30 * Math.abs(Math.sin(x / 30 + m)) - (th.relief === 'pics' ? 25 * (1 - Math.abs(Math.sin(x / 18))) : 0));
+        g.lineTo(m * CW + CW, VH); g.fill();
         g.restore();
-        g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(m * 180 + 179, 0, 2, VH);
+        g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(m * CW + CW - 1, 0, 2, VH);
       });
       const v = g.createLinearGradient(0, 0, 0, 120); v.addColorStop(0, 'rgba(5,4,13,.85)'); v.addColorStop(1, 'rgba(5,4,13,0)'); g.fillStyle = v; g.fillRect(0, 0, VW, 120);
     });
@@ -923,7 +942,7 @@
     else { carte.pos = clamp(depuis, 0, NB - 1); carte.cible = clamp(vers, 0, dernierOuvert); }
     majBoutonsCarte();
     etat = 'carte'; J = null; JOUEURS = []; afficherCalque(null); majSurCarte(); carte.rideau = 1;
-    Son.init(); Son.musique(true, 5);
+    Son.init(); Son.musique(true, MONDES.length);
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
   function jouerCarte() {
@@ -931,7 +950,7 @@
     if (carte.bonus >= 0) { demarrerNiveau(carte.bonus, BONUS, true); return; }
     const i = carte.cible; demarrerNiveau(Math.floor(i / PAR_MONDE), i % PAR_MONDE, true);
   }
-  const posBonus = m => ({ x: m * 180 + 158, y: 322 });
+  const posBonus = m => ({ x: m * CW + CW / 2 + 44, y: 332 });
   function majBoutonsCarte() {
     const d = $('btnDuo'), x = $('btnExpert');
     d.textContent = MODE.duo ? '2 joueurs' : '1 joueur'; d.setAttribute('aria-pressed', String(MODE.duo));
@@ -940,11 +959,12 @@
   $('btnDuo').onclick = () => { MODE.duo = !MODE.duo; majBoutonsCarte(); Son.choix(); };
   $('btnExpert').onclick = () => {
     MODE.expert = !MODE.expert; carte.bonus = -1; carte.pos = carte.cible = clamp(carte.cible, 0, Math.min(debloque(), NB - 1));
-    majBoutonsCarte(); Son.choix(); Son.musique(true, 5);
+    majBoutonsCarte(); Son.choix(); Son.musique(true, MONDES.length);
   };
   $('btnJouerCarte').onclick = () => { carte.pos = carte.cible; jouerCarte(); };
   $('btnMenuCarte').onclick = () => aller('vAccueil');
   cv.addEventListener('pointerdown', e => {
+    if (etat === 'fin') { passerFin(); return; }
     if (etat !== 'carte') return;
     const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * VW, y = (e.clientY - r.top) / r.height * VH;
     const mb = MONDES.findIndex((th, m) => Math.hypot(posBonus(m).x - x, posBonus(m).y - y) < 26);
@@ -983,8 +1003,8 @@
     ctx.drawImage(fondCarte, 0, 0, VW, VH);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     MONDES.forEach((th, m) => {
-      ctx.font = '11px Audiowide, sans-serif'; ctx.fillStyle = th.herbe; ctx.fillText(`MONDE ${m + 1}`, m * 180 + 90, 84);
-      ctx.font = '600 13px Rajdhani, sans-serif'; ctx.fillStyle = '#eef0ff'; ctx.fillText(th.nom, m * 180 + 90, 99);
+      ctx.font = '11px Audiowide, sans-serif'; ctx.fillStyle = th.herbe; ctx.fillText(`MONDE ${m + 1}`, m * CW + CW / 2, 84);
+      ctx.font = '600 12px Rajdhani, sans-serif'; ctx.fillStyle = '#eef0ff'; ctx.fillText(th.nom, m * CW + CW / 2, 99, CW - 6);
     });
     for (let i = 0; i < NB - 1; i++) {
       const a = NOEUDS[i], b = NOEUDS[i + 1], ok = i < debloque();
@@ -1378,6 +1398,7 @@
     c('Royaume des nuages', 'Le 5e monde : la gravité est faible, tes sauts vont plus haut et plus loin.', '#7cf7c9');
     c('Portes secrètes', `Une porte en bois dans un niveau ? Mets-toi devant et appuie sur ${nomTouche(commandes.bas)} ou ↓ : elle mène à une salle pleine de pièces.`, '#ffb46b');
     c('Niveaux bonus', 'Trouve 5 grandes étoiles dans un monde : sa salle aux trésors s’ouvre sur la carte (↓ ou clic sur l’étoile).', '#ffd166');
+    c('Mondes 6 et 7', 'Après le royaume des nuages : les cavernes de cristal, puis la citadelle du chaos et son roi, le boss final. Bats-le pour voir la fin du jeu !', '#b04ad8');
     c('Mode expert', 'Finis le jeu pour l’ouvrir sur la carte : niveaux plus durs, ennemis plus rapides, moins de temps et 3 vies.', '#ff7a8a');
     c('2 joueurs', 'Bouton « 1 joueur / 2 joueurs » sur la carte. J1 : tes touches. J2 : ← → pour bouger, ↑ pour sauter, ↓ pour les portes, L ou Entrée pour courir. Une manette peut jouer J2. Les vies sont partagées.', '#5ab8ff');
     sec('BONUS');
@@ -1508,6 +1529,7 @@
     for (const b of bumps) b.t--; bumps = bumps.filter(b => b.t > 0);
 
     if (etat === 'carte') { majCarte(); return; }
+    if (etat === 'fin') { majFinJeu(); return; }
     if (etat === 'menu') { demoX += 1.2; if (N) camX = demoX % Math.max(1, N.LW * T - VW - 200); return; }
     if (etat === 'mort') {
       minuteur++;
@@ -1856,6 +1878,43 @@
       } else if (b.phase === 'remonte') { if (--b.ph <= 0) { b.phase = 'normal'; b.cd2 = k.rage ? 130 : 180; } }
       b.x = clamp(b.x, k.ax0 + 4, k.ax1 - b.w - 4);
     },
+    araignee(b, k) { // pendue à son fil au plafond : elle lâche des éclats de cristal, puis descend sur toi
+      const hautY = 64 + Math.sin(b.t * .05) * 10;
+      if (b.phase === 'arrivee') { b.y += (hautY - b.y) * .05; if (Math.abs(b.y - hautY) < 4) b.phase = 'normal'; return; }
+      if (b.phase === 'normal') {
+        const cx = clamp(J.x + J.w / 2 - b.w / 2, k.ax0 + 10, k.ax1 - b.w - 10);
+        b.x += clamp(cx - b.x, -1.6 * k.vit, 1.6 * k.vit); b.y += (hautY - b.y) * .1;
+        if (--b.tirCd <= 0) { const n = k.rage ? 5 : 3; for (let i = 0; i < n; i++) tirer(b.x + b.w / 2, b.y + b.h, (i - (n - 1) / 2) * 1.7, 2, { c: '#7cf7ff', forme: 'cristal', r: 8, g: .16 }); b.tirCd = k.rage ? 75 : 105; Son.tir(); }
+        if (--b.cd2 <= 0) { b.phase = 'tremble'; b.ph = 30; Son.alerte(); }
+      } else if (b.phase === 'tremble') { if (--b.ph <= 0) { b.phase = 'descend'; b.vy = 2; } }
+      else if (b.phase === 'descend') { b.vy = Math.min(b.vy + .6, 11); b.y += b.vy; if (b.y >= k.sol - b.h) { b.y = k.sol - b.h; b.phase = 'pose'; b.ph = k.rage ? 75 : 100; choc(b, 1.2); for (const d of [-1, 1]) tirer(b.x + b.w / 2 + d * 40, k.sol - 10, d * 3, -5, { c: '#7cf7ff', forme: 'cristal', r: 8 }); } }
+      else if (b.phase === 'pose') { if (--b.ph <= 0) b.phase = 'remonte'; }
+      else if (b.phase === 'remonte') { b.y -= 4; if (b.y <= hautY) { b.phase = 'normal'; b.cd2 = k.rage ? 150 : 210; } }
+      b.sol = b.phase === 'pose';
+    },
+    chaos(b, k) { // boss final en trois étapes : il reprend les attaques des autres gardiens, en plus fort
+      const etape = b.pv > b.pvMax * 2 / 3 ? 1 : b.pv > b.pvMax / 3 ? 2 : 3;
+      if (etape !== b.etape) {
+        const premier = !b.etape; b.etape = etape; b.cd = 80; b.cd2 = 160; b.tirCd = 90; b.blinde = false;
+        if (!premier) { flash = .8; secousse = CALME ? 0 : 12; Son.boss(); texte(etape === 2 ? 'LE ROI DU CHAOS SE TÉLÉPORTE !' : 'LE ROI DU CHAOS S’ENVOLE !', camX + VW / 2, 150, '#ff4fb8', 24); }
+        if (etape === 3) { b.vole = true; b.phase = 'arrivee'; b.vy = 0; } else b.phase = 'normal';
+      }
+      if (etape === 1) { // comme le golem, avec des boules de feu
+        IA.golem(b, k);
+        if (--b.tirCd <= 0) { const dx = J.x - (b.x + b.w / 2); for (let i = 0; i < 3; i++) tirer(b.x + b.w / 2, b.y + 20, clamp(dx / 60, -5, 5) + (i - 1) * 1.4, -6.5, { c: '#b04ad8' }); b.tirCd = 120; Son.tir(); }
+      } else if (etape === 2) { // disparaît, réapparaît ailleurs, puis appelle des météores
+        b.vy = Math.min(b.vy + .55 * k.G, 14);
+        if (b.phase === 'normal') {
+          b.blinde = false; if (b.sol) { b.dir = k.dirJ; b.vx = b.dir * 1.3 * k.vit; }
+          if (--b.tirCd <= 0) { const dx = J.x - (b.x + b.w / 2); for (let i = 0; i < 5; i++) tirer(b.x + b.w / 2, b.y + 20, clamp(dx / 60, -5, 5) + (i - 2) * 1.2, -7, { c: '#ff4fb8' }); b.tirCd = k.rage ? 80 : 110; Son.tir(); }
+          if (--b.cd <= 0 && b.sol) { b.phase = 'disparait'; b.ph = 30; b.blinde = true; b.vx = 0; Son.portail(); }
+          if (--b.cd2 <= 0 && b.sol) { b.cd2 = 260; for (let i = 0; i < 6; i++) tirer(k.ax0 + 30 + (i + Math.random() * .7) * (k.ax1 - k.ax0 - 60) / 6, -20, rnd(-.6, .6), 1, { c: '#b04ad8', forme: 'meteore', r: 12, g: .2, attente: i * 12 }); }
+        } else if (b.phase === 'disparait') {
+          b.vx = 0; if (--b.ph <= 0) { b.x = clamp(J.x + (J.x > (k.ax0 + k.ax1) / 2 ? -260 : 220), k.ax0 + 10, k.ax1 - b.w - 10); b.y = k.sol - b.h - 120; b.vy = 0; b.phase = 'apparait'; b.ph = 30; eclats(b.x + b.w / 2, b.y + b.h / 2, '#b04ad8', 30, 1.4); }
+        } else if (b.phase === 'apparait') { b.vx = 0; if (--b.ph <= 0) { b.phase = 'normal'; b.blinde = false; b.cd = k.rage ? 120 : 170; } }
+        bouger(b);
+      } else IA.vents(b, k); // vole et pique comme le Seigneur des vents
+    },
     megaTourelle(b, k) { // roule doucement en gardant ses distances, et tire trois boulets à la fois
       b.vy = Math.min(b.vy + .55 * k.G, 14);
       const dist = (J.x + J.w / 2) - (b.x + b.w / 2); b.dir = dist < 0 ? -1 : 1;
@@ -1940,6 +1999,7 @@
     if (!N.bonus) { if (MODE.expert) P.debloqueX = Math.max(P.debloqueX, Math.min(NB - 1, idx + 1)); else P.debloque = Math.max(P.debloque, Math.min(NB - 1, idx + 1)); }
     sauver(true);
     const dernier = idx === NB - 1;
+    if (dernier && !N.bonus) { lancerFin(); return; } // la vraie fin du jeu
     $('titreRes').textContent = N.bonus ? 'TRÉSOR RAMASSÉ !' : dernier ? (MODE.expert ? 'LÉGENDE ! MODE EXPERT FINI' : 'VICTOIRE ! LE VILLAGE EST SAUVÉ') : N.arene ? `${BOSS[N.arene.sorte].nom} VAINCU !` : 'NIVEAU TERMINÉ !';
     $('scoreRes').textContent = fmt(pts);
     $('recordRes').hidden = !nouveau;
@@ -1948,7 +2008,7 @@
     $('resTemps').textContent = `${fin.depart} s`;
     $('resEnnemis').textContent = ennemisVaincus;
     const ligneChrono = `+${fmt(ptsNiveau)} points · Chrono : ${chrono} s${ancienChrono && chrono < ancienChrono ? ' (nouveau record !)' : ancienChrono ? ` (record ${ancienChrono} s)` : ''}. `;
-    $('noteRes').textContent = ligneChrono + (dernier && !MODE.expert ? 'Tu as fini les cinq royaumes ! Le mode expert est maintenant ouvert sur la carte.'
+    $('noteRes').textContent = ligneChrono + (dernier && !MODE.expert ? 'Tu as fini les sept royaumes ! Le mode expert est maintenant ouvert sur la carte.'
       : dernier ? 'Tu as fini le mode expert. Bravo !'
       : N.estBoss ? `Le monde ${monde + 2} est ouvert : ${MONDES[monde + 1].nom.toLowerCase()}.` : (P.pseudo && partage ? 'Ton score est envoyé au classement.' : `Score total de la partie : ${fmt(score)}`));
     afficherCalque('resultat'); $('btnSuivant').focus();
@@ -1957,6 +2017,116 @@
     vies--;
     if (vies <= 0) { etat = 'perdu'; sauver(true); afficherCalque('perdu'); $('btnReessayer').focus(); return; }
     placerJoueur(true); etat = 'jeu'; banniere = 120; Son.musique(true, monde);
+  }
+
+  // ===================== LA FIN DU JEU =====================
+  // Après le Roi du Chaos : défilé des gardiens, retour au village, générique, puis « FIN ».
+  const FIN_DEFILE = 300, FIN_VILLAGE = 1500, FIN_GENERIQUE = 2160, FIN_MOT = 3300;
+  let finJeu = null;
+  function lancerFin() {
+    etat = 'fin'; afficherCalque(null); majSurCarte(); creerSprites(0); projectiles = []; boss = null;
+    finJeu = { t: 0, expert: MODE.expert, feux: [], gens: [...Array(9)].map((_, i) => ({ k: i, saut: rnd(0, 6), c: ['#ff5a7a', '#ffcf4a', '#5ab8ff', '#7ad86a', '#c08cff'][i % 5] })) };
+    Son.musique(true, 0); Son.fin();
+  }
+  function passerFin() {
+    if (!finJeu) return;
+    if (finJeu.t < FIN_GENERIQUE) finJeu.t = FIN_GENERIQUE;
+    else if (finJeu.t < FIN_MOT) finJeu.t = FIN_MOT;
+    else if (finJeu.t > FIN_MOT + 60) { finJeu = null; Son.musique(false); ouvrirCarte(); }
+  }
+  function majFinJeu() {
+    const f = finJeu; if (!f) return; f.t++;
+    if (frappe[0].saut || frappe[0].action || frappe[1].saut) passerFin();
+    if (!finJeu) return;
+    if ((f.t < FIN_DEFILE || (f.t > FIN_VILLAGE && f.t < FIN_GENERIQUE) || f.t > FIN_MOT) && f.t % 40 === 0 && !CALME) { // feux d'artifice
+      const x = rnd(120, VW - 120), y = rnd(90, 260), c = `hsl(${Math.floor(rnd(0, 360))},100%,65%)`;
+      for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283, v = rnd(2, 4); f.feux.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vie: 1, c }); }
+      Son.compte();
+    }
+    for (const p of f.feux) { p.x += p.vx; p.y += p.vy; p.vy += .05; p.vx *= .98; p.vie -= .012; }
+    f.feux = f.feux.filter(p => p.vie > 0);
+  }
+  function dessinerFinJeu() {
+    const f = finJeu; if (!f) return;
+    const t = f.t, F = creerFonds(0), sol = 470, defile = t * 2;
+    // décor : les plaines du début, qui défilent pendant que Léo rentre chez lui
+    ctx.drawImage(F.ciel, 0, 0, VW, VH);
+    const stop = t > FIN_VILLAGE + 200, d = stop ? (FIN_VILLAGE + 200) * 2 : defile;
+    for (const [c, k] of [[F.loin, .12], [F.pres, .3]]) { const off = -((d * k) % F.L); ctx.drawImage(c, off, 0, F.L, VH); ctx.drawImage(c, off + F.L, 0, F.L, VH); }
+    const solX = -(d % T);
+    for (let x = solX; x < VW + T; x += T) { ctx.drawImage(S.solHaut, x, sol, T, T); ctx.drawImage(S.sol, x, sol + T, T, T); ctx.drawImage(S.sol, x, sol + 2 * T, T, T); }
+    // le village arrive à droite
+    if (t > FIN_VILLAGE - 200) {
+      const vx = VW + 40 - Math.min(t - (FIN_VILLAGE - 200), 400) * 1.6;
+      const maison = (x, w, h, mur, toit) => {
+        ctx.fillStyle = mur; ctx.fillRect(x, sol - h, w, h); ctx.fillStyle = toit; ctx.beginPath(); ctx.moveTo(x - 10, sol - h); ctx.lineTo(x + w / 2, sol - h - w * .55); ctx.lineTo(x + w + 10, sol - h); ctx.fill();
+        ctx.fillStyle = '#6b4226'; ctx.fillRect(x + w / 2 - 10, sol - 34, 20, 34); ctx.fillStyle = '#ffe9a0'; ctx.fillRect(x + 10, sol - h + 16, 16, 14); ctx.fillRect(x + w - 26, sol - h + 16, 16, 14);
+      };
+      maison(vx, 110, 90, '#f2e2c4', '#c8643a'); maison(vx + 150, 90, 74, '#e8d4b0', '#8a3a2a'); maison(vx + 270, 120, 100, '#f6ead2', '#3f7ac8');
+      ctx.fillStyle = '#8a6a40'; ctx.fillRect(vx - 60, sol - 120, 6, 120); ctx.fillRect(vx + 410, sol - 120, 6, 120);
+      ctx.fillStyle = '#ff4fb8'; ctx.fillRect(vx - 60, sol - 120, 476, 26); ctx.fillStyle = '#ffffff'; ctx.font = '15px Audiowide, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('BIENVENUE LÉO !', vx + 178, sol - 107);
+      for (let i = 0; i < 12; i++) { ctx.fillStyle = ['#ff5a7a', '#ffcf4a', '#5ab8ff', '#7ad86a'][i % 4]; ctx.beginPath(); ctx.moveTo(vx - 60 + i * 40, sol - 94); ctx.lineTo(vx - 40 + i * 40, sol - 94); ctx.lineTo(vx - 50 + i * 40, sol - 80); ctx.fill(); }
+      if (t > FIN_VILLAGE) for (const g of f.gens) { // les habitants sautent de joie
+        const gx = vx + 150 + g.k * 34, gy = sol - Math.abs(Math.sin(t * .1 + g.saut)) * 26;
+        ctx.fillStyle = '#ffd2a8'; ctx.beginPath(); ctx.arc(gx, gy - 30, 9, 0, 6.29); ctx.fill();
+        ctx.fillStyle = g.c; rr(ctx, gx - 9, gy - 22, 18, 22, 6); ctx.fill(); ctx.beginPath(); ctx.arc(gx, gy - 36, 9, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#2a1a10'; ctx.fillRect(gx + 2, gy - 32, 2, 3);
+      }
+    }
+    // Léo marche vers la droite, puis s'arrête devant le village
+    const lx = t < FIN_VILLAGE ? 260 : 260 + Math.min(t - FIN_VILLAGE, 200) * .5;
+    dessinerNova(lx, sol, { taille: 0, dir: 1, anim: t * .3, bouge: t < FIN_VILLAGE + 200, enAir: false });
+    // défilé des gardiens vaincus, de retour au calme
+    if (t > FIN_DEFILE && t < FIN_VILLAGE + 100) {
+      const sauveJ = J, sauveB = boss, sauveC = camX;
+      J = { x: lx, y: sol - 30, w: 22, h: 30 }; camX = 0;
+      BOSS_MONDE.forEach((sorte, i) => {
+        const x = VW + 60 - (t - FIN_DEFILE - i * 160) * 1.5; if (x < -160 || x > VW + 160) return;
+        const d = BOSS[sorte], b = { sorte, nom: d.nom, c: d.c, x: x - d.w / 2, y: sol - d.h - (sorte === 'vents' || sorte === 'araignee' ? 60 : 0), w: d.w, h: d.h, pv: d.pv, pvMax: d.pv, inv: 0, t, dir: -1, phase: 'normal', sol: true, mort: 0, etape: 1, blinde: false, tirCd: 99 };
+        boss = b; ctx.save(); ctx.globalAlpha = .95; dessinerBoss(); ctx.restore();
+        ctx.font = '12px Audiowide, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.shadowColor = d.c; ctx.shadowBlur = 8; ctx.fillText(d.nom, x, b.y - 30); ctx.shadowBlur = 0;
+      });
+      J = sauveJ; boss = sauveB; camX = sauveC;
+    }
+    for (const p of f.feux) { ctx.globalAlpha = Math.max(0, p.vie); ctx.fillStyle = p.c; ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }
+    ctx.globalAlpha = 1;
+    // textes
+    const bulle = (txt, debut, duree, y = 130, taille = 26) => {
+      if (t < debut || t > debut + duree) return;
+      const a = clamp(Math.min((t - debut) / 30, (debut + duree - t) / 30), 0, 1);
+      ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `${taille}px Audiowide, sans-serif`;
+      const w = Math.min(VW - 40, ctx.measureText(txt).width + 60);
+      ctx.fillStyle = 'rgba(5,4,13,.65)'; rr(ctx, VW / 2 - w / 2, y - taille, w, taille * 2, 16); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 14; ctx.fillText(txt, VW / 2, y); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+    };
+    bulle(f.expert ? 'LÉGENDE ! LE CHAOS EST VAINCU EN MODE EXPERT' : 'LE ROI DU CHAOS EST VAINCU !', 20, 270, 140, 28);
+    bulle('Les gardiens des sept royaumes retrouvent leur calme…', FIN_DEFILE + 20, 560, 120, 19);
+    bulle('…et rentrent chez eux, un par un.', FIN_DEFILE + 600, 560, 120, 19);
+    bulle('Léo est de retour au village. Tout le monde l’acclame !', FIN_VILLAGE + 20, 600, 120, 19);
+    // générique
+    if (t > FIN_GENERIQUE) {
+      const a = clamp((t - FIN_GENERIQUE) / 60, 0, .85); ctx.fillStyle = `rgba(5,4,13,${a})`; ctx.fillRect(0, 0, VW, VH);
+      const s = P.stats, min = Math.floor((s.temps || 0) / 3600);
+      const lignes = [['GRAND SAUT', 40, '#ffd166'], ['', 20], ['Un jeu imaginé et créé par', 16, '#a3a7cf'], ['Mathéo Guéant', 30, '#ffffff'], ['', 30],
+        ['Héros', 16, '#a3a7cf'], ['Léo', 22, '#5bd13f'], ['', 20], ['Gardiens', 16, '#a3a7cf'], ...BOSS_MONDE.map(b => [BOSS[b].nom, 18, BOSS[b].c]), ['', 20],
+        ['Mini-boss', 16, '#a3a7cf'], ...MINIS.map(b => [BOSS[b].nom, 16, BOSS[b].c]), ['', 30],
+        ['Ton aventure', 16, '#a3a7cf'], [`${nbFinis()} niveaux finis · ${totalGrandes()} / ${NB * 3} grandes étoiles`, 18, '#ffd166'],
+        [`${fmt(s.ennemis)} ennemis vaincus · ${fmt(s.sauts)} sauts · ${min >= 60 ? Math.floor(min / 60) + ' h ' + (min % 60) + ' min' : min + ' min'} de jeu`, 18, '#ffffff'], ['', 30],
+        ['Musique et bruitages', 16, '#a3a7cf'], ['composés en direct par le programme', 18, '#ffffff'], ['', 30],
+        [f.expert ? 'Tu es une légende !' : 'Le mode expert est maintenant ouvert sur la carte.', 18, '#ff7a8a'], ['', 20], ['Merci d’avoir joué !', 26, '#5dff9b']];
+      let y = VH + 20 - (t - FIN_GENERIQUE) * 1.4;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const [txt, taille, c] of lignes) { y += taille * 1.5; if (y > -40 && y < VH + 40 && txt) { ctx.font = `${taille}px ${taille >= 22 ? 'Audiowide' : 'Rajdhani'}, sans-serif`; ctx.fillStyle = c; ctx.fillText(txt, VW / 2, y); } }
+    }
+    if (t > FIN_MOT) {
+      const a = clamp((t - FIN_MOT) / 60, 0, 1);
+      ctx.fillStyle = `rgba(5,4,13,${.97 * a})`; ctx.fillRect(0, 0, VW, VH);
+      ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '96px Audiowide, sans-serif'; ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#ff4fb8'; ctx.shadowBlur = 30; ctx.fillText('FIN', VW / 2, VH / 2 - 20); ctx.shadowBlur = 0;
+      if (t > FIN_MOT + 60) { ctx.font = '600 18px Rajdhani, sans-serif'; ctx.fillStyle = '#a3a7cf'; ctx.globalAlpha = .6 + .4 * Math.sin(t * .08); ctx.fillText('Appuie sur Entrée ou clique pour revenir à la carte', VW / 2, VH / 2 + 60); }
+      ctx.globalAlpha = 1;
+    } else if (t > 120) { ctx.font = '600 13px Rajdhani, sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillText('Entrée : passer', VW - 16, VH - 14); }
   }
 
   // ===================== CHÂTEAUX DES GARDIENS =====================
@@ -2347,6 +2517,32 @@
       ctx.strokeStyle = '#7a2a5a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -22, 8, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
       if (b.phase === 'vise') { ctx.fillStyle = `rgba(255,79,184,${.3 + .3 * Math.sin(t * .6)})`; ctx.beginPath(); ctx.arc(0, -40, 50, 0, 6.29); ctx.fill(); }
       if (b.phase === 'pose') { ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const a = t * .15 + i * 2.1; etoile(ctx, Math.cos(a) * 30, -86 + Math.sin(a) * 8, 6, 2.5); ctx.fill(); } }
+    } else if (b.sorte === 'araignee') {
+      ctx.strokeStyle = 'rgba(220,250,255,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, -b.h + 10); ctx.lineTo(0, 26 - (b.y + b.h)); ctx.stroke(); // le fil
+      const tremble = b.phase === 'tremble' ? rnd(-2, 2) : 0; ctx.translate(tremble, 0);
+      ctx.strokeStyle = '#3a4a7a'; ctx.lineWidth = 4;
+      for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = Math.sin(t * .15 + i) * (b.sol ? .25 : .1); ctx.beginPath(); ctx.moveTo(s * 18, -30 + i * 6); ctx.lineTo(s * (40 + i * 3), -48 + i * 10 + a * 20); ctx.lineTo(s * (46 + i * 4), -4 + i * 2); ctx.stroke(); }
+      const gr = ctx.createRadialGradient(-10, -42, 3, 0, -32, 36); gr.addColorStop(0, '#e8feff'); gr.addColorStop(.5, c); gr.addColorStop(1, '#1a3a6a');
+      ctx.fillStyle = gr; halo(); ctx.beginPath(); ctx.moveTo(0, -64); ctx.lineTo(26, -44); ctx.lineTo(22, -18); ctx.lineTo(0, -8); ctx.lineTo(-22, -18); ctx.lineTo(-26, -44); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, -64); ctx.lineTo(0, -8); ctx.moveTo(-26, -44); ctx.lineTo(26, -44); ctx.stroke();
+      for (const [ex, ey] of [[-9, -30], [9, -30], [-4, -24], [4, -24]]) { ctx.fillStyle = rage ? '#ff2a5a' : '#ff4fb8'; ctx.beginPath(); ctx.arc(ex, ey, ex === -9 || ex === 9 ? 4 : 2.5, 0, 6.29); ctx.fill(); }
+      if (b.phase === 'pose') { ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const a = t * .15 + i * 2.1; etoile(ctx, Math.cos(a) * 28, -76 + Math.sin(a) * 8, 6, 2.5); ctx.fill(); } }
+    } else if (b.sorte === 'chaos') {
+      const e = b.etape || 1, coulE = e === 1 ? '#b04ad8' : e === 2 ? '#ff4fb8' : '#46f2ff';
+      if (b.phase === 'disparait') ctx.globalAlpha = Math.max(.1, b.ph / 30); else if (b.phase === 'apparait') ctx.globalAlpha = 1 - b.ph / 30;
+      ctx.strokeStyle = coulE; ctx.lineWidth = 3; ctx.globalAlpha *= .6; ctx.beginPath(); ctx.ellipse(0, -54, 54 + Math.sin(t * .1) * 4, 62, 0, 0, 6.29); ctx.stroke(); ctx.globalAlpha = b.phase === 'disparait' ? Math.max(.1, b.ph / 30) : b.phase === 'apparait' ? 1 - b.ph / 30 : 1;
+      const ond = Math.sin(t * .12) * 5; // cape
+      ctx.fillStyle = '#1a0624'; ctx.beginPath(); ctx.moveTo(-18, -86); ctx.lineTo(18, -86); ctx.lineTo(40 + ond, 0); ctx.lineTo(-40 - ond, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = coulE; ctx.globalAlpha *= .5; ctx.beginPath(); ctx.moveTo(-14, -84); ctx.lineTo(14, -84); ctx.lineTo(32 + ond, -4); ctx.lineTo(-32 - ond, -4); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+      const gr = ctx.createLinearGradient(0, -90, 0, -20); gr.addColorStop(0, '#5a3a6a'); gr.addColorStop(1, '#22102e');
+      ctx.fillStyle = gr; halo(30); rr(ctx, -22, -86, 44, 66, 12); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = '#2a1436'; ctx.beginPath(); ctx.arc(0, -94, 18, 0, 6.29); ctx.fill(); // tête
+      ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.moveTo(-18, -104); ctx.lineTo(-20, -126); ctx.lineTo(-10, -112); ctx.lineTo(0, -132); ctx.lineTo(10, -112); ctx.lineTo(20, -126); ctx.lineTo(18, -104); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = coulE; ctx.beginPath(); ctx.arc(0, -116, 3.5, 0, 6.29); ctx.fill();
+      ctx.fillStyle = coulE; ctx.shadowColor = coulE; ctx.shadowBlur = 16; ctx.beginPath(); ctx.ellipse(-7 + dx * .6, -95, 5, 3, .3, 0, 6.29); ctx.fill(); ctx.beginPath(); ctx.ellipse(7 + dx * .6, -95, 5, 3, -.3, 0, 6.29); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = coulE; ctx.globalAlpha = .7 + .3 * Math.sin(t * .2); ctx.beginPath(); ctx.arc(0, -56, 9, 0, 6.29); ctx.fill(); ctx.globalAlpha = 1; // cœur du chaos
+      if (e === 3) for (const s of [-1, 1]) { ctx.save(); ctx.translate(s * 22, -76); ctx.scale(s, 1); ctx.rotate(Math.sin(t * .2) * .3); ctx.fillStyle = '#2a1436'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(50, -30); ctx.lineTo(40, -8); ctx.lineTo(56, -4); ctx.lineTo(36, 10); ctx.closePath(); ctx.fill(); ctx.restore(); }
+      if (b.phase === 'pose') { ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const a = t * .15 + i * 2.1; etoile(ctx, Math.cos(a) * 30, -140 + Math.sin(a) * 8, 6, 2.5); ctx.fill(); } }
     } else if (b.sorte === 'glorpRoi') {
       const sq = b.sol ? 1 + Math.sin(t * .2) * .06 : .9; ctx.scale(1 / sq, sq);
       const gr = ctx.createRadialGradient(-12, -42, 4, 0, -28, 44); gr.addColorStop(0, '#ffc4d2'); gr.addColorStop(1, '#c8204e');
@@ -2407,6 +2603,9 @@
     } else if (p.forme === 'vent') {
       ctx.rotate(temps * .3); ctx.strokeStyle = '#ffe6f6'; ctx.lineWidth = 3; ctx.shadowColor = '#ff5aa8'; ctx.shadowBlur = 12;
       ctx.beginPath(); ctx.arc(0, 0, r, 0, 4.4); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, r * .5, 2, 6); ctx.stroke();
+    } else if (p.forme === 'cristal') {
+      ctx.rotate(Math.atan2(p.vy, p.vx) + Math.PI / 2); ctx.fillStyle = '#c8fbff'; ctx.shadowColor = '#7cf7ff'; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(6, 0); ctx.lineTo(0, 11); ctx.lineTo(-6, 0); ctx.closePath(); ctx.fill();
     } else if (p.forme === 'eclair') {
       ctx.fillStyle = '#ffe14d'; ctx.shadowColor = '#ffe14d'; ctx.shadowBlur = 14; ctx.beginPath(); ctx.moveTo(-3, -9); ctx.lineTo(4, -2); ctx.lineTo(0, -1); ctx.lineTo(3, 9); ctx.lineTo(-4, 1); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
     } else if (p.forme === 'sable') {
@@ -2465,6 +2664,7 @@
 
   function dessiner() {
     if (etat === 'carte') { dessinerCarte(); return; }
+    if (etat === 'fin') { dessinerFinJeu(); return; }
     ctx.save();
     if (secousse > .5) ctx.translate(rnd(-secousse, secousse), rnd(-secousse, secousse));
     if (!N) { ctx.fillStyle = '#05040d'; ctx.fillRect(0, 0, VW, VH); ctx.restore(); return; }
