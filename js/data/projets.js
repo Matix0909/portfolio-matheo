@@ -282,19 +282,19 @@ var PROJETS = [
     contexte: "Projet perso",
     duree: "",
     role: "Seul",
-    resume: "Un jeu de plateforme rétro : Léo traverse cinq royaumes, saute sur les ennemis et affronte un boss à la fin de chaque monde. Il se joue directement dans la page.",
+    resume: "Un jeu de plateforme rétro : Léo traverse cinq royaumes, saute sur les ennemis, bat des mini-boss et affronte un gardien dans son château à la fin de chaque monde. Il se joue directement dans la page.",
     stack: ["JavaScript", "Canvas 2D", "HTML / CSS", "Web Audio"],
     image: "",
     vedette: false,
     objectif: "Créer un jeu de plateforme complet dans le navigateur, sans aucune bibliothèque : des niveaux générés automatiquement, des ennemis aux comportements différents, des boss, une musique composée par le programme et une progression qui donne envie de rejouer.",
     chiffres: [
       { val: "5", lbl: "mondes" },
-      { val: "25", lbl: "niveaux" },
-      { val: "5", lbl: "boss" },
+      { val: "35", lbl: "niveaux" },
+      { val: "9", lbl: "boss et mini-boss" },
       { auto: "lignes", lbl: "lignes de code" }
     ],
     jeu: {
-      src: "../grand-saut/index.html?v=2",
+      src: "../grand-saut/index.html?v=3",
       ratio: 1.3,
       commandes: [
         { t: ["Q", "D"], a: "bouger" },
@@ -310,9 +310,9 @@ var PROJETS = [
     etapes: [
       { titre: "Des niveaux générés automatiquement", texte: "Chaque niveau est construit par le programme à partir de petits morceaux (trous, escaliers, plateformes, pics…). Un générateur de nombres « à graine » donne toujours le même niveau pour le même numéro, et la difficulté augmente de monde en monde." },
       { titre: "La physique du saut", texte: "Gravité, vitesse maximale, sol glissant dans le monde de glace et gravité faible dans le royaume des nuages. Le saut est plus haut si on garde la touche appuyée, et une petite marge permet encore de sauter juste après avoir quitté le bord." },
-      { titre: "Ennemis et boss", texte: "Cinq types d’ennemis avec chacun leur comportement (gelée, carapace qu’on peut pousser, piqueur, volant, tourelle). Le dernier niveau de chaque monde enferme le joueur dans une arène face à un boss qui saute et tire." },
+      { titre: "Ennemis et boss", texte: "Cinq types d’ennemis avec chacun leur comportement (gelée, carapace qu’on peut pousser, piqueur, volant, tourelle). Des mini-boss gardent la fin de certains niveaux, et le dernier niveau de chaque monde est un château où le gardien a ses propres attaques : rochers qui roulent, charges, stalactites, pluie de météores ou piqués depuis le ciel." },
       { titre: "Une musique composée par le programme", texte: "Aucun fichier audio : la musique et les bruitages sont créés en direct avec Web Audio. Chaque monde a sa gamme, son tempo et sa mélodie générée à partir d’une graine." },
-      { titre: "Progression", texte: "Carte des mondes, grandes étoiles cachées, salles secrètes, niveaux bonus, mode expert, mode 2 joueurs, boutique de décors et de tenues, succès et statistiques détaillées." }
+      { titre: "Progression", texte: "Carte des mondes, grandes étoiles cachées, salles secrètes, niveaux bonus, mode expert, mode 2 joueurs, boutique de fonds de jeu, de décors et de tenues, succès et statistiques détaillées." }
     ],
     extraits: [
       { titre: "La génération d’un niveau", fichier: "jeu.js", cherche: "function genNiveau(m, n, expert) {", max: 30, texte: "Le niveau est rempli morceau par morceau jusqu’à la fin. Chaque morceau est tiré au hasard parmi ceux autorisés pour la difficulté du moment." },
