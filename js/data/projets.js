@@ -341,6 +341,80 @@ var PROJETS = [
       { nom: "Télécharger jeu.js", lien: "../grand-saut/jeu.js" }
     ],
     images: []
-  }
+  },
+{
+id: "dernier-rempart",
+titre: "Dernier Rempart",
+domaine: "jeu",
+visuel: "rempart",
+statut: "Terminé",
+annee: "2026",
+contexte: "Projet perso",
+duree: "",
+role: "Seul",
+resume: "Un tower defense néon : des slimes sortent d'un portail et foncent vers le Cristal du village. Pose des tours, améliore-les et tiens 20 vagues, boss compris. Il se joue directement dans la page.",
+stack: ["JavaScript", "Canvas 2D", "HTML / CSS", "Web Audio"],
+image: "",
+vedette: false,
+objectif: "Créer un jeu de stratégie complet dans le navigateur, sans aucune bibliothèque : des tours qui visent toutes seules, des ennemis aux capacités différentes, des vagues de plus en plus dures, des boss et une vraie progression avec étoiles et records.",
+chiffres: [
+{ val: "3", lbl: "terrains" },
+{ val: "4", lbl: "tours à 3 niveaux" },
+{ val: "6", lbl: "types de slimes" },
+{ auto: "lignes", lbl: "lignes de code" }
+],
+jeu: {
+src: "../dernier-rempart/index.html?v=1",
+ratio: 1.15,
+commandes: [
+{ t: ["1", "2", "3", "4"], a: "choisir une tour" },
+{ t: ["Clic"], a: "poser / sélectionner une tour" },
+{ t: ["Espace"], a: "lancer la vague" },
+{ t: ["U"], a: "améliorer" },
+{ t: ["S"], a: "vendre" },
+{ t: ["T"], a: "changer la visée" },
+{ t: ["V"], a: "vitesse ×1 ×2 ×3" },
+{ t: ["P"], a: "pause" },
+{ t: ["M"], a: "couper le son" }
+],
+mobile: "Sur téléphone et tablette : touche une tour dans la boutique, puis une case libre du plateau."
+},
+etapes: [
+{ titre: "La piste et le plateau", texte: "Le plateau est une grille de 24 × 15 cases. Chaque terrain est décrit par une simple liste de points : le programme en déduit les cases de la piste (où on ne peut pas construire) et calcule la position exacte d'un slime à partir de la distance qu'il a parcourue." },
+{ titre: "Des tours qui visent toutes seules", texte: "À chaque image, chaque tour cherche les slimes à sa portée et choisit sa cible selon son mode de visée : le premier, le dernier, le plus fort ou le plus proche. Chaque tour a son rôle : le Laser tire vite, le Canon fait des dégâts de zone, le Givre ralentit et l'Éclair saute d'un slime à l'autre." },
+{ titre: "Des ennemis différents", texte: "Six types de slimes : le Rapide va deux fois plus vite, le Blindé a une armure qui réduit chaque coup, le Soigneur soigne ses voisins, le Diviseur se coupe en deux quand il est vaincu, et un boss arrive toutes les 5 vagues. Il faut donc mélanger les tours au lieu d'en spammer une seule." },
+{ titre: "L'équilibrage", texte: "Les points de vie des slimes augmentent à chaque vague avec une formule (un peu plus vite à chaque fois), multipliée par la difficulté du terrain. J'ai fait jouer un petit robot de test sur les trois terrains pour vérifier qu'on peut gagner, mais pas sans réfléchir." },
+{ titre: "Le rendu néon", texte: "Tout est dessiné avec Canvas 2D. Le décor de chaque terrain est dessiné une seule fois dans une image cachée, puis recopié à chaque image. Les lumières sont des halos pré-calculés et additionnés, beaucoup plus rapides que les ombres floues du canvas." },
+{ titre: "Progression et sons", texte: "Étoiles selon l'état du Cristal, records par terrain enregistrés dans le navigateur, mode infini après la victoire, appel anticipé des vagues pour gagner plus d'or. Tous les bruitages sont créés par le code avec Web Audio, sans aucun fichier son." }
+],
+extraits: [
+{ titre: "La composition d'une vague", fichier: "jeu.js", cherche: "function compositionVague(n) {", texte: "Chaque vague est une liste de slimes. Plus le numéro de la vague est grand, plus il y a de slimes, plus ils sortent vite, et plus de types différents apparaissent. Toutes les 5 vagues, un boss s'ajoute à la fin." },
+{ titre: "Le choix de la cible", fichier: "jeu.js", cherche: "function choisirCible(tour, portee) {", texte: "On parcourt tous les slimes à portée et on donne une note à chacun selon le mode de visée de la tour. Celui qui a la meilleure note devient la cible." },
+{ titre: "La foudre en chaîne", fichier: "jeu.js", cherche: "function lancerEclair(tour, premiere, niv) {", texte: "L'Éclair touche une première cible puis cherche le slime le plus proche qui n'a pas encore été touché, et ainsi de suite. Chaque saut fait un peu moins de dégâts, mais traverse les armures." },
+{ titre: "Les dégâts et l'armure", fichier: "jeu.js", cherche: "function toucher(s, degats, percant, tour) {", texte: "L'armure retire un nombre fixe de dégâts à chaque coup, avec un minimum de 1. C'est pour ça que le Canon (gros dégâts) est efficace contre les Blindés, alors que le Laser (petits dégâts rapides) l'est beaucoup moins." },
+{ titre: "La boucle de jeu", fichier: "jeu.js", cherche: "function boucle(maintenant) {", texte: "Le temps écoulé s'accumule dans une réserve, et on fait autant de mises à jour de 1/60 de seconde que nécessaire avant de dessiner. La vitesse ×2 ou ×3 fait simplement plus de mises à jour par image." }
+],
+code: [
+{ nom: "jeu.js", src: "../dernier-rempart/jeu.js", langage: "js", note: "Tout le jeu" },
+{ nom: "index.html", src: "../dernier-rempart/index.html", langage: "html", note: "La page et les menus" }
+],
+resultats: [
+"Un tower defense complet, jouable en ligne sans rien installer",
+"Des tours avec plusieurs modes de visée",
+"Des ennemis aux capacités différentes et des boss",
+"Un équilibrage vérifié par un robot de test",
+"Un rendu néon fluide grâce aux images pré-calculées"
+],
+competences: [
+"Développer la présence en ligne de l'organisation",
+"Travailler en mode projet",
+"Organiser son développement professionnel"
+],
+documents: [
+{ nom: "Ouvrir le jeu dans un nouvel onglet", lien: "../dernier-rempart/index.html" },
+{ nom: "Télécharger jeu.js", lien: "../dernier-rempart/jeu.js" }
+],
+images: []
+}
 ];
 /* ======================= FIN DES PROJETS ============================= */
