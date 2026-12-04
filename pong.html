@@ -285,6 +285,11 @@
 .res.a { color: #ff9f43; } .res.v { color: #5dff9b; } .res.d { color: var(--pink); } .res.e { color: var(--gold); }
 .confirme { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(4, 3, 12, .72); border-radius: 14px; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 .confirme[hidden] { display: none; }
+.mode.cauchemar { border-color: rgba(176, 74, 255, .6); box-shadow: 0 0 18px rgba(176, 74, 255, .25), inset 0 0 18px rgba(176, 74, 255, .12); }
+.confirme-boite.danger { border-color: rgba(176, 74, 255, .7); box-shadow: 0 0 50px rgba(176, 74, 255, .35); }
+.confirme-boite.danger .titre2 { color: #d9a8ff; text-shadow: 0 0 18px #b04aff; }
+.vainqueurs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-height: 120px; overflow: auto; }
+.vainqueurs span { padding: 3px 10px; border-radius: 999px; font-size: 13px; background: rgba(176, 74, 255, .18); border: 1px solid rgba(176, 74, 255, .5); }
 .confirme-boite { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px 28px; max-width: 440px; text-align: center; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); box-shadow: 0 0 40px rgba(255, 79, 216, .18); }
 .confirme-boite .note { font-size: 13px; }
 #zoneNouveauPseudo[hidden], #btnModifPseudo[hidden] { display: none !important; }
@@ -313,6 +318,19 @@
             <button class="btn plein" type="button" id="btnQuitterNon">Continuer</button>
           </div>
           <p class="note">Échap pour continuer à jouer</p>
+        </div>
+      </div>
+      <div class="confirme" id="confirmeCauchemar" role="dialog" aria-modal="true" aria-labelledby="cauchemarTitre" hidden>
+        <div class="confirme-boite danger">
+          <h2 class="titre2" id="cauchemarTitre">⚠ MODE CAUCHEMAR ⚠</h2>
+          <p>Ce bot est <b>presque imbattable</b> : il lit chaque trajectoire, réagit presque tout de suite et vise les angles. Il est possible de le battre… mais ça va être <b>très, très dur</b>.</p>
+          <p class="note" id="cauchemarCompte"></p>
+          <div class="vainqueurs" id="cauchemarListe"></div>
+          <p class="note">Partie classique en 11 points · une victoire rapporte 10 points</p>
+          <div class="options">
+            <button class="btn" type="button" id="btnCauchemarNon">Annuler</button>
+            <button class="btn plein" type="button" id="btnCauchemarOui">J’ACCEPTE LE DÉFI</button>
+          </div>
         </div>
       </div>
     <canvas id="jeu" width="900" height="600" aria-label="Terrain de Pong"></canvas>
@@ -391,6 +409,7 @@
           <button class="mode" type="button" data-mode="normal" style="--c:#3ff0ff">NORMAL<span class="pts"><i class="on"></i><i class="on"></i><i></i><i></i></span><small>Anticipe · 2 pts</small></button>
           <button class="mode" type="button" data-mode="difficile" style="--c:#ffd36e">DIFFICILE<span class="pts"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span><small>Vise les angles · 3 pts</small></button>
           <button class="mode" type="button" data-mode="impossible" style="--c:#ff4f6e">IMPOSSIBLE<span class="pts"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><small>Bonne chance · 5 pts</small></button>
+          <button class="mode cauchemar" type="button" data-mode="cauchemar" style="--c:#b04aff">CAUCHEMAR<span class="pts"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><small id="infoCauchemar">Presque imbattable · 10 pts</small></button>
           <button class="mode" type="button" data-mode="duo" style="--c:#ff4fd8">2 JOUEURS<span class="pts"><i class="on"></i><i class="on"></i></span><small>Hors classement</small></button>
         </div>
         <p class="aide" id="aideVariante">Premier à 11 points · une victoire rapporte des points au classement</p>
@@ -535,6 +554,8 @@
     normal:     { nom: 'NORMAL',     iaV: 5.3, erreur: 34, errAngle: 66, errVitesse: 38, reaction: 18, predit: true,  angle: 0,   vInit: 6.5, vMax: 15 },
     difficile:  { nom: 'DIFFICILE',  iaV: 7.5, erreur: 18, errAngle: 48, errVitesse: 30, reaction: 10, predit: true,  angle: .35, vInit: 7.5, vMax: 18 },
     impossible: { nom: 'IMPOSSIBLE', iaV: 10,  erreur: 8,  errAngle: 32, errVitesse: 20, reaction: 5,  predit: true,  angle: .5,  vInit: 8.5, vMax: 22 },
+    // Cauchemar : réglé par simulation pour qu'un très bon joueur gagne environ 1 partie sur 15, un bon joueur 1 sur 100
+    cauchemar:  { nom: 'CAUCHEMAR',  iaV: 10,  erreur: 6,  errAngle: 26, errVitesse: 16, reaction: 4,  predit: true,  angle: .6,  vInit: 9,   vMax: 24 },
     enligne:    { nom: 'EN LIGNE',   iaV: 0,   erreur: 0,  errAngle: 0,  errVitesse: 0,  reaction: 0,  predit: false, angle: 0,   vInit: 6.5, vMax: 16 },
     duo:        { nom: '2 JOUEURS',  iaV: 0,   erreur: 0,  errAngle: 0,  errVitesse: 0,  reaction: 0,  predit: false, angle: 0,   vInit: 6.5, vMax: 16 },
   };
@@ -904,6 +925,7 @@
     { id: 'champion', nom: 'Champion', desc: 'Remporter un tournoi', test: r => r.type === 'tournoi' && r.champion },
     { id: 'meteore', nom: 'Billard spatial', desc: 'Marquer après un rebond sur une météorite', test: r => r.butMeteore },
     { id: 'marathon', nom: 'Marathon', desc: 'Jouer 50 parties', test: r => r.partiesTotal >= 50 },
+    { id: 'cauchemar', nom: 'Briseur de cauchemar', desc: 'Battre l’IA Cauchemar', test: r => r.gagne && r.mode === 'cauchemar' },
     { id: 'sansfaute', nom: 'Sans faute', desc: 'Battre l’IA Impossible 11 à 0', test: r => r.gagne && r.type === 'classique' && r.mode === 'impossible' && r.encaisses === 0 },
     { id: 'accro', nom: 'Accro', desc: 'Jouer 7 jours d’affilée', test: r => r.joursSuite >= 7 },
     { id: 'styles', nom: 'Collectionneur de styles', desc: 'Débloquer toutes les couleurs de raquette', test: r => r.pointsTotal >= 40 },
@@ -942,6 +964,7 @@
     orbe = null; prochainBonus = 360; lenteur = 0;
     varianteJeu = (variante === 'survie' && nm === 'duo') ? 'classique' : variante;
     if (['tournoi', 'entrainement', 'quatre'].includes(varianteJeu) && nm === 'duo') varianteJeu = 'classique';
+    if (nm === 'cauchemar') varianteJeu = 'classique';   // le Cauchemar se joue toujours en partie classique
     vies = 3; viesIA = 3;
     partieInfo = { bonus: new Set(), bouclier: false, pireEcart: 0, nouveaux: [], niveauSup: '', pts: 0, xp: 0, butMeteore: false, rebondMeteore: false };
     asteroides = []; trouNoir = null; prochainAst = 240; prochainTrou = 900;
@@ -968,10 +991,29 @@
   }
   function ouvrirMenu() { if ($('confirmeQuitter')) $('confirmeQuitter').hidden = true; abandonnerPartie(); if (typeof quitterDuel === 'function') quitterDuel(); enJeu = false; elNom[0].textContent = profil.pseudo || 'TOI'; elNom[1].textContent = 'IA'; scores = [0, 0]; majCadreHud(); menu.hidden = false; elChrono.style.color = ''; Son.musique(false); majTactile(); aller('vAccueil'); }
 
-  document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => demarrer(b.dataset.mode)));
+  document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => b.dataset.mode === 'cauchemar' ? ouvrirCauchemar() : demarrer(b.dataset.mode)));
+  // ----- mode Cauchemar : avertissement et liste des joueurs qui l'ont battu -----
+  const vainqueursCauchemar = () => classement.filter(r => r && typeof r.pseudo === 'string' && r.details && r.details.ia && r.details.ia.cauchemar && Number(r.details.ia.cauchemar.v) > 0)
+    .map(r => ({ pseudo: r.pseudo.slice(0, 16), v: Math.floor(Number(r.details.ia.cauchemar.v)) || 1 })).sort((a, b) => b.v - a.v);
+  function majInfoCauchemar() {
+    const n = vainqueursCauchemar().length, el = $('infoCauchemar');
+    if (el) el.textContent = partage ? (n ? `Battu par ${n} joueur${n > 1 ? 's' : ''} · 10 pts` : 'Jamais battu · 10 pts') : 'Presque imbattable · 10 pts';
+  }
+  function ouvrirCauchemar() {
+    const liste = vainqueursCauchemar(), el = $('cauchemarListe');
+    $('cauchemarCompte').textContent = !partage ? 'Le classement en ligne n’est pas disponible : impossible de savoir qui l’a déjà battu.'
+      : liste.length ? `${liste.length} joueur${liste.length > 1 ? 's l’ont' : ' l’a'} battu :` : 'Personne ne l’a encore battu. Seras-tu le premier ?';
+    el.textContent = '';
+    for (const r of liste) { const sp = document.createElement('span'); sp.textContent = r.v > 1 ? `${r.pseudo} ×${r.v}` : r.pseudo; el.appendChild(sp); }
+    $('confirmeCauchemar').hidden = false;
+    setTimeout(() => $('btnCauchemarOui').focus(), 30);
+  }
+  const fermerCauchemar = () => { $('confirmeCauchemar').hidden = true; };
+  $('btnCauchemarNon').onclick = fermerCauchemar;
+  $('btnCauchemarOui').onclick = () => { fermerCauchemar(); demarrer('cauchemar'); };
 
   // =============== MENU, PROFIL ET CLASSEMENT ===============
-  const POINTS = { facile: 1, normal: 2, difficile: 3, impossible: 5, duo: 0 };
+  const POINTS = { facile: 1, normal: 2, difficile: 3, impossible: 5, cauchemar: 10, duo: 0 };
   const VUES = ['vAccueil', 'vModes', 'vClassement', 'vProfil', 'vSucces', 'vStats', 'vOptions', 'vAide'];
   const elPseudo = $('pseudo'), elMsg = $('msgProfil'), elQui = $('qui');
   const elLignes = $('lignes'), elNote = $('noteClassement');
@@ -1287,7 +1329,7 @@ $('nouveauPseudo').addEventListener('keydown', e => {
 });
 
   // ----- statistiques détaillées (par IA, par mode, dernières parties) -----
-  const IA_STATS = [['facile', 'Facile', '#5dff9b'], ['normal', 'Normal', '#3ff0ff'], ['difficile', 'Difficile', '#ffd36e'], ['impossible', 'Impossible', '#ff4f6e']];
+  const IA_STATS = [['facile', 'Facile', '#5dff9b'], ['normal', 'Normal', '#3ff0ff'], ['difficile', 'Difficile', '#ffd36e'], ['impossible', 'Impossible', '#ff4f6e'], ['cauchemar', 'Cauchemar', '#b04aff']];
   const MODES_STATS = [['classique', 'Classique'], ['chrono', 'Contre la montre'], ['survie', 'Survie'], ['tournoi', 'Tournoi'],
     ['fondante', 'Fondante'], ['gravite', 'Gravité'], ['entrainement', 'Entraînement'], ['quatre', '4 joueurs']];
   const nomIA = k => (IA_STATS.find(x => x[0] === k) || [k, 'Autre'])[1];
@@ -1509,6 +1551,7 @@ function enregistrerResultat(res) {
   dbRef.collection(COLL).onSnapshot(snap => {
     if (!snap.metadata.fromCache) clearTimeout(minuteur);
     classement = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    majInfoCauchemar();
     const moi = uid && classement.find(r => r.id === uid);
     if (moi) for (const [cle] of STYLES) if (moi[cle]) profil[cle] = moi[cle];
     afficherClassement(); afficherProfil();
@@ -1710,6 +1753,11 @@ function enregistrerResultat(res) {
   addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     // fenêtre « Quitter la partie ? » ouverte : seuls Échap, Entrée et Tab agissent
+    if (!$('confirmeCauchemar').hidden) {
+      if (k === 'escape') { e.preventDefault(); fermerCauchemar(); }
+      else if (!['enter', 'tab', ' '].includes(k)) e.preventDefault();
+      return;
+    }
     if (typeof confirmeOuverte === 'function' && confirmeOuverte()) {
       if (k === 'escape') { e.preventDefault(); fermerConfirme(); }
       else if (!['enter', 'tab', ' '].includes(k)) e.preventDefault();
@@ -2066,7 +2114,7 @@ function enregistrerResultat(res) {
     carte('Météorites', 'Elles traversent le terrain : la balle rebondit dessus. Désactivables dans Jouer.', '#b9b2c9');
     carte('Trou noir', 'Il apparaît parfois et courbe la trajectoire de la balle.', '#ff9a50');
     section('PROGRESSION');
-    carte('Points', 'Une victoire rapporte 1 à 5 points selon la difficulté. Les points débloquent couleurs, balles, traînées et effets de but.');
+    carte('Points', 'Une victoire rapporte 1 à 5 points selon la difficulté (10 contre le Cauchemar). Les points débloquent couleurs, balles, traînées et effets de but.');
     carte('Niveaux', 'Chaque partie donne de l’expérience. Les niveaux débloquent les thèmes du terrain et les cadres de profil.');
     carte('Succès', `${SUCCES.length} succès à débloquer : retrouve-les dans Profil → Mes succès.`);
   }
