@@ -53,10 +53,22 @@ body {
 .compteur b { font: 400 18px var(--titre); font-variant-numeric: tabular-nums; }
 .compteur.or b { color: var(--or); } .compteur.vies b { color: var(--rose); } .compteur.vague b { color: var(--cyan); }
 .compteur.alerte { border-color: var(--rouge); box-shadow: 0 0 16px rgba(255, 90, 106, .5); }
-.outils { display: flex; gap: 6px; }
+.outils { display: flex; flex-wrap: wrap; gap: 6px; }
 .outil { font: 700 15px var(--corps); color: var(--texte); background: var(--panneau); border: 1px solid var(--trait); border-radius: 10px; padding: 6px 12px; min-height: 38px; cursor: pointer; }
 .outil:hover, .outil:focus-visible { border-color: var(--cyan); outline: none; }
 .outil[aria-pressed="true"] { border-color: var(--or); color: var(--or); }
+
+/* ---- Barre de progression de la partie ---- */
+.progression { display: flex; flex-direction: column; gap: 5px; padding: 7px 12px 9px; border-radius: 12px; background: var(--panneau); border: 1px solid var(--trait); transition: opacity .3s; }
+.progression.vide { opacity: .45; }
+.prog-texte { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; color: var(--doux); font-weight: 600; }
+.prog-texte b { font: 400 14px var(--titre); letter-spacing: .05em; color: var(--texte); }
+.prog-piste { position: relative; height: 12px; border-radius: 999px; background: rgba(0, 0, 0, .45); border: 1px solid rgba(150, 140, 255, .22); }
+.prog-rempli { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--cyan), #9d7bff 60%, var(--rose)); box-shadow: 0 0 12px rgba(70, 242, 255, .55); transition: width .25s linear; }
+.prog-attente { position: absolute; left: 0; bottom: -5px; height: 2px; width: 0; border-radius: 2px; background: var(--or); box-shadow: 0 0 6px rgba(255, 209, 102, .8); }
+.prog-piste .cran { position: absolute; top: 2px; bottom: 2px; width: 1px; background: rgba(255, 255, 255, .22); }
+.prog-piste .boss { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 13px; line-height: 1; color: var(--or); text-shadow: 0 0 6px rgba(0, 0, 0, .9), 0 0 10px rgba(255, 209, 102, .7); }
+@media (prefers-reduced-motion: reduce) { .prog-rempli { transition: none; } }
 
 .ecran { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 16px; overflow: hidden; background: #0a0920;
   box-shadow: 0 0 0 1px var(--trait), 0 0 50px rgba(110, 80, 255, .28), 0 0 140px rgba(70, 242, 255, .08); }
@@ -87,7 +99,7 @@ h2 { margin: 0; font-family: var(--titre); font-weight: 400; font-size: clamp(22
 .carte b { font: 400 17px var(--titre); letter-spacing: .04em; }
 .carte .ligne { display: flex; justify-content: space-between; align-items: center; gap: 6px; color: var(--doux); font-size: 14px; font-weight: 600; }
 .niv { font-size: 13px; font-weight: 700; padding: 1px 9px; border-radius: 999px; border: 1px solid currentColor; }
-.niv.facile { color: var(--vert); } .niv.normal { color: var(--or); } .niv.difficile { color: var(--rose); }
+.niv.facile { color: var(--vert); } .niv.normal { color: var(--or); } .niv.difficile { color: var(--rose); } .niv.expert { color: var(--rouge); }
 .etoiles-note { color: var(--or); letter-spacing: 2px; font-size: 16px; }
 .etoiles-note i { font-style: normal; color: rgba(255, 255, 255, .18); }
 
@@ -108,10 +120,10 @@ h2 { margin: 0; font-family: var(--titre); font-weight: 400; font-size: clamp(22
 
 /* ---- Console sous le plateau ---- */
 .console { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: stretch; }
-.boutique { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.boutique { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .tour { position: relative; display: flex; align-items: center; gap: 6px; padding: 5px 8px 5px 5px; min-height: 58px; border-radius: 12px; cursor: pointer;
   background: var(--panneau); border: 1px solid var(--trait); color: var(--texte); font: inherit; text-align: left; transition: border-color .15s, box-shadow .15s; }
-.tour canvas { width: 46px; height: 46px; flex: none; }
+.tour canvas { width: 42px; height: 42px; flex: none; }
 .tour b { display: block; font-size: 16px; line-height: 1.1; }
 .tour small { display: block; color: var(--or); font-weight: 700; font-size: 14px; }
 .tour kbd { position: absolute; top: 4px; right: 6px; font: 700 11px var(--corps); color: var(--doux); }
@@ -133,7 +145,7 @@ h2 { margin: 0; font-family: var(--titre); font-weight: 400; font-size: clamp(22
 
 @media (max-width: 700px) {
   .console { grid-template-columns: 1fr; }
-  .boutique { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .boutique { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .lancer { min-width: 0; }
   .cartes, .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cache-mobile, .tour kbd { display: none; }
@@ -153,10 +165,16 @@ h2 { margin: 0; font-family: var(--titre); font-weight: 400; font-size: clamp(22
       <div class="compteur cache-mobile"><span>Score</span><b id="hScore">0</b></div>
     </div>
     <div class="outils">
+      <button class="outil" type="button" id="btnAuto" title="Vagues automatiques toutes les 30 s (touche A)">Auto : oui</button>
       <button class="outil" type="button" id="btnVitesse" title="Vitesse (touche V)">Vitesse ×1</button>
       <button class="outil" type="button" id="btnPause" title="Pause (touche P)">Pause</button>
       <button class="outil" type="button" id="btnSon" title="Son (touche M)">Son : oui</button>
     </div>
+  </div>
+
+  <div class="progression vide" id="progression">
+    <div class="prog-texte"><b id="pTitre">Progression</b><span id="pCompte" aria-live="polite"></span></div>
+    <div class="prog-piste" id="pPiste"><div class="prog-rempli" id="pRempli"></div><div class="prog-attente" id="pAttente"></div></div>
   </div>
 
   <div class="ecran">
@@ -229,10 +247,10 @@ h2 { margin: 0; font-family: var(--titre); font-weight: 400; font-size: clamp(22
 </div>
 
 <div class="barre">
-  <span><kbd>1</kbd>–<kbd>4</kbd> choisir une tour · <kbd>Espace</kbd> lancer la vague · <kbd>U</kbd> améliorer · <kbd>S</kbd> vendre · <kbd>Échap</kbd> annuler</span>
-  <span class="cache-mobile"><kbd>V</kbd> vitesse · <kbd>P</kbd> pause · <kbd>M</kbd> son</span>
+  <span><kbd>1</kbd>–<kbd>5</kbd> choisir une tour · <kbd>Espace</kbd> lancer la vague · <kbd>U</kbd> améliorer · <kbd>S</kbd> vendre · <kbd>Échap</kbd> annuler</span>
+  <span class="cache-mobile"><kbd>A</kbd> vagues auto · <kbd>V</kbd> vitesse · <kbd>P</kbd> pause · <kbd>M</kbd> son</span>
 </div>
 
-<script src="jeu.js?v=1"></script>
+<script src="jeu.js?v=2"></script>
 </body>
 </html>
