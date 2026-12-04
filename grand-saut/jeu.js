@@ -439,7 +439,7 @@
     if (estBoss || mini) {
       g = 12; sol(x, LW, g);
       const x0 = x + 5; arene = { x0, x1: x0 + 21, g, verrou: false, mini, sorte: estBoss ? BOSS_MONDE[m] : MINIS[(m + (n === 4 ? 2 : 0)) % MINIS.length] };
-      if (estBoss) { chateau = { x0: Math.max(x - 9, 96) }; sol(chateau.x0, x, 12); for (let c = chateau.x0; c < x; c++) for (let y = 0; y < 12; y++) if (get(c, y) !== 8) set(c, y, 0); }
+      if (estBoss) { chateau = { x0: x - 9 }; sol(chateau.x0, x, 12); for (let c = chateau.x0; c < x; c++) for (let y = 0; y < 12; y++) if (get(c, y) !== 8) set(c, y, 0); }
       for (let y = 0; y < g; y++) set(x0 + 22, y, 5);
       for (let i = 4; i < 7; i++) { set(x0 + i, 8, 7); set(x0 + 11 + i, 8, 7); }
       for (let c = x0 + 23; c < LW; c++) for (let y = 0; y < ROWS; y++) set(c, y, 5);
@@ -448,11 +448,20 @@
       for (let i = 0; i < 6; i++) for (let k2 = 0; k2 <= i; k2++) set(x + 2 + i, g - 1 - k2, 5);
       portail = { x: (x + 13) * T, y: g * T - 96, w: 56, h: 96 };
     }
+    // Balise : sur un sol plat et dégagé, loin des ennemis et hors de portée des tourelles
+    if (chateau) for (let i = ents.length - 1; i >= 0; i--) if (ents[i].etat && ents[i].x > chateau.x0 * T) ents.splice(i, 1); // pas d'ennemis dans le hall du château
     let cp = null;
-    const cpCible = estBoss ? arene.x0 - 4 : Math.floor(fin / 2);
-    for (let c = cpCible; c < LW - 2 && !cp; c++) for (let y = 4; y < ROWS; y++) {
-      if (get(c, y) === 1) { if (!get(c, y - 1) && !get(c, y - 2) && !get(c, y - 3) && get(c + 1, y) === 1) cp = { x: c * T + 10, y: y * T, pris: false }; break; }
+    const cpCible = estBoss ? arene.x0 - 9 : Math.floor(fin / 2), cpFin = estBoss ? arene.x0 - 2 : fin;
+    const dangereux = (c, marge) => marge > 0 && ents.some(e => e.etat && Math.abs(e.x - c * T) < (e.type === 'tourelle' ? 14 : marge) * T);
+    const vide = (c, y) => { const v = get(c, y); return !v || v === 8; }; // une pièce ne gêne pas
+    const plat = (c, y) => [c - 1, c, c + 1, c + 2].every(cc => get(cc, y) === 1 && vide(cc, y - 1) && vide(cc, y - 2) && vide(cc, y - 3));
+    for (const marge of [6, 4, 0]) {
+      for (let c = cpCible; c < cpFin && !cp; c++) for (let y = 4; y < ROWS; y++) {
+        if (!vide(c, y)) { if (get(c, y) === 1 && plat(c, y) && !dangereux(c, marge)) cp = { x: c * T + 10, y: y * T, pris: false }; break; }
+      }
+      if (cp) break;
     }
+    if (cp) for (let i = ents.length - 1; i >= 0; i--) if (ents[i].etat && Math.abs(ents[i].x - cp.x) < 4 * T) ents.splice(i, 1);
     if (!estBoss) { // porte secrète vers une salle cachée, et sa sortie plus loin
       const haut = c => { for (let y = 4; y < ROWS; y++) { const v = get(c, y); if (v) return v === 1 ? y : -1; } return -1; };
       const essaie = (de, a) => {
@@ -776,7 +785,8 @@
   function placerJoueur(depuisBalise) {
     if (depuisBalise) { const pris = N.cp && N.cp.pris; chargerNiveau(monde, niv, true); if (pris && N.cp) N.cp.pris = true; }
     const sp = N.cp && N.cp.pris ? { x: N.cp.x, y: N.cp.y } : N.spawn;
-    const nouveau = (n, x) => ({ n, x, y: sp.y - 30, w: 22, h: 30, vx: 0, vy: 0, taille: 0, dir: 1, sol: false, coyote: 0, tampon: 0, inv: 0, etoile: 0, anim: 0, chaine: 0, plat: null, tirCd: 0, echelle: 1, mort: 0 });
+    if (depuisBalise) N.ents = N.ents.filter(e => !(e.etat && Math.abs(e.x - sp.x) < 4 * T)); // sécurité : rien sur la balise
+    const nouveau = (n, x) => ({ n, x, y: sp.y - 30, w: 22, h: 30, vx: 0, vy: 0, taille: 0, dir: 1, sol: false, coyote: 0, tampon: 0, inv: depuisBalise ? 120 : 0, etoile: 0, anim: 0, chaine: 0, plat: null, tirCd: 0, echelle: 1, mort: 0 });
     JOUEURS = [nouveau(0, sp.x)]; if (MODE.duo) JOUEURS.push(nouveau(1, sp.x + 34));
     J = JOUEURS[0];
     tempsReste = N.temps; sousTemps = 0; boss = null; projectiles = []; plasmas = []; bumps = [];
@@ -877,7 +887,7 @@
   });
 
   // ===================== MENUS =====================
-  const calques = { menu: $('menu'), pause: $('pause'), resultat: $('resultat'), perdu: $('perdu') };
+  const calques = { menu: $('menu'), pause: $('pause'), resultat: $('resultat'), perdu: $('perdu'), mortVie: $('mortVie') };
   function afficherCalque(nom) { for (const [k, el] of Object.entries(calques)) el.hidden = k !== nom; }
   function majSurCarte() { $('carteHaut').hidden = $('carteBas').hidden = etat !== 'carte'; }
   const VUES = ['vAccueil', 'vProfil', 'vBoutique', 'vSucces', 'vClassement', 'vOptions', 'vAide'];
@@ -2016,8 +2026,17 @@
   function perdreVie() {
     vies--;
     if (vies <= 0) { etat = 'perdu'; sauver(true); afficherCalque('perdu'); $('btnReessayer').focus(); return; }
-    placerJoueur(true); etat = 'jeu'; banniere = 120; Son.musique(true, monde);
+    // le jeu se met en pause : on choisit de repartir de la balise, de recommencer ou de revenir à la carte
+    etat = 'mortPause'; sauver(false);
+    const balise = N.cp && N.cp.pris && !salle;
+    $('texteMort').textContent = `Il te reste ${vies} vie${vies > 1 ? 's' : ''}. ${balise ? 'Tu repars de la balise.' : 'Tu repars du début du niveau.'}`;
+    $('btnContinuer').textContent = balise ? 'REPARTIR DE LA BALISE' : 'REPARTIR';
+    afficherCalque('mortVie'); $('btnContinuer').focus();
   }
+  function continuerApresMort() { if (etat !== 'mortPause') return; afficherCalque(null); placerJoueur(true); etat = 'jeu'; banniere = 120; Son.musique(true, monde); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+  $('btnContinuer').onclick = continuerApresMort;
+  $('btnRecommencerMort').onclick = () => { score = scoreDebut; afficherCalque(null); demarrerNiveau(monde, niv, false); };
+  $('btnCarteMort').onclick = () => { afficherCalque(null); ouvrirCarte(); };
 
   // ===================== LA FIN DU JEU =====================
   // Après le Roi du Chaos : défilé des gardiens, retour au village, générique, puis « FIN ».
