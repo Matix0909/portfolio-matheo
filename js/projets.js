@@ -72,7 +72,35 @@
     return '<radialGradient id="' + k + n + '"><stop offset="0" stop-color="' + c + '" stop-opacity="' + o + '"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
   }
   var VISUELS = {
-    saut: function (p) {
+    rempart: function (p) {
+var r = seed(p.id), k = 'v' + (++uid);
+var tour = function (x, y, c) {
+return '<g transform="translate(' + x + ' ' + y + ')"><polygon points="0,-15 13,-7.5 13,7.5 0,15 -13,7.5 -13,-7.5" fill="#1c1748" stroke="' + c + '" stroke-width="2" filter="url(#' + k + 'f)"/><circle r="5" fill="' + c + '"/></g>';
+};
+var slime = function (x, y, rr, c, s) {
+return '<g transform="translate(' + x + ' ' + y + ')"><ellipse cy="2" rx="' + rr + '" ry="' + (rr * .85) + '" fill="' + s + '"/><ellipse rx="' + rr + '" ry="' + (rr * .82) + '" fill="' + c + '"/>' +
+'<circle cx="' + (-rr * .3) + '" cy="' + (-rr * .1) + '" r="' + (rr * .24) + '" fill="#fff"/><circle cx="' + (rr * .34) + '" cy="' + (-rr * .1) + '" r="' + (rr * .24) + '" fill="#fff"/>' +
+'<circle cx="' + (-rr * .24) + '" cy="' + (-rr * .1) + '" r="' + (rr * .12) + '" fill="#130b26"/><circle cx="' + (rr * .4) + '" cy="' + (-rr * .1) + '" r="' + (rr * .12) + '" fill="#130b26"/></g>';
+};
+var piste = 'M-10 60 H110 V150 H250 V70 H340';
+return '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
+nebuleuse(k, 'a', '#46f2ff', 0.32) + nebuleuse(k, 'b', '#ff4fb8', 0.3) + nebuleuse(k, 'c', '#ffd166', 0.6) + lueurDefs(k) +
+'<linearGradient id="' + k + 'g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe8"/><stop offset=".5" stop-color="#ffd166"/><stop offset="1" stop-color="#c98a1a"/></linearGradient>' +
+'<pattern id="' + k + 'q" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="rgba(140,130,255,.12)" stroke-width="1"/></pattern>' +
+'</defs><rect width="400" height="200" fill="#0c1230"/><rect width="400" height="200" fill="url(#' + k + 'q)"/>' +
+'<circle cx="320" cy="40" r="150" fill="url(#' + k + 'a)"/><circle cx="40" cy="180" r="130" fill="url(#' + k + 'b)"/>' + ciel(r, 25) +
+'<path d="' + piste + '" fill="none" stroke="#46f2ff" stroke-opacity=".55" stroke-width="30" stroke-linejoin="round" filter="url(#' + k + 'f)"/>' +
+'<path d="' + piste + '" fill="none" stroke="#17143e" stroke-width="24" stroke-linejoin="round"/>' +
+'<path d="' + piste + '" fill="none" stroke="#46f2ff" stroke-opacity=".3" stroke-width="2" stroke-dasharray="4 10"/>' +
+'<g transform="translate(6 60)" filter="url(#' + k + 'f)"><ellipse rx="9" ry="20" fill="#05030f" stroke="#ff4fb8" stroke-width="2.5" stroke-dasharray="8 5"/><ellipse rx="14" ry="26" fill="none" stroke="#9d7bff" stroke-width="1.5" stroke-dasharray="6 6"/></g>' +
+'<g transform="translate(355 66)"><circle r="34" fill="url(#' + k + 'c)"/><path d="M0 -22 L12 -4 L0 18 L-12 -4Z" fill="url(#' + k + 'g)" filter="url(#' + k + 'f)"/><path d="M-12 -4 H12 M0 -22 V18" stroke="#fff" stroke-opacity=".5" stroke-width="1"/></g>' +
+tour(70, 100, '#9fe8ff') + tour(150, 105, '#46f2ff') + tour(205, 110, '#c77dff') + tour(290, 105, '#ff9a3c') +
+'<line x1="156" y1="112" x2="178" y2="140" stroke="#c8fbff" stroke-width="3" stroke-linecap="round" filter="url(#' + k + 'f)"/>' +
+'<polyline points="205,100 222,118 214,128 234,150" fill="none" stroke="#f6e9ff" stroke-width="2" filter="url(#' + k + 'f)"/>' +
+slime(110, 82, 10, '#ff7ac8', '#b8327f') + slime(190, 150, 11, '#5dff9b', '#1f9a58') + slime(234, 150, 9, '#ffe14d', '#c79a0b') + slime(250, 112, 12, '#9d7bff', '#5a3fb0') +
+'</svg>';
+},
+saut: function (p) {
       var k = 'v' + (++uid), sol = '', pieces = '';
       for (var x = 0; x < 400; x += 20) {
         if (x >= 200 && x < 240) continue;
