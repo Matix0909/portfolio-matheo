@@ -25,25 +25,48 @@ cv.width = W * DPR;
 cv.height = H * DPR;
 
 // ==================== LES TERRAINS ====================
-// Chaque terrain = une piste (liste de points en cases) + une difficulté.
-// Le premier point est hors du plateau (le portail), le dernier est le Cristal.
+// Chaque terrain = une ou plusieurs pistes (listes de points en cases) + une difficulté.
+// Le premier point d'une piste est hors du plateau (un portail), le dernier est le Cristal.
+// Quand il y a deux portails, les deux pistes se rejoignent et finissent au même Cristal.
 const TERRAINS = [
   {
-    id: 'vallee', nom: 'La Vallée', niveau: 'facile', vagues: 20, or: 220, pv: 1, graine: 11,
+    id: 'vallee', nom: 'La Vallée', niveau: 'facile', vagues: 20, or: 240, pv: 0.8, graine: 11,
     teinte: '#46f2ff', sol: ['#101b40', '#0a1230'],
-    chemin: [[-1, 2], [5, 2], [5, 7], [2, 7], [2, 12], [10, 12], [10, 4], [15, 4], [15, 10], [19, 10], [19, 2], [23, 2]]
+    chemins: [[[-1, 2], [5, 2], [5, 7], [2, 7], [2, 12], [10, 12], [10, 4], [15, 4], [15, 10], [19, 10], [19, 2], [23, 2]]]
   },
   {
-    id: 'canyon', nom: 'Le Canyon', niveau: 'normal', vagues: 20, or: 210, pv: 1.2, graine: 29,
+    id: 'marais', nom: 'Les Marais', niveau: 'facile', vagues: 20, or: 230, pv: 1.05, graine: 5,
+    teinte: '#5dff9b', sol: ['#0b2a2c', '#06181b'],
+    chemins: [[[-1, 1], [21, 1], [21, 4], [2, 4], [2, 7], [21, 7], [21, 10], [2, 10], [2, 13], [22, 13]]]
+  },
+  {
+    id: 'canyon', nom: 'Le Canyon', niveau: 'normal', vagues: 20, or: 220, pv: 1.2, graine: 29,
     teinte: '#ff9a3c', sol: ['#2a1236', '#180a22'],
-    chemin: [[-1, 7], [4, 7], [4, 2], [9, 2], [9, 12], [14, 12], [14, 5], [18, 5], [18, 12], [22, 12], [22, 8]]
+    chemins: [[[-1, 7], [4, 7], [4, 2], [9, 2], [9, 12], [14, 12], [14, 5], [18, 5], [18, 12], [22, 12], [22, 8]]]
   },
   {
-    id: 'breche', nom: 'La Brèche', niveau: 'difficile', vagues: 20, or: 250, pv: 1.15, graine: 47,
+    id: 'jumeaux', nom: 'Les Jumeaux', niveau: 'normal', vagues: 20, or: 230, pv: 1.1, graine: 61,
+    teinte: '#9d7bff', sol: ['#1a1442', '#0d0a26'],
+    chemins: [
+      [[-1, 2], [5, 2], [5, 7], [10, 7], [10, 2], [15, 2], [15, 12], [20, 12], [20, 7], [23, 7]],
+      [[-1, 12], [5, 12], [5, 7], [10, 7], [10, 2], [15, 2], [15, 12], [20, 12], [20, 7], [23, 7]]
+    ]
+  },
+  {
+    id: 'breche', nom: 'La Brèche', niveau: 'difficile', vagues: 20, or: 240, pv: 1.15, graine: 47,
     teinte: '#ff4fb8', sol: ['#1d1040', '#0c0722'],
-    chemin: [[-1, 12], [7, 12], [7, 2], [13, 2], [13, 9], [18, 9], [18, 4], [22, 4]]
+    chemins: [[[-1, 12], [7, 12], [7, 2], [13, 2], [13, 9], [18, 9], [18, 4], [22, 4]]]
+  },
+  {
+    id: 'volcan', nom: 'Le Volcan', niveau: 'expert', vagues: 20, or: 250, pv: 1.4, graine: 83,
+    teinte: '#ff6a3c', sol: ['#2c0c12', '#160608'],
+    chemins: [
+      [[6, -1], [6, 3], [2, 3], [2, 7], [11, 7], [11, 3], [17, 3], [17, 11], [22, 11], [22, 7]],
+      [[6, 15], [6, 11], [2, 11], [2, 7], [11, 7], [11, 3], [17, 3], [17, 11], [22, 11], [22, 7]]
+    ]
   }
 ];
+const DELAI_AUTO = 30; // secondes entre deux vagues en mode automatique
 
 // ==================== LES TOURS ====================
 const TOURS = {
@@ -82,9 +105,18 @@ const TOURS = {
       { degats: 26, portee: 120, cadence: 1.0, chaine: 4 },
       { degats: 40, portee: 135, cadence: 0.85, chaine: 6 }
     ]
+  },
+  rail: {
+    nom: 'Rail', cout: 140, ameliorations: [110, 170], couleur: '#5dff9b',
+    info: 'Tireur d’élite : très longue portée, gros dégâts, perce les armures. Vise le plus fort.',
+    niveaux: [
+      { degats: 45, portee: 190, cadence: 2.2 },
+      { degats: 80, portee: 215, cadence: 2.0 },
+      { degats: 130, portee: 240, cadence: 1.7 }
+    ]
   }
 };
-const ORDRE_TOURS = ['laser', 'canon', 'givre', 'eclair'];
+const ORDRE_TOURS = ['laser', 'canon', 'givre', 'eclair', 'rail'];
 const CIBLES = ['premier', 'dernier', 'fort', 'proche'];
 const LIBELLES_CIBLE = { premier: 'le premier', dernier: 'le dernier', fort: 'le plus fort', proche: 'le plus proche' };
 
@@ -96,7 +128,7 @@ const SLIMES = {
   soigneur: { nom: 'Soigneur', pluriel: 'soigneurs', pv: 55, vitesse: 48, rayon: 14, or: 9, degats: 1, armure: 0, couleur: '#ff7ac8', sombre: '#b8327f', info: 'Soigne les slimes autour de lui. À éliminer en premier !' },
   diviseur: { nom: 'Diviseur', pluriel: 'diviseurs', pv: 60, vitesse: 50, rayon: 15, or: 6, degats: 1, armure: 0, couleur: '#46d9ff', sombre: '#1a7fa8', info: 'Se coupe en deux petits slimes quand il est vaincu.' },
   mini:     { nom: 'Mini', pluriel: 'minis', pv: 16, vitesse: 78, rayon: 9, or: 2, degats: 1, armure: 0, couleur: '#46d9ff', sombre: '#1a7fa8', info: '' },
-  boss:     { nom: 'Slime géant', pluriel: 'boss', pv: 700, vitesse: 28, rayon: 26, or: 80, degats: 6, armure: 2, couleur: '#ff5a6a', sombre: '#a8233a', info: 'Arrive toutes les 5 vagues. Le dernier est le Roi des slimes.' }
+  boss:     { nom: 'Slime géant', pluriel: 'boss', pv: 450, vitesse: 30, rayon: 26, or: 60, degats: 6, armure: 0, couleur: '#ff5a6a', sombre: '#a8233a', info: 'Arrive toutes les 5 vagues. Casqué à partir de la vague 10. Le dernier est le Roi des slimes.' }
 };
 
 // ==================== SAUVEGARDE ====================
@@ -106,7 +138,7 @@ const sauvegarde = chargerSauvegarde();
 function chargerSauvegarde() {
   let brut = {};
   try { brut = JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { brut = {}; }
-  const propre = { son: brut.son !== false, terrains: {} };
+  const propre = { son: brut.son !== false, auto: brut.auto !== false, terrains: {} };
   TERRAINS.forEach((t) => {
     const r = (brut.terrains && brut.terrains[t.id]) || {};
     propre.terrains[t.id] = {
@@ -187,25 +219,30 @@ function lueur(c, x, y, couleur, rayon, alpha) {
 function preparerTerrain(t) {
   if (t.pret) return t;
   t.cases = new Set();
-  for (let i = 0; i < t.chemin.length - 1; i++) {
-    let [x, y] = t.chemin[i];
-    const [x2, y2] = t.chemin[i + 1];
-    while (x !== x2 || y !== y2) {
-      t.cases.add(x + ',' + y);
-      x += Math.sign(x2 - x);
-      y += Math.sign(y2 - y);
+  t.pistes = t.chemins.map((chemin) => {
+    for (let i = 0; i < chemin.length - 1; i++) {
+      let [x, y] = chemin[i];
+      const [x2, y2] = chemin[i + 1];
+      while (x !== x2 || y !== y2) {
+        t.cases.add(x + ',' + y);
+        x += Math.sign(x2 - x);
+        y += Math.sign(y2 - y);
+      }
+      t.cases.add(x2 + ',' + y2);
     }
-    t.cases.add(x2 + ',' + y2);
-  }
-  t.points = t.chemin.map(([x, y]) => ({ x: (x + 0.5) * T, y: (y + 0.5) * T }));
-  t.segments = [];
-  t.longueur = 0;
-  for (let i = 0; i < t.points.length - 1; i++) {
-    const l = Math.hypot(t.points[i + 1].x - t.points[i].x, t.points[i + 1].y - t.points[i].y);
-    t.segments.push(l);
-    t.longueur += l;
-  }
-  t.cristal = t.points[t.points.length - 1];
+    const piste = { points: chemin.map(([x, y]) => ({ x: (x + 0.5) * T, y: (y + 0.5) * T })), segments: [], longueur: 0 };
+    for (let i = 0; i < piste.points.length - 1; i++) {
+      const a = piste.points[i], b = piste.points[i + 1], l = Math.hypot(b.x - a.x, b.y - a.y);
+      piste.segments.push(l);
+      piste.longueur += l;
+    }
+    // Le portail est posé au bord du plateau, à l'entrée de la piste
+    const a = piste.points[0], b = piste.points[1], l = piste.segments[0];
+    piste.portail = { x: a.x + (b.x - a.x) / l * 28, y: a.y + (b.y - a.y) / l * 28, angle: Math.atan2(b.y - a.y, b.x - a.x) };
+    return piste;
+  });
+  const fin = t.pistes[0].points;
+  t.cristal = fin[fin.length - 1];
 
   // Décor (cristaux, rochers, arbres) placé au hasard, mais toujours au même endroit grâce à la graine
   const rnd = hasard(t.graine);
@@ -224,16 +261,16 @@ function preparerTerrain(t) {
   return t;
 }
 
-// Position d'un slime qui a parcouru la distance d sur la piste
-function positionSurChemin(t, d) {
-  for (let i = 0; i < t.segments.length; i++) {
-    if (d <= t.segments[i]) {
-      const a = t.points[i], b = t.points[i + 1], k = d / t.segments[i];
+// Position d'un slime qui a parcouru la distance d sur une piste
+function positionSurChemin(piste, d) {
+  for (let i = 0; i < piste.segments.length; i++) {
+    if (d <= piste.segments[i]) {
+      const a = piste.points[i], b = piste.points[i + 1], k = d / piste.segments[i];
       return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, dx: Math.sign(b.x - a.x), dy: Math.sign(b.y - a.y) };
     }
-    d -= t.segments[i];
+    d -= piste.segments[i];
   }
-  const fin = t.cristal;
+  const fin = piste.points[piste.points.length - 1];
   return { x: fin.x, y: fin.y, dx: 1, dy: 0 };
 }
 
@@ -274,10 +311,10 @@ function dessinerFond(t, rnd) {
     g.fillRect(rnd() * W, rnd() * H, 1.5, 1.5);
   }
 
-  // La piste : une ombre, un contour néon, puis le revêtement
+  // La piste : une ombre, un contour néon, puis le revêtement (toutes les pistes dans un seul tracé)
   const trace = () => {
     g.beginPath();
-    t.points.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
+    t.pistes.forEach((piste) => piste.points.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))));
   };
   g.lineJoin = 'round';
   g.lineCap = 'round';
@@ -412,6 +449,21 @@ function dessinerTour(c, type, x, y, angle, niveau, temps, recul, eclat) {
     c.stroke();
     c.beginPath(); c.arc(0, 0, 3.6, 0, TAU);
     c.fillStyle = coul; c.fill();
+  } else if (type === 'rail') {
+    c.rotate(angle);
+    c.translate(-recul * 4, 0);
+    c.fillStyle = '#2b2550';
+    c.fillRect(-7, -6, 14, 12);
+    c.fillStyle = '#d6ffe6';
+    c.fillRect(0, -4.5, 23, 2.5);
+    c.fillRect(0, 2, 23, 2.5);
+    c.fillStyle = rgba(coul, 0.8 - recul * 0.5);
+    c.fillRect(2, -1.5, 19, 3);
+    c.strokeStyle = coul;
+    c.lineWidth = 1.5;
+    c.strokeRect(-7, -6, 14, 12);
+    c.beginPath(); c.arc(0, 0, 3, 0, TAU);
+    c.fillStyle = coul; c.fill();
   } else {
     c.strokeStyle = coul;
     c.lineWidth = 2;
@@ -537,10 +589,11 @@ function dessinerSlime(c, s) {
 }
 
 // ==================== DESSIN DU PORTAIL ET DU CRISTAL ====================
-function dessinerPortail(c, x, y, temps) {
+function dessinerPortail(c, x, y, temps, angle) {
   lueur(c, x, y, '#ff4fb8', 48, 0.55);
   c.save();
   c.translate(x, y);
+  c.rotate(angle || 0);
   ['#ff4fb8', '#9d7bff', '#46f2ff'].forEach((coul, i) => {
     c.save();
     c.rotate(temps * (i % 2 ? -1.4 : 1.1) + i);
@@ -602,16 +655,18 @@ function dessinerFleches(c, t, temps) {
   c.lineCap = 'round';
   c.lineJoin = 'round';
   const ecart = 44;
-  for (let d = (temps * 30) % ecart; d < t.longueur - 20; d += ecart) {
-    const p = positionSurChemin(t, d);
-    if (p.x < 24) continue;
-    c.save();
-    c.translate(p.x, p.y);
-    c.rotate(Math.atan2(p.dy, p.dx));
-    c.beginPath();
-    c.moveTo(-4, -6); c.lineTo(3, 0); c.lineTo(-4, 6);
-    c.stroke();
-    c.restore();
+  for (const piste of t.pistes) {
+    for (let d = (temps * 30) % ecart; d < piste.longueur - 20; d += ecart) {
+      if (d < 44) continue;
+      const p = positionSurChemin(piste, d);
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(Math.atan2(p.dy, p.dx));
+      c.beginPath();
+      c.moveTo(-4, -6); c.lineTo(3, 0); c.lineTo(-4, 6);
+      c.stroke();
+      c.restore();
+    }
   }
   c.restore();
 }
@@ -625,7 +680,8 @@ function nouvellePartie(terrain, demo) {
     terrain, demo: !!demo,
     or: terrain.or, vies: VIES_DEPART, vague: 0, score: 0,
     slimes: [], tours: [], tirs: [], arcs: [], effets: [], textes: [],
-    file: [], minuteur: 0, enCours: false, bonusPaye: true, infini: false,
+    file: [], tailleFile: 0, minuteur: 0, enCours: false, infini: false,
+    restants: {}, compte: DELAI_AUTO, prochainePiste: 0,
     vitesse: 1, enPause: false, fini: false,
     choix: null, selection: null, survol: null,
     temps: 0, secousse: 0, flashCristal: 0, banniere: null,
@@ -635,7 +691,7 @@ function nouvellePartie(terrain, demo) {
 
 // Plus la vague est avancée, plus les slimes ont de points de vie
 function multiplicateur(n) {
-  return (1 + 0.22 * (n - 1) + 0.018 * (n - 1) * (n - 1)) * J.terrain.pv;
+  return (1 + 0.2 * (n - 1) + 0.016 * (n - 1) * (n - 1)) * J.terrain.pv;
 }
 
 // Liste des slimes d'une vague, dans l'ordre où ils sortent du portail
@@ -655,10 +711,12 @@ function compositionVague(n) {
   return liste;
 }
 
-function creerSlime(type, mult, d, geant) {
+// vague = numéro de la vague du slime (pour savoir quand elle est terminée), piste = par quel portail il arrive
+function creerSlime(type, mult, d, geant, piste, vague) {
   const pv = Math.round(SLIMES[type].pv * mult * (geant ? 2.2 : 1));
   const s = {
-    type, pv, max: pv, mult, d, geant: !!geant,
+    type, pv, max: pv, mult, d, geant: !!geant, piste, vague,
+    armure: type === 'boss' ? (vague >= 10 ? 2 : 0) : SLIMES[type].armure,
     x: 0, y: 0, dx: 1, dy: 0, lent: 0, facteur: 1,
     anim: Math.random() * 6, flash: 0, soin: 1, soinAnim: 0
   };
@@ -667,7 +725,7 @@ function creerSlime(type, mult, d, geant) {
   return s;
 }
 function placer(s) {
-  const p = positionSurChemin(J.terrain, s.d);
+  const p = positionSurChemin(J.terrain.pistes[s.piste], s.d);
   s.x = p.x; s.y = p.y; s.dx = p.dx; s.dy = p.dy;
 }
 
@@ -680,7 +738,7 @@ function ajouterTour(type, c, r) {
   const tour = {
     type, c, r, x: c * T + T / 2, y: r * T + T / 2,
     niveau: 0, recharge: 0, angle: -0.6, depense: TOURS[type].cout,
-    cible: 'premier', recul: 0, eclat: 0, tues: 0
+    cible: type === 'rail' ? 'fort' : 'premier', recul: 0, eclat: 0, tues: 0
   };
   J.tours.push(tour);
   return tour;
@@ -754,16 +812,31 @@ function vagueMax() {
   return !J.infini && J.vague >= J.terrain.vagues;
 }
 
-function lancerVague() {
+// Temps restant avant la vague automatique (null s'il n'y a pas de compte à rebours)
+function compteActif() {
+  return sauvegarde.auto && !J.demo && !J.enCours && !J.fini && !vagueMax() ? J.compte : null;
+}
+
+function lancerVague(manuel) {
   if (!J || J.fini || J.enPause || J.enCours || vagueMax()) return;
-  // Lancer la vague suivante alors que des slimes sont encore là rapporte un bonus
-  if (!J.bonusPaye) payerBonus(true);
+  // Lancer la vague avant la fin du compte à rebours (ou avant que la précédente soit finie) rapporte de l'or
+  let extra = 0;
+  if (manuel === true && !J.demo) {
+    if (sauvegarde.auto) extra = Math.max(0, Math.round(J.compte * 0.8));
+    else if (J.slimes.length) extra = 10 + J.vague;
+  }
   J.vague++;
   J.file = compositionVague(J.vague);
+  J.tailleFile = J.file.length;
+  J.restants[J.vague] = J.file.length;
   J.minuteur = 0;
   J.enCours = true;
-  J.bonusPaye = false;
+  J.compte = DELAI_AUTO;
   if (!J.demo) {
+    if (extra) {
+      J.or += extra;
+      texte('Appel anticipé +' + extra + ' or', W / 2, H / 2 + 70, '#46f2ff', 18, 1.6);
+    }
     const boss = J.vague % 5 === 0;
     J.banniere = {
       titre: 'VAGUE ' + J.vague,
@@ -774,28 +847,50 @@ function lancerVague() {
   }
 }
 
-function payerBonus(anticipe) {
-  const bonus = 20 + J.vague * 3, extra = anticipe ? 10 + J.vague : 0;
-  J.or += bonus + extra;
-  J.score += 100 * J.vague;
-  J.bonusPaye = true;
-  J.vaguesTenues++;
-  if (!J.demo) {
-    texte('Vague ' + J.vague + ' tenue ! +' + bonus + ' or', W / 2, H / 2 + 40, '#ffd166', 22, 1.6);
-    if (extra) texte('Appel anticipé +' + extra, W / 2, H / 2 + 70, '#46f2ff', 18, 1.6);
+// Une vague est « tenue » quand tous ses slimes ont disparu (vaincus ou arrivés au Cristal)
+function slimeRetire(s) {
+  if (J.restants[s.vague] === undefined) return;
+  if (--J.restants[s.vague] <= 0 && !(J.enCours && s.vague === J.vague)) {
+    delete J.restants[s.vague];
+    payerBonus(s.vague);
   }
 }
 
+function payerBonus(n) {
+  const bonus = 20 + n * 3;
+  J.or += bonus;
+  J.score += 100 * n;
+  J.vaguesTenues++;
+  if (!J.demo) texte('Vague ' + n + ' tenue ! +' + bonus + ' or', W / 2, H / 2 + 40, '#ffd166', 22, 1.6);
+}
+
 function apparitions(dt) {
-  if (!J.enCours) return;
+  if (!J.enCours) {
+    if (compteActif() === null) return;
+    const avant = Math.ceil(J.compte);
+    J.compte -= dt;
+    if (J.compte <= 0) lancerVague(false);
+    else if (Math.ceil(J.compte) !== avant && avant <= 3) Son.jouer('tic');
+    return;
+  }
   J.minuteur -= dt;
   while (J.minuteur <= 0 && J.file.length) {
     const e = J.file.shift();
-    creerSlime(e.type, multiplicateur(J.vague), 0, e.geant);
+    // Avec deux portails, les slimes sortent une fois à gauche, une fois à droite
+    const piste = J.prochainePiste++ % J.terrain.pistes.length;
+    creerSlime(e.type, multiplicateur(J.vague), 0, e.geant, piste, J.vague);
     if (e.type === 'boss' && !J.demo) { secouer(6); Son.jouer('boss'); }
     J.minuteur += e.ecart;
   }
-  if (!J.file.length) J.enCours = false;
+  if (!J.file.length) {
+    J.enCours = false;
+    J.compte = DELAI_AUTO;
+    // Cas rare : tous les slimes de la vague sont déjà vaincus au moment où le dernier sort
+    if (J.restants[J.vague] !== undefined && J.restants[J.vague] <= 0) {
+      delete J.restants[J.vague];
+      payerBonus(J.vague);
+    }
+  }
 }
 
 function resumeVague(n) {
@@ -822,13 +917,10 @@ function miseAJour(dt) {
   majEffets(dt);
   if (J.fini) return;
 
-  if (!J.enCours && !J.bonusPaye && !J.slimes.length) {
-    payerBonus(false);
-    if (vagueMax()) finPartie(true);
-  }
+  if (vagueMax() && !J.enCours && !J.slimes.length && !Object.keys(J.restants).length) finPartie(true);
   if (J.demo && !J.enCours && !J.slimes.length) {
     if (J.vague >= 12) { J = partieDemo(); return; }
-    lancerVague();
+    lancerVague(false);
   }
 }
 
@@ -842,7 +934,8 @@ function deplacerSlimes(dt) {
     s.d += k.vitesse * (s.lent > 0 ? s.facteur : 1) * dt;
     placer(s);
     if (s.type === 'soigneur' && (s.soin -= dt) <= 0) { s.soin = 1; soigner(s); }
-    if (s.d >= J.terrain.longueur) atteindreCristal(s);
+    if (s.pv > 0 && !s.arrive && s.d >= J.terrain.pistes[s.piste].longueur) atteindreCristal(s);
+    if (J.fini) return;
   }
   J.slimes = J.slimes.filter((s) => s.pv > 0 && !s.arrive);
 }
@@ -861,6 +954,7 @@ function soigner(soigneur) {
 
 function atteindreCristal(s) {
   s.arrive = true;
+  slimeRetire(s);
   if (J.demo) return;
   const degats = SLIMES[s.type].degats;
   J.vies -= degats;
@@ -901,6 +995,7 @@ function tirsDesTours(dt) {
     if (tour.recharge > 0) continue;
     tour.recharge = niv.cadence;
     if (tour.type === 'eclair') { lancerEclair(tour, cible, niv); continue; }
+    if (tour.type === 'rail') { tirRail(tour, cible, niv); continue; }
     J.tirs.push({
       type: tour.type, tour, niv, cible,
       x: tour.x + Math.cos(tour.angle) * 16, y: tour.y + Math.sin(tour.angle) * 16,
@@ -910,6 +1005,16 @@ function tirsDesTours(dt) {
     tour.recul = 1;
     Son.jouer(tour.type);
   }
+}
+
+// Le Rail touche instantanément sa cible avec un rayon qui perce l'armure
+function tirRail(tour, cible, niv) {
+  const depart = { x: tour.x + Math.cos(tour.angle) * 22, y: tour.y + Math.sin(tour.angle) * 22 };
+  J.arcs.push({ points: [depart, { x: cible.x, y: cible.y }], vie: 0.3, max: 0.3, couleur: '#5dff9b' });
+  eclaboussure(cible.x, cible.y, '#5dff9b', 8);
+  tour.recul = 1;
+  toucher(cible, niv.degats, true, tour);
+  Son.jouer('rail');
 }
 
 // La foudre touche une première cible puis saute vers le slime le plus proche
@@ -994,7 +1099,7 @@ function impact(p) {
 // Inflige des dégâts à un slime (l'armure les réduit, sauf pour la foudre)
 function toucher(s, degats, percant, tour) {
   if (s.pv <= 0) return;
-  const reel = percant ? degats : Math.max(1, degats - SLIMES[s.type].armure);
+  const reel = percant ? degats : Math.max(1, degats - s.armure);
   s.pv -= reel;
   s.flash = 0.08;
   if (s.pv <= 0) mortSlime(s, tour);
@@ -1010,8 +1115,10 @@ function mortSlime(s, tour) {
   eclaboussure(s.x, s.y, k.couleur, s.type === 'boss' ? 40 : 12);
   if (!J.demo) texte('+' + gain, s.x, s.y - rayonDe(s), '#ffd166');
   if (s.type === 'diviseur') {
-    for (const decalage of [-10, 10]) creerSlime('mini', s.mult, Math.max(0, s.d + decalage));
+    for (const decalage of [-10, 10]) creerSlime('mini', s.mult, Math.max(0, s.d + decalage), false, s.piste, s.vague);
+    if (J.restants[s.vague] !== undefined) J.restants[s.vague] += 2;
   }
+  slimeRetire(s);
   if (s.type === 'boss') {
     anneau(s.x, s.y, '#ff5a6a', 90);
     secouer(12);
@@ -1063,7 +1170,7 @@ function dessiner() {
   if (J.secousse > 0) c.translate((Math.random() - 0.5) * J.secousse, (Math.random() - 0.5) * J.secousse);
   c.drawImage(t.fond, 0, 0, W, H);
   dessinerFleches(c, t, J.temps);
-  dessinerPortail(c, 8, t.points[0].y, J.temps);
+  t.pistes.forEach((p) => dessinerPortail(c, p.portail.x, p.portail.y, J.temps, p.portail.angle));
   dessinerCristal(c, t.cristal.x, t.cristal.y, J.vies / VIES_DEPART, J.temps, J.flashCristal);
   dessinerAides(c);
 
@@ -1100,8 +1207,8 @@ function dessiner() {
     const al = a.vie / a.max;
     c.beginPath();
     a.points.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)));
-    c.strokeStyle = rgba('#c77dff', 0.45 * al); c.lineWidth = 7; c.stroke();
-    c.strokeStyle = rgba('#f6e9ff', al); c.lineWidth = 2; c.stroke();
+    c.strokeStyle = rgba(a.couleur || '#c77dff', 0.45 * al); c.lineWidth = 7; c.stroke();
+    c.strokeStyle = rgba(a.couleur ? '#e9fff1' : '#f6e9ff', al); c.lineWidth = 2; c.stroke();
   }
   for (const f of J.effets) {
     const al = Math.max(0, f.vie / f.max);
@@ -1241,6 +1348,8 @@ const Son = {
       case 'boum': this.bruit(0.3, 0.22, 700); n(90, 0.25, 'sine', 0.2, 40); break;
       case 'givre': n(1500, 0.09, 'triangle', 0.05, 2200); break;
       case 'eclair': this.bruit(0.14, 0.12, 3500); n(220, 0.1, 'sawtooth', 0.05, 1400); break;
+      case 'rail': n(1800, 0.18, 'sawtooth', 0.05, 200); this.bruit(0.1, 0.08, 5000); break;
+      case 'tic': n(1200, 0.04, 'triangle', 0.04); break;
       case 'pop': n(420, 0.08, 'triangle', 0.08, 900); break;
       case 'cristal': n(260, 0.35, 'sawtooth', 0.12, 110); break;
       case 'construire': n(523, 0.07, 'square', 0.05); n(784, 0.1, 'square', 0.05, 0, 0.07); break;
@@ -1327,7 +1436,7 @@ function demarrer(terrain) {
   $('fin').hidden = true;
   $('pause').hidden = true;
   J = nouvellePartie(terrain, false);
-  J.banniere = { titre: terrain.nom.toUpperCase(), sous: 'Pose tes premières tours, puis lance la vague (Espace).', vie: 2.6, max: 2.6 };
+  J.banniere = { titre: terrain.nom.toUpperCase(), sous: sauvegarde.auto ? 'Pose tes tours : la première vague part dans 30 s.' : 'Pose tes premières tours, puis lance la vague (Espace).', vie: 2.6, max: 2.6 };
   $('btnVague').focus();
 }
 
@@ -1373,14 +1482,15 @@ function construireCartes() {
     const g = apercu.getContext('2d');
     g.drawImage(t.fond, 0, 0, 480, 300);
     g.scale(0.5, 0.5);
-    dessinerPortail(g, 8, t.points[0].y, 0.5);
+    t.pistes.forEach((p) => dessinerPortail(g, p.portail.x, p.portail.y, 0.5, p.portail.angle));
     dessinerCristal(g, t.cristal.x, t.cristal.y, 1, 0.5, 0);
-    const niveaux = { facile: 'Facile', normal: 'Normal', difficile: 'Difficile' };
+    const niveaux = { facile: 'Facile', normal: 'Normal', difficile: 'Difficile', expert: 'Expert' };
+    const portails = t.pistes.length > 1 ? ' · ' + t.pistes.length + ' portails' : '';
     grille.append(el('button', { type: 'button', classe: 'carte', onclick: () => demarrer(t) }, [
       apercu,
       el('span', { classe: 'ligne' }, [el('b', { texte: t.nom }), el('span', { classe: 'niv ' + t.niveau, texte: niveaux[t.niveau] })]),
       el('span', { classe: 'ligne' }, [
-        el('span', { texte: rec.meilleureVague ? 'Record : vague ' + rec.meilleureVague : 'Pas encore joué' }),
+        el('span', { texte: (rec.meilleureVague ? 'Record : vague ' + rec.meilleureVague : 'Pas encore joué') + portails }),
         noteEtoiles(rec.etoiles)
       ])
     ]));
@@ -1417,7 +1527,9 @@ function construireAide() {
   grille.append(el('h4', { texte: 'ASTUCES' }));
   [
     ['Les virages', 'Une tour placée dans un virage tire bien plus longtemps sur chaque slime.'],
-    ['Appel anticipé', 'Lance la vague suivante avant la fin de la précédente : tu gagnes de l’or en plus.'],
+    ['Vagues automatiques', 'Une nouvelle vague part toute seule 30 s après la précédente. Tu peux couper ça avec le bouton Auto (touche A).'],
+    ['Appel anticipé', 'Lance la vague avant la fin du compte à rebours : tu gagnes de l’or en plus.'],
+    ['Les boss', 'Le Rail est fait pour eux : il vise le plus fort et perce les armures. Le Givre les ralentit.'],
     ['La visée', 'Chaque tour peut viser le premier, le dernier, le plus fort ou le plus proche (touche T).'],
     ['Vendre', 'Une tour vendue rend 70 % de ce qu’elle a coûté, améliorations comprises.']
   ].forEach(([titre, txt]) => grille.append(el('div', { classe: 'aide-carte' }, [el('span', null, [el('b', { texte: titre }), txt])])));
@@ -1463,26 +1575,77 @@ function majInterface() {
     b.classList.toggle('choisie', jeu && J.choix === type);
   });
 
+  ecrire('btnAuto', 'Auto : ' + (sauvegarde.auto ? 'oui' : 'non'));
+  $('btnAuto').setAttribute('aria-pressed', String(sauvegarde.auto));
+
   const bv = $('btnVague');
   let txt = 'LANCER LA VAGUE 1', bloque = true, apercu = '';
   if (jeu) {
+    const c = compteActif();
     if (J.fini) { txt = 'PARTIE TERMINÉE'; }
     else if (J.enCours) { txt = 'VAGUE ' + J.vague + ' EN COURS…'; apercu = 'Encore ' + J.file.length + ' slime' + (J.file.length > 1 ? 's' : '') + ' à sortir'; }
     else if (vagueMax()) { txt = 'DERNIÈRE VAGUE !'; apercu = 'Élimine les derniers slimes'; }
-    else {
-      bloque = J.fini;
-      txt = !J.bonusPaye ? 'APPEL ANTICIPÉ +' + (10 + J.vague) + ' OR' : 'LANCER LA VAGUE ' + (J.vague + 1);
+    else if (c !== null) {
+      bloque = false;
+      const bonus = Math.max(0, Math.round(c * 0.8));
+      txt = 'LANCER MAINTENANT' + (bonus ? ' +' + bonus + ' OR' : '');
+      apercu = 'Vague ' + (J.vague + 1) + ' dans ' + Math.ceil(c) + ' s · ' + resumeVague(J.vague + 1);
+    } else {
+      bloque = false;
+      txt = 'LANCER LA VAGUE ' + (J.vague + 1) + (J.slimes.length && J.vague ? ' +' + (10 + J.vague) + ' OR' : '');
       apercu = 'Prochaine : ' + resumeVague(J.vague + 1);
     }
   }
   ecrire('btnVague', txt);
   ecrire('apercuVague', apercu);
   bv.disabled = bloque;
+  majProgression(jeu);
 
   const cle = !jeu ? 'rien' : [J.fini, J.choix, J.tours.indexOf(J.selection), J.selection && J.selection.niveau, J.selection && J.selection.cible].join('|');
   if (cle !== clePanneau) { clePanneau = cle; construirePanneau(jeu); }
   if (dyn.vaincus) dyn.vaincus.textContent = J.selection ? J.selection.tues : 0;
   if (dyn.ameliorer && J.selection) dyn.ameliorer.disabled = J.or < TOURS[J.selection.type].ameliorations[J.selection.niveau];
+}
+
+// Barre de progression : une case par vague, une couronne sur les vagues de boss.
+// En mode infini, elle montre le bloc de 5 vagues en cours (jusqu'au prochain boss).
+let cleProgression = '';
+function majProgression(jeu) {
+  const boite = $('progression');
+  boite.classList.toggle('vide', !jeu);
+  if (!jeu) {
+    ecrire('pTitre', 'Progression');
+    ecrire('pCompte', 'Choisis un terrain');
+    $('pRempli').style.width = '0%';
+    $('pAttente').style.width = '0%';
+    return;
+  }
+  const debut = J.infini ? Math.floor(Math.max(0, J.vague - 1) / 5) * 5 : 0;
+  const total = J.infini ? 5 : J.terrain.vagues;
+  const cle = J.terrain.id + '|' + debut + '|' + total;
+  if (cle !== cleProgression) {
+    cleProgression = cle;
+    const piste = $('pPiste');
+    piste.querySelectorAll('.cran, .boss').forEach((e) => e.remove());
+    for (let i = 1; i <= total; i++) {
+      const n = debut + i;
+      if (i < total) piste.append(el('span', { classe: 'cran', style: 'left:' + (i / total * 100) + '%' }));
+      if (n % 5 === 0) piste.append(el('span', { classe: 'boss', style: 'left:' + ((i - 0.5) / total * 100) + '%', title: 'Boss (vague ' + n + ')', texte: '♛' }));
+    }
+  }
+  const sortis = J.enCours && J.tailleFile ? 1 - J.file.length / J.tailleFile : 0;
+  const avance = Math.min(total, Math.max(0, J.vague - debut - (J.enCours ? 1 - sortis : 0)));
+  $('pRempli').style.width = (avance / total * 100) + '%';
+  const c = compteActif();
+  $('pAttente').style.width = c !== null ? (c / DELAI_AUTO * 100) + '%' : '0%';
+  ecrire('pTitre', J.infini ? 'Mode infini · vague ' + J.vague : 'Vague ' + J.vague + ' / ' + J.terrain.vagues);
+  let etat;
+  if (J.fini) etat = 'Partie terminée';
+  else if (J.enCours) etat = J.vague % 5 === 0 ? 'Boss en approche !' : 'Vague en cours';
+  else if (vagueMax()) etat = 'Dernière vague : tiens bon !';
+  else if (c !== null) etat = 'Prochaine vague dans ' + Math.ceil(c) + ' s';
+  else etat = 'Lance la vague quand tu es prêt';
+  ecrire('pCompte', etat);
 }
 
 function construirePanneau(jeu) {
@@ -1549,15 +1712,16 @@ document.addEventListener('keydown', (e) => {
   const enJeu = J && !J.demo && !J.fini;
   if (touche === 'm') { basculerSon(); return; }
   if (!enJeu) return;
-  if (touche === ' ') { e.preventDefault(); if (!e.repeat && !J.enPause) lancerVague(); return; }
+  if (touche === ' ') { e.preventDefault(); if (!e.repeat && !J.enPause) lancerVague(true); return; }
   if (touche === 'Escape') { if (!annuler()) basculerPause(); return; }
   if (touche === 'p') { basculerPause(); return; }
   if (J.enPause) return;
-  if (touche >= '1' && touche <= '4') choisirTour(ORDRE_TOURS[+touche - 1]);
+  if (touche >= '1' && touche <= '5') choisirTour(ORDRE_TOURS[+touche - 1]);
   else if (touche === 'u') ameliorer();
   else if (touche === 's') vendre();
   else if (touche === 't') changerCible();
   else if (touche === 'v') changerVitesse();
+  else if (touche === 'a') basculerAuto();
 });
 
 function basculerSon() {
@@ -1565,13 +1729,20 @@ function basculerSon() {
   enregistrer();
   if (sauvegarde.son) { Son.init(); Son.jouer('clic'); }
 }
+function basculerAuto() {
+  sauvegarde.auto = !sauvegarde.auto;
+  enregistrer();
+  if (J) J.compte = DELAI_AUTO;
+  Son.jouer('clic');
+}
 function changerVitesse() {
   if (!J || J.demo) return;
   J.vitesse = J.vitesse === 1 ? 2 : J.vitesse === 2 ? 3 : 1;
   Son.jouer('clic');
 }
 
-$('btnVague').addEventListener('click', lancerVague);
+$('btnVague').addEventListener('click', () => lancerVague(true));
+$('btnAuto').addEventListener('click', basculerAuto);
 $('btnVitesse').addEventListener('click', changerVitesse);
 $('btnPause').addEventListener('click', () => basculerPause());
 $('btnSon').addEventListener('click', basculerSon);
