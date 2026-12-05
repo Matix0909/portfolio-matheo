@@ -121,13 +121,16 @@ const TOURS = {
     ]
   },
   mine: {
-    nom: 'Mine d’or', cout: 120, ameliorations: [100, 160, 250], couleur: '#ffb347',
-    info: 'Ne tire pas : rapporte de l’or au début de chaque vague. À poser tôt !',
+    nom: 'Mine d’or', cout: 120, ameliorations: [90, 140, 200, 270, 350, 450], couleur: '#ffb347', max: 3,
+    info: 'Ne tire pas : rapporte de l’or au début de chaque vague. 3 mines maximum, mais elles montent jusqu’au niveau 7 !',
     niveaux: [
       { gain: 25 },
       { gain: 45 },
-      { gain: 75 },
-      { gain: 115 }
+      { gain: 70 },
+      { gain: 100 },
+      { gain: 135 },
+      { gain: 175 },
+      { gain: 225 }
     ]
   }
 };
@@ -909,9 +912,10 @@ function dessinerTour(c, type, x, y, angle, niveau, temps, recul, eclat) {
   c.restore();
 
   for (let i = 0; i <= niveau; i++) {
-    const px = x + (i - niveau / 2) * 7, py = y + 20;
+    const ecart = niveau > 3 ? 5.5 : 7, px = x + (i - niveau / 2) * ecart, py = y + 20;
     c.beginPath();
-    c.moveTo(px, py - 3.2); c.lineTo(px + 3.2, py); c.lineTo(px, py + 3.2); c.lineTo(px - 3.2, py);
+    const q = niveau > 3 ? 2.6 : 3.2;
+    c.moveTo(px, py - q); c.lineTo(px + q, py); c.lineTo(px, py + q); c.lineTo(px - q, py);
     c.closePath();
     c.fillStyle = '#ffd166'; c.fill();
     c.strokeStyle = '#6b420c'; c.lineWidth = 1; c.stroke();
@@ -1284,11 +1288,24 @@ function ajouterTour(type, c, r) {
 }
 
 // ==================== ACTIONS DU JOUEUR ====================
+// Nombre de tours de ce type déjà posées, et si on a atteint la limite (3 Mines d'or)
+function nombreDe(type) {
+  return J.tours.filter((t) => t.type === type).length;
+}
+function limiteAtteinte(type) {
+  return TOURS[type].max !== undefined && nombreDe(type) >= TOURS[type].max;
+}
+
 function choisirTour(type) {
   if (!J || J.demo || J.fini) return;
   J.selection = null;
   J.visee = false;
   if (J.choix === type) { J.choix = null; return; }
+  if (limiteAtteinte(type)) {
+    Son.jouer('non');
+    texte(TOURS[type].max + ' ' + TOURS[type].nom + ' maximum : améliore-les !', W / 2, H / 2, '#ffb347', 20, 1.6);
+    return;
+  }
   if (J.or < TOURS[type].cout) { Son.jouer('non'); return; }
   J.choix = type;
   Son.jouer('clic');
@@ -1296,14 +1313,14 @@ function choisirTour(type) {
 
 function construire(c, r) {
   const def = TOURS[J.choix];
-  if (!peutConstruire(c, r) || J.or < def.cout) { Son.jouer('non'); return; }
+  if (!peutConstruire(c, r) || J.or < def.cout || limiteAtteinte(J.choix)) { Son.jouer('non'); return; }
   J.or -= def.cout;
   const tour = ajouterTour(J.choix, c, r);
   J.stats.tours++;
   eclaboussure(tour.x, tour.y + 8, def.couleur, 12);
   anneau(tour.x, tour.y, def.couleur, 30);
   Son.jouer('construire');
-  if (J.or < def.cout) J.choix = null;
+  if (J.or < def.cout || limiteAtteinte(J.choix)) J.choix = null;
 }
 
 function ameliorer() {
@@ -2513,7 +2530,7 @@ function construireAide() {
     ['Les boss', 'Le Rail est fait pour eux : il vise le plus fort et perce les armures. Le Givre les ralentit.'],
     ['La visée', 'Dans la bulle d’une tour, le bouton 🎯 change sa cible : le premier, le dernier, le plus fort ou le plus proche.'],
     ['Les fantômes', 'Quand un Fantôme devient invisible, seul le Canon peut encore le toucher avec son explosion.'],
-    ['Améliorer', 'Clique sur une tour posée : une bulle s’ouvre pour l’améliorer (jusqu’au niveau 4), changer sa visée ou la vendre. La flèche dorée ▲ montre les tours que tu peux payer.'],
+    ['Améliorer', 'Clique sur une tour posée : une bulle s’ouvre pour l’améliorer (jusqu’au niveau 4, et 7 pour la Mine d’or), changer sa visée ou la vendre. La flèche dorée ▲ montre les tours que tu peux payer.'],
     ['Vendre', 'Une tour vendue rend 70 % de ce qu’elle a coûté, améliorations comprises.']
   ].forEach(([titre, txt]) => grille.append(el('div', { classe: 'aide-carte' }, [el('span', null, [el('b', { texte: titre }), txt])])));
 }
@@ -2525,7 +2542,7 @@ function construireBoutique() {
     const d = TOURS[type];
     const b = el('button', { type: 'button', classe: 'tour', title: d.info, onclick: () => choisirTour(type) }, [
       icone(46, (g) => dessinerTour(g, type, 23, 21, -0.6, 0, 0, 0, 0)),
-      el('span', null, [el('b', { texte: d.nom }), el('small', { texte: d.cout + ' or' })]),
+      el('span', null, [el('b', { texte: d.nom }), el('small', { texte: d.cout + ' or', 'data-cout': '' })]),
       el('kbd', { texte: String(i + 1) })
     ]);
     $('boutique').append(b);
@@ -2590,7 +2607,13 @@ function majInterface() {
 
   ORDRE_TOURS.forEach((type) => {
     const b = boutonsTours[type];
-    b.disabled = !jeu || J.fini || (J.or < TOURS[type].cout && J.choix !== type);
+    const plein = jeu && limiteAtteinte(type);
+    b.disabled = !jeu || J.fini || plein || (J.or < TOURS[type].cout && J.choix !== type);
+    if (TOURS[type].max !== undefined) {
+      const txt = TOURS[type].cout + ' or · ' + (jeu ? nombreDe(type) : 0) + '/' + TOURS[type].max;
+      const sm = b.querySelector('small');
+      if (sm.textContent !== txt) sm.textContent = txt;
+    }
     b.classList.toggle('choisie', jeu && J.choix === type);
   });
   Object.keys(POUVOIRS).forEach((nom) => {
