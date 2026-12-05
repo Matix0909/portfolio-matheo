@@ -71,69 +71,63 @@ const DELAI_AUTO = 30; // secondes entre deux vagues en mode automatique
 // ==================== LES TOURS ====================
 const TOURS = {
   laser: {
-    nom: 'Laser', cout: 50, ameliorations: [45, 85, 130, 190], couleur: '#46f2ff',
+    nom: 'Laser', cout: 50, ameliorations: [50, 100, 170], couleur: '#46f2ff',
     info: 'Tire très vite sur un seul slime. Pas cher : idéal pour commencer.',
     niveaux: [
       { degats: 7, portee: 120, cadence: 0.4 },
-      { degats: 12, portee: 135, cadence: 0.33 },
-      { degats: 20, portee: 150, cadence: 0.26 },
-      { degats: 30, portee: 160, cadence: 0.22 },
-      { degats: 44, portee: 170, cadence: 0.18 }
+      { degats: 13, portee: 135, cadence: 0.32 },
+      { degats: 22, portee: 150, cadence: 0.25 },
+      { degats: 36, portee: 170, cadence: 0.19 }
     ]
   },
   canon: {
-    nom: 'Canon', cout: 90, ameliorations: [80, 130, 190, 260], couleur: '#ff9a3c',
+    nom: 'Canon', cout: 90, ameliorations: [85, 150, 240], couleur: '#ff9a3c',
     info: 'Un boulet explosif qui touche tout un groupe. Parfait contre les Blindés.',
     niveaux: [
       { degats: 24, portee: 105, cadence: 1.3, zone: 48 },
-      { degats: 40, portee: 115, cadence: 1.15, zone: 56 },
-      { degats: 66, portee: 125, cadence: 1.0, zone: 66 },
-      { degats: 100, portee: 135, cadence: 0.9, zone: 74 },
-      { degats: 150, portee: 145, cadence: 0.8, zone: 84 }
+      { degats: 42, portee: 115, cadence: 1.15, zone: 56 },
+      { degats: 72, portee: 128, cadence: 1.0, zone: 68 },
+      { degats: 120, portee: 140, cadence: 0.85, zone: 80 }
     ]
   },
   givre: {
-    nom: 'Givre', cout: 70, ameliorations: [60, 100, 150, 210], couleur: '#9fe8ff',
+    nom: 'Givre', cout: 70, ameliorations: [65, 115, 190], couleur: '#9fe8ff',
     info: 'Ralentit les slimes touchés. À partir du niveau 3, gèle toute une zone.',
     niveaux: [
       { degats: 3, portee: 100, cadence: 0.8, ralenti: 0.55, duree: 1.5 },
       { degats: 6, portee: 110, cadence: 0.7, ralenti: 0.45, duree: 1.8 },
       { degats: 10, portee: 125, cadence: 0.6, ralenti: 0.35, duree: 2.2, zone: 50 },
-      { degats: 15, portee: 135, cadence: 0.55, ralenti: 0.3, duree: 2.5, zone: 58 },
-      { degats: 22, portee: 145, cadence: 0.5, ralenti: 0.25, duree: 3, zone: 66 }
+      { degats: 18, portee: 140, cadence: 0.5, ralenti: 0.25, duree: 2.8, zone: 62 }
     ]
   },
   rail: {
-    nom: 'Rail', cout: 140, ameliorations: [110, 170, 240, 330], couleur: '#5dff9b',
+    nom: 'Rail', cout: 140, ameliorations: [120, 190, 300], couleur: '#5dff9b',
     info: 'Tireur d’élite : très longue portée, gros dégâts, perce les armures. Vise le plus fort.',
     niveaux: [
       { degats: 45, portee: 190, cadence: 2.2 },
-      { degats: 80, portee: 215, cadence: 2.0 },
-      { degats: 130, portee: 240, cadence: 1.7 },
-      { degats: 200, portee: 260, cadence: 1.5 },
-      { degats: 300, portee: 280, cadence: 1.3 }
+      { degats: 85, portee: 215, cadence: 1.9 },
+      { degats: 145, portee: 240, cadence: 1.6 },
+      { degats: 240, portee: 270, cadence: 1.35 }
     ]
   },
   phare: {
-    nom: 'Phare', cout: 100, ameliorations: [90, 140, 200, 280], couleur: '#ffd166',
+    nom: 'Phare', cout: 100, ameliorations: [95, 150, 240], couleur: '#ffd166',
     info: 'Ne tire pas, mais renforce les tours autour de lui : elles font plus de dégâts.',
     niveaux: [
       { portee: 95, bonus: 0.2 },
       { portee: 110, bonus: 0.3 },
       { portee: 125, bonus: 0.45 },
-      { portee: 135, bonus: 0.55 },
-      { portee: 150, bonus: 0.7 }
+      { portee: 145, bonus: 0.65 }
     ]
   },
   mine: {
-    nom: 'Mine d’or', cout: 120, ameliorations: [100, 150, 220, 300], couleur: '#ffb347',
-    info: 'Ne tire pas : rapporte de l’or à chaque nouvelle vague. À poser tôt !',
+    nom: 'Mine d’or', cout: 120, ameliorations: [100, 160, 250], couleur: '#ffb347',
+    info: 'Ne tire pas : rapporte de l’or au début de chaque vague. À poser tôt !',
     niveaux: [
       { gain: 25 },
       { gain: 45 },
-      { gain: 70 },
-      { gain: 100 },
-      { gain: 140 }
+      { gain: 75 },
+      { gain: 115 }
     ]
   }
 };
@@ -152,22 +146,46 @@ const LIBELLES_CIBLE = { premier: 'le premier', dernier: 'le dernier', fort: 'le
 const SLIMES = {
   slime:    { nom: 'Slime', pluriel: 'slimes', pv: 30, vitesse: 55, rayon: 13, or: 5, degats: 1, armure: 0, couleur: '#5dff9b', sombre: '#1f9a58', info: 'Le slime de base. Il arrive en nombre.' },
   rapide:   { nom: 'Rapide', pluriel: 'rapides', pv: 18, vitesse: 100, rayon: 10, or: 4, degats: 1, armure: 0, couleur: '#ffe14d', sombre: '#c79a0b', info: 'Fragile mais deux fois plus rapide.' },
+  sauteur:  { nom: 'Sauteur', pluriel: 'sauteurs', pv: 34, vitesse: 48, rayon: 12, or: 5, degats: 1, armure: 0, couleur: '#b6ff4d', sombre: '#5f9a12', info: 'Fait de grands bonds en avant toutes les 2 secondes.' },
   blinde:   { nom: 'Blindé', pluriel: 'blindés', pv: 90, vitesse: 38, rayon: 16, or: 10, degats: 2, armure: 4, couleur: '#9d7bff', sombre: '#5a3fb0', info: 'Son casque retire 4 dégâts à chaque coup reçu.' },
+  fantome:  { nom: 'Fantôme', pluriel: 'fantômes', pv: 34, vitesse: 62, rayon: 13, or: 7, degats: 1, armure: 0, couleur: '#e6e2ff', sombre: '#8d86c9', info: 'Devient invisible par moments : les tours ne peuvent plus le viser (le Canon le touche quand même).' },
+  rageur:   { nom: 'Rageur', pluriel: 'rageurs', pv: 70, vitesse: 40, rayon: 15, or: 8, degats: 2, armure: 1, couleur: '#ff8a3d', sombre: '#b3421a', info: 'Quand il lui reste moins de la moitié de sa vie, il s’énerve et fonce deux fois plus vite.' },
   soigneur: { nom: 'Soigneur', pluriel: 'soigneurs', pv: 55, vitesse: 48, rayon: 14, or: 9, degats: 1, armure: 0, couleur: '#ff7ac8', sombre: '#b8327f', info: 'Soigne les slimes autour de lui. À éliminer en premier !' },
   diviseur: { nom: 'Diviseur', pluriel: 'diviseurs', pv: 60, vitesse: 50, rayon: 15, or: 6, degats: 1, armure: 0, couleur: '#46d9ff', sombre: '#1a7fa8', info: 'Se coupe en deux petits slimes quand il est vaincu.' },
   mini:     { nom: 'Mini', pluriel: 'minis', pv: 16, vitesse: 78, rayon: 9, or: 2, degats: 1, armure: 0, couleur: '#46d9ff', sombre: '#1a7fa8', info: '' },
-  boss:     { nom: 'Slime géant', pluriel: 'boss', pv: 450, vitesse: 30, rayon: 26, or: 60, degats: 6, armure: 0, couleur: '#ff5a6a', sombre: '#a8233a', info: 'Arrive toutes les 5 vagues. Casqué à partir de la vague 10. Le dernier est le Roi des slimes.' }
+  boss:     { nom: 'Boss', pluriel: 'boss', pv: 450, vitesse: 30, rayon: 26, or: 60, degats: 6, armure: 0, couleur: '#ff5a6a', sombre: '#a8233a', info: '' }
 };
+
+// Un boss différent toutes les 5 vagues (et le Roi à chaque vague 20, 40…)
+const BOSS = {
+  gluant:  { nom: 'le Gros Gluant', court: 'Gros Gluant', couleur: '#7dff5d', sombre: '#2b8f1c', pv: 1, info: 'Vague 5. Énorme et lent : quand il éclate, il libère quatre slimes.' },
+  reine:   { nom: 'la Reine Rose', court: 'Reine Rose', couleur: '#ff7ac8', sombre: '#a8236e', pv: 1, info: 'Vague 10. Pond des minis derrière elle en marchant.' },
+  spectre: { nom: 'le Spectre', court: 'Spectre', couleur: '#b48cff', sombre: '#4d2f9e', pv: 0.95, info: 'Vague 15. Se téléporte un peu plus loin sur la piste toutes les 4 secondes.' },
+  roi:     { nom: 'le Roi des slimes', court: 'Roi des slimes', couleur: '#ff5a6a', sombre: '#a8233a', pv: 1, info: 'Vague 20. Le plus gros de tous : deux fois, il se protège avec un bouclier et appelle deux blindés.' }
+};
+function bossDeVague(n) {
+  return n % 20 === 0 ? 'roi' : ['gluant', 'reine', 'spectre'][(n / 5 - 1) % 4 % 3];
+}
 
 // ==================== SAUVEGARDE ====================
 const CLE = 'dernierRempart.v1';
 const STATS0 = { parties: 0, victoires: 0, vagues: 0, ennemis: 0, boss: 0, tours: 0, ameliorations: 0, pouvoirs: 0, or: 0, temps: 0, infini: 0 };
+// Les fonds d'écran qu'on achète avec les points gagnés en jouant
+const FONDS = [
+  { id: 'neon', nom: 'Grille néon', prix: 0, info: 'Le fond de départ.' },
+  { id: 'aurore', nom: 'Aurore boréale', prix: 40, info: 'Des voiles verts et bleus dans le ciel.' },
+  { id: 'coucher', nom: 'Coucher de soleil', prix: 90, info: 'Un grand soleil rétro à l’horizon.' },
+  { id: 'ocean', nom: 'Abysses', prix: 150, info: 'Le fond de l’océan, avec ses bulles.' },
+  { id: 'galaxie', nom: 'Galaxie', prix: 240, info: 'Une nébuleuse pleine d’étoiles.' },
+  { id: 'braise', nom: 'Terre de feu', prix: 350, info: 'Un ciel rouge de volcan.' },
+  { id: 'tresor', nom: 'Salle du trésor', prix: 500, info: 'De l’or partout. Pour les meilleurs défenseurs.' }
+];
 const sauvegarde = chargerSauvegarde();
 
 function chargerSauvegarde() {
   let brut = {};
   try { brut = JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { brut = {}; }
-  const propre = { son: brut.son !== false, auto: brut.auto !== false, terrains: {}, stats: {} };
+  const propre = { son: brut.son !== false, auto: brut.auto !== false, terrains: {}, stats: {}, points: 0, fonds: ['neon'], fond: 'neon' };
   for (const k in STATS0) propre.stats[k] = Math.max(0, Math.floor(Number(brut.stats && brut.stats[k]) || 0));
   TERRAINS.forEach((t) => {
     const r = (brut.terrains && brut.terrains[t.id]) || {};
@@ -177,6 +195,14 @@ function chargerSauvegarde() {
       meilleureVague: Math.max(0, Number(r.meilleureVague) || 0)
     };
   });
+  // Points : la première fois, on offre des points pour ce qui a déjà été joué
+  if (brut.points === undefined) {
+    propre.points = TERRAINS.reduce((s, t) => s + propre.terrains[t.id].etoiles, 0) * 10 + propre.stats.vagues + propre.stats.boss * 5;
+  } else {
+    propre.points = Math.max(0, Math.floor(Number(brut.points) || 0));
+  }
+  if (Array.isArray(brut.fonds)) propre.fonds = ['neon', ...brut.fonds.filter((id) => id !== 'neon' && FONDS.some((f) => f.id === id))];
+  if (propre.fonds.includes(brut.fond)) propre.fond = brut.fond;
   return propre;
 }
 function enregistrer() {
@@ -776,14 +802,14 @@ function dessinerTour(c, type, x, y, angle, niveau, temps, recul, eclat) {
   hexagone(c, x, y, 11.5);
   c.fillStyle = '#261f5e';
   c.fill();
-  // Aux niveaux 4 et 5, la tour gagne un anneau doré (et un deuxième au niveau 5)
-  if (niveau >= 3) {
+  // Au niveau 3, la tour gagne un anneau doré, et un deuxième au niveau 4 (le maximum)
+  if (niveau >= 2) {
     hexagone(c, x, y, 20.5);
     c.strokeStyle = rgba('#ffd166', 0.85);
     c.lineWidth = 1.6;
     c.stroke();
   }
-  if (niveau >= 4) {
+  if (niveau >= 3) {
     lueur(c, x, y, '#ffd166', 34, 0.22);
     hexagone(c, x, y, 23.5);
     c.strokeStyle = rgba('#ffd166', 0.45);
@@ -897,19 +923,45 @@ function rayonDe(s) {
   return SLIMES[s.type].rayon * (s.geant ? 1.3 : 1);
 }
 function dessinerSlime(c, s) {
-  const k = SLIMES[s.type], r = rayonDe(s), bob = Math.sin(s.anim * 8);
-  const coul = s.lent > 0 ? '#b5f0ff' : k.couleur;
-  ellipse(c, s.x, s.y + r * 0.8, r * 0.95, r * 0.32, 'rgba(0,0,0,.4)');
-  lueur(c, s.x, s.y, coul, r * 2.1, 0.32);
+  const k = SLIMES[s.type], b = s.boss ? BOSS[s.boss] : null, r = rayonDe(s);
+  const enRage = s.type === 'rageur' && s.rage;
+  const base = b ? b.couleur : enRage ? '#ff4a3d' : k.couleur, sombre = b ? b.sombre : enRage ? '#a8201a' : k.sombre;
+  const coul = s.lent > 0 ? '#b5f0ff' : base;
+  const bob = Math.sin(s.anim * (enRage ? 16 : 8));
+  const haut = s.saut > 0 ? Math.sin(s.saut / 0.35 * Math.PI) * 16 : 0; // hauteur du bond du Sauteur
+  const ecrase = s.ecrase || 0;
+  s.ecrase = Math.max(0, ecrase - 0.12);
+  const fantome = s.type === 'fantome' ? (s.cache > 0 ? 0.18 : 0.8) : 1;
 
+  ellipse(c, s.x, s.y + r * 0.8, r * (0.95 - haut / 60), r * 0.32, 'rgba(0,0,0,.4)');
   c.save();
-  c.translate(s.x, s.y);
-  c.scale(1 + bob * 0.06, 1 - bob * 0.06);
-  ellipse(c, 0, 2, r, r * 0.9, k.sombre);
-  ellipse(c, 0, 0, r, r * 0.85, coul);
+  c.globalAlpha = fantome;
+  lueur(c, s.x, s.y - haut, coul, r * 2.1, b ? 0.45 : 0.3);
+  c.translate(s.x, s.y - haut);
+  c.scale(1 + bob * 0.06 + ecrase * 0.12, 1 - bob * 0.06 - ecrase * 0.1);
+
+  // Le corps : un dégradé arrondi, un contour sombre et un reflet
+  const corps = (rx, ry) => {
+    c.beginPath();
+    if (s.type === 'fantome') {
+      c.moveTo(-rx, 0); c.arc(0, 0, rx, Math.PI, TAU); c.lineTo(rx, ry * 0.9);
+      for (let i = 0; i < 4; i++) { const x0 = rx - (i + 0.5) * rx / 2; c.quadraticCurveTo(x0, ry * (0.55 + 0.25 * Math.sin(s.anim * 6 + i)), x0 - rx / 4, ry * 0.9); }
+      c.closePath();
+    } else {
+      c.ellipse(0, 0, rx, ry, 0, 0, TAU);
+    }
+  };
+  corps(r + 1.5, r * 0.85 + 1.5);
+  c.fillStyle = 'rgba(10,6,30,.75)'; c.fill();
+  const d = c.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r * 1.1);
+  d.addColorStop(0, '#ffffff');
+  d.addColorStop(0.18, coul);
+  d.addColorStop(1, sombre);
+  corps(r, r * 0.85);
+  c.fillStyle = d; c.fill();
   c.save();
   c.rotate(-0.5);
-  ellipse(c, -r * 0.2, -r * 0.5, r * 0.3, r * 0.17, 'rgba(255,255,255,.55)');
+  ellipse(c, -r * 0.2, -r * 0.55, r * 0.28, r * 0.14, 'rgba(255,255,255,.6)');
   c.restore();
 
   if (s.type === 'diviseur') {
@@ -919,14 +971,33 @@ function dessinerSlime(c, s) {
     c.beginPath(); c.moveTo(0, -r * 0.85); c.lineTo(0, r * 0.85); c.stroke();
     c.setLineDash([]);
   }
-  // les yeux regardent dans la direction de la marche
+  if (s.type === 'sauteur') {
+    // deux petits ressorts sous le corps
+    c.strokeStyle = sombre; c.lineWidth = 2;
+    for (const cote of [-1, 1]) {
+      c.beginPath();
+      for (let i = 0; i <= 4; i++) c.lineTo(cote * r * 0.45 + (i % 2 ? 3 : -3), r * 0.7 + i * (2 + haut / 8));
+      c.stroke();
+    }
+  }
+
+  // Les yeux regardent dans la direction de la marche
   const lx = s.dx * r * 0.22, ly = s.dy * r * 0.18;
+  const oeil = b && s.boss === 'spectre' ? '#f3e8ff' : '#fff';
   for (const cote of [-1, 1]) {
     c.beginPath(); c.arc(cote * r * 0.32 + lx, -r * 0.08 + ly, r * 0.24, 0, TAU);
-    c.fillStyle = '#fff'; c.fill();
+    c.fillStyle = oeil; c.fill();
     c.beginPath(); c.arc(cote * r * 0.32 + lx * 1.5, -r * 0.08 + ly * 1.5, r * 0.12, 0, TAU);
-    c.fillStyle = '#130b26'; c.fill();
+    c.fillStyle = s.boss === 'spectre' ? '#7a2cff' : enRage ? '#ff2020' : '#130b26'; c.fill();
   }
+  const sourcils = (pente) => {
+    c.strokeStyle = '#130b26'; c.lineWidth = Math.max(1.5, r * 0.09); c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(-r * 0.55, -r * 0.38 - pente); c.lineTo(-r * 0.12, -r * 0.3 + pente);
+    c.moveTo(r * 0.55, -r * 0.38 - pente); c.lineTo(r * 0.12, -r * 0.3 + pente);
+    c.stroke();
+  };
+
   if (s.type === 'blinde') {
     c.beginPath();
     c.arc(0, -r * 0.18, r * 0.92, Math.PI * 1.06, Math.PI * 1.94);
@@ -939,31 +1010,61 @@ function dessinerSlime(c, s) {
     c.fillStyle = '#fff';
     c.fillRect(-2, -r * 1.05, 4, 10);
     c.fillRect(-5, -r * 1.05 + 3, 10, 4);
-  } else if (s.type === 'boss') {
-    c.strokeStyle = '#130b26';
-    c.lineWidth = 2.5;
+  } else if (s.type === 'rageur') {
+    sourcils(enRage ? 3 : 1.5);
+    c.fillStyle = '#ffe3c4';
+    for (const cote of [-1, 1]) {
+      c.beginPath(); c.moveTo(cote * r * 0.45, -r * 0.62); c.lineTo(cote * r * 0.75, -r * 1.15); c.lineTo(cote * r * 0.15, -r * 0.78); c.closePath(); c.fill();
+    }
+  } else if (s.boss === 'gluant') {
+    sourcils(2);
+    c.fillStyle = coul;
+    for (const [dx, l] of [[-0.6, 0.5], [0.1, 0.7], [0.55, 0.4]]) {
+      c.beginPath(); c.ellipse(dx * r, r * 0.75, r * 0.1, r * l * (0.8 + 0.2 * Math.sin(s.anim * 3 + dx * 5)), 0, 0, TAU); c.fill();
+    }
+    c.beginPath(); c.arc(0, r * 0.35, r * 0.22, 0, Math.PI); c.fillStyle = '#130b26'; c.fill();
+  } else if (s.boss === 'reine') {
+    c.strokeStyle = '#130b26'; c.lineWidth = 1.5;
+    for (const cote of [-1, 1]) for (let i = 0; i < 3; i++) {
+      c.beginPath(); c.moveTo(cote * (r * 0.32 + (i - 1) * r * 0.12), -r * 0.3); c.lineTo(cote * (r * 0.32 + (i - 1) * r * 0.2), -r * 0.45); c.stroke();
+    }
     c.beginPath();
-    c.moveTo(-r * 0.55, -r * 0.42); c.lineTo(-r * 0.15, -r * 0.28);
-    c.moveTo(r * 0.55, -r * 0.42); c.lineTo(r * 0.15, -r * 0.28);
-    c.stroke();
+    c.moveTo(-r * 0.5, -r * 0.7); c.quadraticCurveTo(0, -r * 1.05, r * 0.5, -r * 0.7);
+    c.lineTo(r * 0.3, -r * 0.95); c.lineTo(0, -r * 1.25); c.lineTo(-r * 0.3, -r * 0.95); c.closePath();
+    c.fillStyle = '#ffe9a8'; c.fill(); c.strokeStyle = '#c08a1c'; c.stroke();
+    c.beginPath(); c.arc(0, -r * 1.02, 3.5, 0, TAU); c.fillStyle = '#ff4fb8'; c.fill();
+  } else if (s.boss === 'spectre') {
+    c.fillStyle = sombre;
+    c.beginPath();
+    c.moveTo(-r * 1.02, r * 0.1); c.quadraticCurveTo(-r * 0.9, -r * 1.3, 0, -r * 1.35); c.quadraticCurveTo(r * 0.9, -r * 1.3, r * 1.02, r * 0.1);
+    c.quadraticCurveTo(r * 0.7, -r * 0.85, 0, -r * 0.88); c.quadraticCurveTo(-r * 0.7, -r * 0.85, -r * 1.02, r * 0.1);
+    c.fill();
+    lueur(c, -r * 0.32, -r * 0.08, '#b48cff', 10, 0.8);
+    lueur(c, r * 0.32, -r * 0.08, '#b48cff', 10, 0.8);
+  } else if (s.boss === 'roi') {
+    sourcils(1.5);
     c.beginPath();
     c.moveTo(-r * 0.55, -r * 0.62); c.lineTo(-r * 0.55, -r * 1.15); c.lineTo(-r * 0.27, -r * 0.88);
     c.lineTo(0, -r * 1.3); c.lineTo(r * 0.27, -r * 0.88); c.lineTo(r * 0.55, -r * 1.15); c.lineTo(r * 0.55, -r * 0.62);
     c.closePath();
     c.fillStyle = '#ffd166'; c.fill();
     c.strokeStyle = '#a86a0c'; c.lineWidth = 1.5; c.stroke();
-    if (s.geant) {
-      c.fillStyle = '#ff4fb8';
-      c.beginPath(); c.arc(0, -r * 0.85, 3, 0, TAU); c.fill();
-    }
+    c.fillStyle = '#ff4fb8';
+    c.beginPath(); c.arc(0, -r * 0.85, 3, 0, TAU); c.fill();
   }
   if (s.flash > 0) {
-    c.globalAlpha = Math.min(1, s.flash / 0.08) * 0.7;
-    ellipse(c, 0, 0, r, r * 0.85, '#ffffff');
-    c.globalAlpha = 1;
+    c.globalAlpha = fantome * Math.min(1, s.flash / 0.08) * 0.7;
+    corps(r, r * 0.85);
+    c.fillStyle = '#ffffff'; c.fill();
   }
   c.restore();
 
+  if (s.bouclier > 0) {
+    c.beginPath();
+    c.arc(s.x, s.y, r * 1.45 + Math.sin(J.temps * 10) * 2, 0, TAU);
+    c.fillStyle = 'rgba(255,209,102,.12)'; c.fill();
+    c.strokeStyle = 'rgba(255,209,102,.85)'; c.lineWidth = 2.5; c.stroke();
+  }
   if (s.soinAnim > 0) {
     c.beginPath();
     c.arc(s.x, s.y, 75 * (1 - s.soinAnim / 0.5), 0, TAU);
@@ -971,12 +1072,21 @@ function dessinerSlime(c, s) {
     c.lineWidth = 2;
     c.stroke();
   }
-  if (s.pv < s.max) {
-    const l = s.type === 'boss' ? r * 2.6 : r * 2, y = s.y - r - (s.type === 'boss' ? 22 : 12);
+  if (s.pv < s.max && fantome > 0.5) {
+    const l = s.type === 'boss' ? r * 2.6 : r * 2, y = s.y - haut - r - (s.type === 'boss' ? 24 : 12);
     c.fillStyle = 'rgba(0,0,0,.65)';
     c.fillRect(s.x - l / 2 - 1, y - 1, l + 2, 6);
     c.fillStyle = s.pv / s.max > 0.4 ? '#5dff9b' : '#ff5a6a';
     c.fillRect(s.x - l / 2, y, l * Math.max(0, s.pv / s.max), 4);
+  }
+  if (b && c === ctx && J && !J.demo) {
+    c.font = "11px Audiowide, 'Arial Black', sans-serif";
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = 'rgba(0,0,0,.7)';
+    c.fillText(b.court, s.x + 1, s.y - haut - r - 35);
+    c.fillStyle = b.couleur;
+    c.fillText(b.court, s.x, s.y - haut - r - 36);
   }
 }
 
@@ -1073,7 +1183,7 @@ function nouvellePartie(terrain, demo) {
     or: terrain.or, vies: VIES_DEPART, vague: 0, score: 0,
     slimes: [], tours: [], tirs: [], arcs: [], effets: [], textes: [],
     file: [], tailleFile: 0, minuteur: 0, enCours: false, infini: false,
-    restants: {}, compte: DELAI_AUTO, prochainePiste: 0,
+    restants: {}, compos: {}, compte: DELAI_AUTO, prochainePiste: 0,
     vitesse: 1, enPause: false, fini: false,
     choix: null, selection: null, survol: null,
     temps: 0, secousse: 0, flashCristal: 0, banniere: null,
@@ -1087,31 +1197,67 @@ function multiplicateur(n) {
   return (1 + 0.2 * (n - 1) + 0.016 * (n - 1) * (n - 1)) * J.terrain.pv;
 }
 
-// Liste des slimes d'une vague, dans l'ordre où ils sortent du portail
+// Chaque vague a un « thème » tiré au hasard (mais toujours le même pour un terrain donné) :
+// un type de slime y est beaucoup plus fréquent, pour que les vagues ne se ressemblent pas.
+const THEMES_VAGUE = {
+  melange:  { nom: '', favori: null },
+  essaim:   { nom: 'Essaim !', favori: 'rapide' },
+  sauts:    { nom: 'Ça saute !', favori: 'sauteur' },
+  blindes:  { nom: 'Vague blindée', favori: 'blinde' },
+  brume:    { nom: 'Brume de fantômes', favori: 'fantome' },
+  colere:   { nom: 'Colère des rageurs', favori: 'rageur' },
+  coupures: { nom: 'Ils se divisent !', favori: 'diviseur' }
+};
+// À partir de quelle vague chaque slime peut apparaître
+const APPARITION = { rapide: 2, sauteur: 3, blinde: 5, fantome: 6, diviseur: 7, soigneur: 9, rageur: 8 };
+
+function themeVague(n) {
+  if (n < 4 || n % 5 === 0) return 'melange';
+  const rnd = hasard(J.terrain.graine * 7919 + n * 131 + 17);
+  const choix = Object.keys(THEMES_VAGUE).filter((k) => {
+    const f = THEMES_VAGUE[k].favori;
+    return !f || n >= APPARITION[f] + 1;
+  });
+  return rnd() < 0.3 ? 'melange' : choix[Math.floor(rnd() * choix.length)];
+}
+
+// Liste des slimes d'une vague, dans l'ordre où ils sortent du portail (gardée en mémoire)
 function compositionVague(n) {
-  const liste = [], total = 6 + n * 2, rythme = Math.max(0.55, 1 - n * 0.02);
+  const cle = J.terrain.id + n;
+  if (J.compos[cle]) return J.compos[cle];
+  const rnd = hasard(J.terrain.graine * 104729 + n * 977 + 3);
+  const theme = THEMES_VAGUE[themeVague(n)];
+  const poids = [['slime', Math.max(1.2, 5 - n * 0.18)]];
+  for (const type in APPARITION) {
+    if (n < APPARITION[type]) continue;
+    let w = type === 'rapide' ? 1.6 : type === 'blinde' ? 1 + n * 0.04 : type === 'soigneur' ? 0.5 : 0.8;
+    if (theme.favori === type) w += type === 'blinde' || type === 'rageur' || type === 'diviseur' ? 2.5 : 5;
+    poids.push([type, w]);
+  }
+  const somme = poids.reduce((a, [, w]) => a + w, 0);
+  const liste = [], total = 6 + n * 2 + (theme.favori === 'rapide' ? 4 : 0), rythme = Math.max(0.55, 1 - n * 0.02);
   for (let i = 0; i < total; i++) {
-    let type = 'slime';
-    if (n >= 3 && i % 3 === 1) type = 'rapide';
-    if (n >= 5 && i % 5 === 3) type = 'blinde';
-    if (n >= 7 && i % 6 === 4) type = 'diviseur';
-    if (n >= 9 && i % 7 === 5) type = 'soigneur';
-    if (n >= 12 && i > total * 0.6 && i % 2 === 0) type = 'blinde';
-    const ecart = type === 'rapide' ? 0.45 : type === 'blinde' ? 1 : 0.75;
+    let x = rnd() * somme, type = 'slime';
+    for (const [t, w] of poids) { if ((x -= w) <= 0) { type = t; break; } }
+    const ecart = type === 'rapide' ? 0.45 : type === 'blinde' || type === 'rageur' ? 1 : 0.75;
     liste.push({ type, ecart: ecart * rythme });
   }
-  if (n % 5 === 0) liste.push({ type: 'boss', ecart: 1.6, geant: n % 20 === 0 });
-  return liste;
+  if (n % 5 === 0) liste.push({ type: 'boss', ecart: 1.6, geant: n % 20 === 0, boss: bossDeVague(n) });
+  liste.theme = theme.nom;
+  return (J.compos[cle] = liste);
 }
 
 // vague = numéro de la vague du slime (pour savoir quand elle est terminée), piste = par quel portail il arrive
-function creerSlime(type, mult, d, geant, piste, vague) {
-  const pv = Math.round(SLIMES[type].pv * mult * (geant ? 2.2 : 1));
+function creerSlime(type, mult, d, geant, piste, vague, boss) {
+  boss = type === 'boss' ? boss || (geant ? 'roi' : 'gluant') : null;
+  const pv = Math.round(SLIMES[type].pv * mult * (geant ? 2.2 : 1) * (boss ? BOSS[boss].pv : 1));
   const s = {
-    type, pv, max: pv, mult, d, geant: !!geant, piste, vague,
+    type, pv, max: pv, mult, d, geant: !!geant, piste, vague, boss,
     armure: type === 'boss' ? (vague >= 10 ? 2 : 0) : SLIMES[type].armure,
     x: 0, y: 0, dx: 1, dy: 0, lent: 0, facteur: 1,
-    anim: Math.random() * 6, flash: 0, soin: 1, soinAnim: 0
+    anim: Math.random() * 6, flash: 0, soin: 1, soinAnim: 0,
+    // minuteries des pouvoirs spéciaux (saut, invisibilité, ponte, téléportation, bouclier)
+    special: 1 + Math.random() * 2, saut: 0, cache: 0, bouclier: 0, paliers: 0, rage: false
   };
   placer(s);
   J.slimes.push(s);
@@ -1234,7 +1380,8 @@ function lancerVague(manuel) {
       Son.jouer('piece');
     }
   }
-  J.file = compositionVague(J.vague);
+  J.file = compositionVague(J.vague).slice();
+  J.file.theme = compositionVague(J.vague).theme;
   J.tailleFile = J.file.length;
   J.restants[J.vague] = J.file.length;
   J.minuteur = 0;
@@ -1249,7 +1396,8 @@ function lancerVague(manuel) {
     const boss = J.vague % 5 === 0;
     J.banniere = {
       titre: 'VAGUE ' + J.vague,
-      sous: boss ? (J.vague % 20 === 0 ? 'Le Roi des slimes arrive…' : 'Un slime géant approche !') : resumeVague(J.vague),
+      sous: boss ? 'Boss : ' + BOSS[bossDeVague(J.vague)].nom + ' arrive !' : (J.file.theme ? J.file.theme + ' · ' : '') + resumeVague(J.vague),
+      boss,
       vie: 2, max: 2
     };
     Son.jouer('vague');
@@ -1288,7 +1436,7 @@ function apparitions(dt) {
     const e = J.file.shift();
     // Avec deux portails, les slimes sortent une fois à gauche, une fois à droite
     const piste = J.prochainePiste++ % J.terrain.pistes.length;
-    creerSlime(e.type, multiplicateur(J.vague), 0, e.geant, piste, J.vague);
+    creerSlime(e.type, multiplicateur(J.vague), 0, e.geant, piste, J.vague, e.boss);
     if (e.type === 'boss' && !J.demo) { secouer(6); Son.jouer('boss'); }
     J.minuteur += e.ecart;
   }
@@ -1303,14 +1451,15 @@ function apparitions(dt) {
   }
 }
 
+// Résumé court d'une vague : le boss d'abord, puis les 3 types de slimes les plus nombreux
 function resumeVague(n) {
   const comptes = {};
-  compositionVague(n).forEach((e) => { const k = e.geant ? 'roi' : e.type; comptes[k] = (comptes[k] || 0) + 1; });
-  return Object.keys(comptes).map((k) => {
-    if (k === 'roi') return 'le Roi des slimes';
-    const s = SLIMES[k];
-    return comptes[k] + ' ' + (k === 'boss' ? 'boss' : comptes[k] > 1 ? s.pluriel : s.nom.toLowerCase());
-  }).join(' · ');
+  let boss = '';
+  compositionVague(n).forEach((e) => { if (e.boss) boss = BOSS[e.boss].nom; else comptes[e.type] = (comptes[e.type] || 0) + 1; });
+  const tri = Object.keys(comptes).sort((a, b) => comptes[b] - comptes[a]);
+  const morceaux = tri.slice(0, 3).map((k) => comptes[k] + ' ' + (comptes[k] > 1 ? SLIMES[k].pluriel : SLIMES[k].nom.toLowerCase()));
+  if (tri.length > 3) morceaux.push('…');
+  return (boss ? boss + ' · ' : '') + morceaux.join(' · ');
 }
 
 // ==================== MISE À JOUR (60 fois par seconde) ====================
@@ -1342,13 +1491,50 @@ function deplacerSlimes(dt) {
     s.flash = Math.max(0, s.flash - dt);
     s.soinAnim = Math.max(0, s.soinAnim - dt);
     if (s.lent > 0) s.lent -= dt;
-    s.d += k.vitesse * (s.lent > 0 ? s.facteur : 1) * dt;
+    let vitesse = k.vitesse * (s.lent > 0 ? s.facteur : 1);
+    if (s.type === 'rageur' && s.rage) vitesse *= 2;
+    if (s.saut > 0) { s.saut -= dt; vitesse *= 4.5; }
+    if (s.bouclier > 0) { s.bouclier -= dt; vitesse = 0; }
+    s.d += vitesse * dt;
     placer(s);
+    pouvoirSpecial(s, dt);
     if (s.type === 'soigneur' && (s.soin -= dt) <= 0) { s.soin = 1; soigner(s); }
     if (s.pv > 0 && !s.arrive && s.d >= J.terrain.pistes[s.piste].longueur) atteindreCristal(s);
     if (J.fini) return;
   }
   J.slimes = J.slimes.filter((s) => s.pv > 0 && !s.arrive);
+}
+
+// Les talents des slimes spéciaux et des boss
+function pouvoirSpecial(s, dt) {
+  if (s.cache > 0) s.cache -= dt;
+  if (s.x < 0 || s.pv <= 0) return;
+  const t = s.type === 'boss' ? s.boss : s.type;
+  if (!['sauteur', 'fantome', 'reine', 'spectre'].includes(t)) return;
+  if ((s.special -= dt) > 0) return;
+  if (t === 'sauteur') {
+    s.special = 2;
+    s.saut = 0.35;
+  } else if (t === 'fantome') {
+    s.special = 3.5;
+    s.cache = 1.3;
+    anneau(s.x, s.y, '#e6e2ff', 22);
+  } else if (t === 'reine') {
+    s.special = 3;
+    if (J.demo) return;
+    for (const decalage of [-18, -32]) creerSlime('mini', s.mult * 0.8, Math.max(0, s.d + decalage), false, s.piste, s.vague);
+    if (J.restants[s.vague] !== undefined) J.restants[s.vague] += 2;
+    anneau(s.x, s.y, '#ff7ac8', 40);
+  } else if (t === 'spectre') {
+    s.special = 4;
+    const avant = { x: s.x, y: s.y };
+    s.d = Math.min(J.terrain.pistes[s.piste].longueur - 60, s.d + 70);
+    placer(s);
+    J.arcs.push({ points: [avant, { x: s.x, y: s.y }], vie: 0.35, max: 0.35, couleur: '#b48cff' });
+    eclaboussure(avant.x, avant.y, '#b48cff', 10);
+    anneau(s.x, s.y, '#b48cff', 36);
+    if (!J.demo) Son.jouer('teleport');
+  }
 }
 
 function soigner(soigneur) {
@@ -1381,7 +1567,7 @@ function atteindreCristal(s) {
 function choisirCible(tour, portee) {
   let meilleur = null, note = -Infinity;
   for (const s of J.slimes) {
-    if (s.pv <= 0 || s.x < 0) continue;
+    if (s.pv <= 0 || s.x < 0 || s.cache > 0) continue;
     const dist = Math.hypot(s.x - tour.x, s.y - tour.y);
     if (dist > portee) continue;
     let v;
@@ -1487,10 +1673,29 @@ function impact(p) {
 // Inflige des dégâts à un slime (l'armure les réduit, sauf pour la foudre)
 function toucher(s, degats, percant, tour) {
   if (s.pv <= 0) return;
+  if (s.bouclier > 0) { s.flash = 0.04; return; }
   const reel = percant ? degats : Math.max(1, degats - s.armure);
   s.pv -= reel;
   s.flash = 0.08;
-  if (s.pv <= 0) mortSlime(s, tour);
+  s.ecrase = 1;
+  if (s.pv <= 0) { mortSlime(s, tour); return; }
+  if (s.type === 'rageur' && !s.rage && s.pv < s.max / 2) {
+    s.rage = true;
+    texte('GRR !', s.x, s.y - 22, '#ff8a3d', 14, 0.8);
+  }
+  // Le Roi : à 2/3 et à 1/3 de sa vie, il se met sous bouclier et appelle des blindés
+  if (s.boss === 'roi' && s.paliers < 2 && s.pv < s.max * (2 - s.paliers) / 3) {
+    s.paliers++;
+    s.bouclier = 1.5;
+    anneau(s.x, s.y, '#ffd166', 60);
+    secouer(5);
+    if (!J.demo) {
+      texte('BOUCLIER !', s.x, s.y - 50, '#ffd166', 18, 1.2);
+      for (const decalage of [-30, -55]) creerSlime('blinde', s.mult * 0.6, Math.max(0, s.d + decalage), false, s.piste, s.vague);
+      if (J.restants[s.vague] !== undefined) J.restants[s.vague] += 2;
+      Son.jouer('boss');
+    }
+  }
 }
 
 function mortSlime(s, tour) {
@@ -1502,15 +1707,21 @@ function mortSlime(s, tour) {
   J.stats.or += gain;
   if (s.type === 'boss') J.stats.boss++;
   if (tour) tour.tues++;
-  eclaboussure(s.x, s.y, k.couleur, s.type === 'boss' ? 40 : 12);
+  const coulMort = s.boss ? BOSS[s.boss].couleur : k.couleur;
+  eclaboussure(s.x, s.y, coulMort, s.type === 'boss' ? 40 : 14);
+  anneau(s.x, s.y, coulMort, rayonDe(s) * 1.6);
   if (!J.demo) texte('+' + gain, s.x, s.y - rayonDe(s), '#ffd166');
   if (s.type === 'diviseur') {
     for (const decalage of [-10, 10]) creerSlime('mini', s.mult, Math.max(0, s.d + decalage), false, s.piste, s.vague);
     if (J.restants[s.vague] !== undefined) J.restants[s.vague] += 2;
   }
+  if (s.boss === 'gluant') {
+    for (const decalage of [-24, -8, 8, 24]) creerSlime('slime', s.mult, Math.max(0, s.d + decalage), false, s.piste, s.vague);
+    if (J.restants[s.vague] !== undefined) J.restants[s.vague] += 4;
+  }
   slimeRetire(s);
   if (s.type === 'boss') {
-    anneau(s.x, s.y, '#ff5a6a', 90);
+    anneau(s.x, s.y, coulMort, 90);
     secouer(12);
     Son.jouer('bossVaincu');
   } else {
@@ -1770,7 +1981,8 @@ function dessinerBanniere(c) {
   c.textBaseline = 'middle';
   c.font = "46px Audiowide, 'Arial Black', sans-serif";
   const g = c.createLinearGradient(W / 2 - 200, 0, W / 2 + 200, 0);
-  g.addColorStop(0, '#46f2ff'); g.addColorStop(0.5, '#9d7bff'); g.addColorStop(1, '#ff4fb8');
+  if (b.boss) { g.addColorStop(0, '#ffd166'); g.addColorStop(0.5, '#ff5a6a'); g.addColorStop(1, '#ff4fb8'); }
+  else { g.addColorStop(0, '#46f2ff'); g.addColorStop(0.5, '#9d7bff'); g.addColorStop(1, '#ff4fb8'); }
   c.fillStyle = g;
   c.fillText(b.titre, W / 2 + (1 - entree) * -60, H / 2 - 22);
   c.font = "600 21px Rajdhani, 'Segoe UI', sans-serif";
@@ -1836,6 +2048,7 @@ const Son = {
       case 'boum': this.bruit(0.3, 0.22, 700); n(90, 0.25, 'sine', 0.2, 40); break;
       case 'givre': n(1500, 0.09, 'triangle', 0.05, 2200); break;
       case 'rail': n(1800, 0.18, 'sawtooth', 0.05, 200); this.bruit(0.1, 0.08, 5000); break;
+      case 'teleport': n(300, 0.2, 'sine', 0.07, 1400); break;
       case 'tic': n(1200, 0.04, 'triangle', 0.04); break;
       case 'piece': n(988, 0.06, 'square', 0.035); n(1319, 0.12, 'square', 0.035, 0, 0.06); break;
       case 'gel': this.bruit(0.5, 0.12, 6000); n(2200, 0.5, 'triangle', 0.07, 500); break;
@@ -1871,7 +2084,11 @@ function finPartie(victoire) {
   if (victoire) J.score += J.vies * 200;
   const rec = sauvegarde.terrains[J.terrain.id];
   const etoiles = victoire ? etoilesPour(J.vies) : 0;
-  if (victoire) rec.etoiles = Math.max(rec.etoiles, etoiles);
+  if (victoire) {
+    rec.etoiles = Math.max(rec.etoiles, etoiles);
+    sauvegarde.points += etoiles * 10;
+    J.pointsGagnes = (J.pointsGagnes || 0) + etoiles * 10;
+  }
   rec.meilleureVague = Math.max(rec.meilleureVague, J.vaguesTenues);
   const record = J.score > rec.meilleurScore;
   if (record) rec.meilleurScore = J.score;
@@ -1891,6 +2108,7 @@ function finPartie(victoire) {
   $('finNote').textContent = victoire
     ? (etoiles < 3 ? 'Le Cristal tient bon ! Pour 3 étoiles, ne laisse passer aucun slime.' : 'Défense parfaite, aucun slime n’est passé !') + ' Le mode infini continue avec des vagues toujours plus fortes.'
     : enInfini ? 'Tu as tenu ' + J.vaguesTenues + ' vagues. Bien joué !' : ASTUCES[Math.floor(Math.random() * ASTUCES.length)];
+  $('finPoints').textContent = '+' + (J.pointsGagnes || 0) + ' points · tu en as ' + sauvegarde.points + ' pour la boutique de fonds';
   $('btnInfini').hidden = !victoire;
   $('fin').hidden = false;
   $(victoire ? 'btnInfini' : 'btnRejouer').focus();
@@ -1939,6 +2157,9 @@ function comptabiliser(victoire) {
   if (!d.partie && J.vague > 0) { st.parties++; d.partie = true; }
   if (!d.partie) return;
   if (victoire) st.victoires++;
+  const points = (J.vaguesTenues - d.vagues) + (J.stats.boss - d.boss) * 5;
+  sauvegarde.points += points;
+  J.pointsGagnes = (J.pointsGagnes || 0) + points;
   for (const k of ['ennemis', 'boss', 'tours', 'ameliorations', 'pouvoirs', 'or']) { st[k] += J.stats[k] - d[k]; d[k] = J.stats[k]; }
   st.vagues += J.vaguesTenues - d.vagues;
   d.vagues = J.vaguesTenues;
@@ -2124,7 +2345,7 @@ $('terrSuiv').addEventListener('click', () => { ongletTerrain = (ongletTerrain +
 function partieDemo() {
   J = nouvellePartie(TERRAINS[0], true);
   [['laser', 4, 5, 1], ['canon', 6, 10, 1], ['givre', 3, 9, 0], ['rail', 11, 8, 1], ['laser', 9, 8, 2],
-    ['canon', 14, 7, 3], ['laser', 16, 7, 1], ['givre', 18, 6, 1], ['rail', 20, 5, 0], ['laser', 12, 5, 4], ['phare', 8, 9, 1], ['mine', 13, 9, 2]]
+    ['canon', 14, 7, 3], ['laser', 16, 7, 1], ['givre', 18, 6, 1], ['rail', 20, 5, 0], ['laser', 12, 5, 3], ['phare', 8, 9, 1], ['mine', 13, 9, 2]]
     .forEach(([type, c, r, niveau]) => { if (peutConstruire(c, r)) ajouterTour(type, c, r).niveau = niveau; });
   return J;
 }
@@ -2161,12 +2382,53 @@ function montrerVue(id) {
   if (id === 'vCartes') construireCartes();
   if (id === 'vProfil') afficherProfil();
   if (id === 'vClassement') afficherClassement();
+  if (id === 'vFonds') afficherFonds();
   if (id === 'vAccueil') {
     const total = totalEtoiles();
-    $('resumeProgres').textContent = (pseudo ? 'Connecté : ' + pseudo + (total ? ' · ' : '') : '') + (total ? 'Étoiles gagnées : ' + total + ' / ' + TERRAINS.length * 3 : '');
+    $('resumeProgres').textContent = [pseudo ? 'Connecté : ' + pseudo : '', total ? 'Étoiles : ' + total + ' / ' + TERRAINS.length * 3 : '', '◆ ' + sauvegarde.points + ' points'].filter(Boolean).join(' · ');
   }
   const premier = document.querySelector('#' + id + ' button');
   if (premier) premier.focus({ preventScroll: true });
+}
+
+// ==================== BOUTIQUE DE FONDS ====================
+function appliquerFond() {
+  document.querySelector('.decor').className = 'decor f-' + sauvegarde.fond;
+}
+function afficherFonds() {
+  ecrire('ptsFonds', sauvegarde.points);
+  const grille = $('grilleFonds');
+  grille.replaceChildren();
+  FONDS.forEach((f) => {
+    const possede = sauvegarde.fonds.includes(f.id), actif = sauvegarde.fond === f.id;
+    const etat = actif ? '✓ Choisi' : possede ? 'Choisir' : '◆ ' + f.prix;
+    const b = el('button', { type: 'button', classe: 'carte fond' + (actif ? ' actif' : ''), onclick: () => choisirFond(f) }, [
+      el('span', { classe: 'apercu-fond decor f-' + f.id, 'aria-hidden': 'true' }, [el('span', { classe: 'etoiles' }), el('span', { classe: 'sol' })]),
+      el('span', { classe: 'ligne' }, [el('b', { texte: f.nom }), el('span', { classe: 'prix' + (possede ? '' : sauvegarde.points >= f.prix ? ' dispo' : ' cher'), texte: etat })]),
+      el('span', { classe: 'ligne', texte: f.info })
+    ]);
+    grille.append(b);
+  });
+}
+function choisirFond(f) {
+  if (!sauvegarde.fonds.includes(f.id)) {
+    if (sauvegarde.points < f.prix) {
+      $('msgFonds').textContent = 'Il te manque ' + (f.prix - sauvegarde.points) + ' points pour « ' + f.nom + ' ». Joue encore un peu !';
+      Son.init(); Son.jouer('non');
+      return;
+    }
+    sauvegarde.points -= f.prix;
+    sauvegarde.fonds.push(f.id);
+    $('msgFonds').textContent = '« ' + f.nom + ' » acheté !';
+    Son.init(); Son.jouer('ameliorer');
+  } else {
+    $('msgFonds').textContent = '';
+    Son.init(); Son.jouer('clic');
+  }
+  sauvegarde.fond = f.id;
+  enregistrer();
+  appliquerFond();
+  afficherFonds();
 }
 
 function noteEtoiles(n) {
@@ -2227,12 +2489,20 @@ function construireAide() {
     ]));
   });
   grille.append(el('h4', { texte: 'LES SLIMES' }));
-  ['slime', 'rapide', 'blinde', 'soigneur', 'diviseur', 'boss'].forEach((type) => {
+  ['slime', 'rapide', 'sauteur', 'blinde', 'fantome', 'rageur', 'soigneur', 'diviseur'].forEach((type) => {
     const k = SLIMES[type];
     const faux = { type, x: 20, y: 22, anim: 0, lent: 0, dx: 1, dy: 0, pv: 1, max: 1, flash: 0, soinAnim: 0 };
     grille.append(el('div', { classe: 'aide-carte' }, [
-      icone(40, (g) => { if (type === 'boss') { g.translate(20, 26); g.scale(0.62, 0.62); g.translate(-20, -22); } dessinerSlime(g, faux); }),
+      icone(40, (g) => dessinerSlime(g, faux)),
       el('span', null, [el('b', { texte: k.nom }), k.info])
+    ]));
+  });
+  grille.append(el('h4', { texte: 'LES BOSS' }));
+  Object.keys(BOSS).forEach((nom) => {
+    const faux = { type: 'boss', boss: nom, geant: nom === 'roi', x: 20, y: 22, anim: 0, lent: 0, dx: 1, dy: 0, pv: 1, max: 1, flash: 0, soinAnim: 0 };
+    grille.append(el('div', { classe: 'aide-carte' }, [
+      icone(40, (g) => { g.translate(20, 26); g.scale(nom === 'roi' ? 0.5 : 0.62, nom === 'roi' ? 0.5 : 0.62); g.translate(-20, -22); dessinerSlime(g, faux); }),
+      el('span', null, [el('b', { texte: BOSS[nom].court }), BOSS[nom].info])
     ]));
   });
   grille.append(el('h4', { texte: 'ASTUCES' }));
@@ -2241,8 +2511,9 @@ function construireAide() {
     ['Vagues automatiques', 'Une nouvelle vague part toute seule 30 s après la précédente. Tu peux couper ça avec le bouton Auto (touche A).'],
     ['Appel anticipé', 'Lance la vague avant la fin du compte à rebours : tu gagnes de l’or en plus.'],
     ['Les boss', 'Le Rail est fait pour eux : il vise le plus fort et perce les armures. Le Givre les ralentit.'],
-    ['La visée', 'Chaque tour peut viser le premier, le dernier, le plus fort ou le plus proche (touche T).'],
-    ['Améliorer', 'Clique sur une tour posée : une bulle s’ouvre pour l’améliorer jusqu’au niveau 5. La flèche dorée ▲ montre les tours que tu peux payer.'],
+    ['La visée', 'Dans la bulle d’une tour, le bouton 🎯 change sa cible : le premier, le dernier, le plus fort ou le plus proche.'],
+    ['Les fantômes', 'Quand un Fantôme devient invisible, seul le Canon peut encore le toucher avec son explosion.'],
+    ['Améliorer', 'Clique sur une tour posée : une bulle s’ouvre pour l’améliorer (jusqu’au niveau 4), changer sa visée ou la vendre. La flèche dorée ▲ montre les tours que tu peux payer.'],
     ['Vendre', 'Une tour vendue rend 70 % de ce qu’elle a coûté, améliorations comprises.']
   ].forEach(([titre, txt]) => grille.append(el('div', { classe: 'aide-carte' }, [el('span', null, [el('b', { texte: titre }), txt])])));
 }
@@ -2361,7 +2632,6 @@ function majInterface() {
   const cle = !jeu ? 'rien' : [J.fini, J.choix, J.visee, J.tours.indexOf(J.selection), J.selection && J.selection.niveau, J.selection && J.selection.cible].join('|');
   if (cle !== clePanneau) { clePanneau = cle; construirePanneau(jeu); }
   if (dyn.vaincus) dyn.vaincus.textContent = J.selection ? J.selection.tues : 0;
-  if (dyn.ameliorer && J.selection) dyn.ameliorer.disabled = J.or < TOURS[J.selection.type].ameliorations[J.selection.niveau];
 }
 
 // Barre de progression : une case par vague, une couronne sur les vagues de boss.
@@ -2410,7 +2680,7 @@ function majBulle(jeu) {
   const bulle = $('bulle'), t = jeu && !J.fini && !J.enPause ? J.selection : null;
   bulle.hidden = !t;
   if (!t) return;
-  const d = TOURS[t.type], prix = d.ameliorations[t.niveau], dessous = t.y < 90;
+  const d = TOURS[t.type], prix = d.ameliorations[t.niveau], dessous = t.y < 175;
   bulle.style.left = Math.min(90, Math.max(10, t.x / W * 100)) + '%';
   bulle.style.top = ((dessous ? t.y + 30 : t.y - 28) / H * 100) + '%';
   bulle.classList.toggle('dessous', dessous);
@@ -2418,6 +2688,9 @@ function majBulle(jeu) {
   ecrire('bulleAmeliorer', prix !== undefined ? '▲ Niveau ' + (t.niveau + 2) + ' · ' + prix + ' or' : 'Niveau max ★');
   $('bulleAmeliorer').disabled = prix === undefined || J.or < prix;
   ecrire('bulleVendre', 'Vendre +' + Math.floor(t.depense * 0.7));
+  const soutien = SOUTIEN.includes(t.type);
+  $('bulleCible').hidden = soutien;
+  if (!soutien) ecrire('bulleCible', '🎯 Vise ' + LIBELLES_CIBLE[t.cible]);
 }
 
 function construirePanneau(jeu) {
@@ -2437,7 +2710,6 @@ function construirePanneau(jeu) {
       infos.push(['Dégâts', n.degats], ['Portée', n.portee], ['Tirs/s', (1 / n.cadence).toFixed(1).replace('.', ',')]);
       if (t.type === 'canon') infos.push(['Zone', n.zone]);
       if (n.ralenti) infos.push(['Ralentit', Math.round((1 - n.ralenti) * 100) + ' %']);
-      if (n.chaine) infos.push(['Chaîne', n.chaine]);
       const b = bonusPhare(t);
       if (b > 1) infos.push(['Phare', '+' + Math.round((b - 1) * 100) + ' %']);
     }
@@ -2447,15 +2719,8 @@ function construirePanneau(jeu) {
       dyn.vaincus = el('b', { texte: '0' });
       p.append(el('span', null, ['Vaincus ', dyn.vaincus]));
     }
-    const actions = el('div', { classe: 'actions' });
-    if (prix !== undefined) { dyn.ameliorer = bouton('Améliorer · ' + prix + ' or', ameliorer, 'or'); actions.append(dyn.ameliorer); }
-    else actions.append(el('span', { texte: 'Niveau max' }));
-    if (!soutien) actions.append(bouton('Vise ' + LIBELLES_CIBLE[t.cible], changerCible));
-    actions.append(bouton('Vendre · +' + Math.floor(t.depense * 0.7), vendre));
-    const fermer = bouton('✕', annuler);
-    fermer.setAttribute('aria-label', 'Fermer');
-    actions.append(fermer);
-    p.append(actions);
+    if (prix !== undefined) p.append(el('span', { classe: 'suivant' }, ['Niveau suivant : ', el('b', { texte: prix + ' or' })]));
+    else p.append(el('span', { classe: 'suivant', texte: 'Niveau max ★' }));
   } else if (J.visee) {
     p.append(el('span', null, [el('b', { texte: 'Météore' }), ' : clique sur le plateau là où il doit tomber.']));
     p.append(el('div', { classe: 'actions' }, [bouton('Annuler', annuler)]));
@@ -2465,7 +2730,7 @@ function construirePanneau(jeu) {
   } else if (J.fini) {
     p.append(el('span', { texte: 'Partie terminée.' }));
   } else {
-    p.append(el('span', { texte: 'Choisis une tour dans la boutique, puis clique sur le plateau. Clique sur une tour déjà posée pour l’améliorer, changer sa visée ou la vendre.' }));
+    p.append(el('span', { texte: 'Choisis une tour en bas, puis clique sur une case libre. Clique sur une tour posée pour l’améliorer.' }));
   }
 }
 
@@ -2537,6 +2802,7 @@ $('btnVague').addEventListener('click', () => lancerVague(true));
 $('btnAuto').addEventListener('click', basculerAuto);
 $('bulleAmeliorer').addEventListener('click', ameliorer);
 $('bulleVendre').addEventListener('click', vendre);
+$('bulleCible').addEventListener('click', changerCible);
 $('btnVitesse').addEventListener('click', changerVitesse);
 $('btnPause').addEventListener('click', () => basculerPause());
 $('btnSon').addEventListener('click', basculerSon);
@@ -2574,6 +2840,7 @@ function boucle(maintenant) {
   requestAnimationFrame(boucle);
 }
 
+appliquerFond();
 construireBoutique();
 construireAide();
 demarrerEnLigne();
