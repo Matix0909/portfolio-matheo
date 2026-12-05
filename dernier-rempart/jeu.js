@@ -71,79 +71,73 @@ const DELAI_AUTO = 30; // secondes entre deux vagues en mode automatique
 // ==================== LES TOURS ====================
 const TOURS = {
   laser: {
-    nom: 'Laser', cout: 50, ameliorations: [45, 85], couleur: '#46f2ff',
+    nom: 'Laser', cout: 50, ameliorations: [45, 85, 130, 190], couleur: '#46f2ff',
     info: 'Tire très vite sur un seul slime. Pas cher : idéal pour commencer.',
     niveaux: [
       { degats: 7, portee: 120, cadence: 0.4 },
       { degats: 12, portee: 135, cadence: 0.33 },
-      { degats: 20, portee: 150, cadence: 0.26 }
+      { degats: 20, portee: 150, cadence: 0.26 },
+      { degats: 30, portee: 160, cadence: 0.22 },
+      { degats: 44, portee: 170, cadence: 0.18 }
     ]
   },
   canon: {
-    nom: 'Canon', cout: 90, ameliorations: [80, 130], couleur: '#ff9a3c',
+    nom: 'Canon', cout: 90, ameliorations: [80, 130, 190, 260], couleur: '#ff9a3c',
     info: 'Un boulet explosif qui touche tout un groupe. Parfait contre les Blindés.',
     niveaux: [
       { degats: 24, portee: 105, cadence: 1.3, zone: 48 },
       { degats: 40, portee: 115, cadence: 1.15, zone: 56 },
-      { degats: 66, portee: 125, cadence: 1.0, zone: 66 }
+      { degats: 66, portee: 125, cadence: 1.0, zone: 66 },
+      { degats: 100, portee: 135, cadence: 0.9, zone: 74 },
+      { degats: 150, portee: 145, cadence: 0.8, zone: 84 }
     ]
   },
   givre: {
-    nom: 'Givre', cout: 70, ameliorations: [60, 100], couleur: '#9fe8ff',
-    info: 'Ralentit les slimes touchés. Au niveau 3, gèle toute une zone.',
+    nom: 'Givre', cout: 70, ameliorations: [60, 100, 150, 210], couleur: '#9fe8ff',
+    info: 'Ralentit les slimes touchés. À partir du niveau 3, gèle toute une zone.',
     niveaux: [
       { degats: 3, portee: 100, cadence: 0.8, ralenti: 0.55, duree: 1.5 },
       { degats: 6, portee: 110, cadence: 0.7, ralenti: 0.45, duree: 1.8 },
-      { degats: 10, portee: 125, cadence: 0.6, ralenti: 0.35, duree: 2.2, zone: 50 }
-    ]
-  },
-  eclair: {
-    nom: 'Éclair', cout: 120, ameliorations: [100, 160], couleur: '#c77dff',
-    info: 'La foudre saute d’un slime à l’autre et traverse les armures.',
-    niveaux: [
-      { degats: 16, portee: 110, cadence: 1.1, chaine: 3 },
-      { degats: 26, portee: 120, cadence: 1.0, chaine: 4 },
-      { degats: 40, portee: 135, cadence: 0.85, chaine: 6 }
+      { degats: 10, portee: 125, cadence: 0.6, ralenti: 0.35, duree: 2.2, zone: 50 },
+      { degats: 15, portee: 135, cadence: 0.55, ralenti: 0.3, duree: 2.5, zone: 58 },
+      { degats: 22, portee: 145, cadence: 0.5, ralenti: 0.25, duree: 3, zone: 66 }
     ]
   },
   rail: {
-    nom: 'Rail', cout: 140, ameliorations: [110, 170], couleur: '#5dff9b',
+    nom: 'Rail', cout: 140, ameliorations: [110, 170, 240, 330], couleur: '#5dff9b',
     info: 'Tireur d’élite : très longue portée, gros dégâts, perce les armures. Vise le plus fort.',
     niveaux: [
       { degats: 45, portee: 190, cadence: 2.2 },
       { degats: 80, portee: 215, cadence: 2.0 },
-      { degats: 130, portee: 240, cadence: 1.7 }
-    ]
-  },
-  acide: {
-    nom: 'Acide', cout: 80, ameliorations: [70, 110], couleur: '#b6ff3c',
-    info: 'Empoisonne les slimes : le poison fait des dégâts chaque seconde et traverse les armures.',
-    niveaux: [
-      { degats: 4, poison: 7, duree: 3, portee: 110, cadence: 1.0 },
-      { degats: 6, poison: 12, duree: 3.5, portee: 120, cadence: 0.9 },
-      { degats: 9, poison: 20, duree: 4, portee: 130, cadence: 0.8, zone: 45 }
+      { degats: 130, portee: 240, cadence: 1.7 },
+      { degats: 200, portee: 260, cadence: 1.5 },
+      { degats: 300, portee: 280, cadence: 1.3 }
     ]
   },
   phare: {
-    nom: 'Phare', cout: 100, ameliorations: [90, 140], couleur: '#ffd166',
+    nom: 'Phare', cout: 100, ameliorations: [90, 140, 200, 280], couleur: '#ffd166',
     info: 'Ne tire pas, mais renforce les tours autour de lui : elles font plus de dégâts.',
     niveaux: [
       { portee: 95, bonus: 0.2 },
       { portee: 110, bonus: 0.3 },
-      { portee: 125, bonus: 0.45 }
+      { portee: 125, bonus: 0.45 },
+      { portee: 135, bonus: 0.55 },
+      { portee: 150, bonus: 0.7 }
     ]
   },
   mine: {
-    nom: 'Mine d’or', cout: 120, ameliorations: [100, 150], couleur: '#ffb347',
+    nom: 'Mine d’or', cout: 120, ameliorations: [100, 150, 220, 300], couleur: '#ffb347',
     info: 'Ne tire pas : rapporte de l’or à chaque nouvelle vague. À poser tôt !',
     niveaux: [
       { gain: 25 },
       { gain: 45 },
-      { gain: 70 }
+      { gain: 70 },
+      { gain: 100 },
+      { gain: 140 }
     ]
   }
 };
-const ORDRE_TOURS = ['laser', 'canon', 'givre', 'eclair', 'rail', 'acide', 'phare', 'mine'];
+const ORDRE_TOURS = ['laser', 'canon', 'givre', 'rail', 'phare', 'mine'];
 const SOUTIEN = ['phare', 'mine']; // tours qui ne tirent pas
 
 // ==================== LES POUVOIRS ====================
@@ -286,7 +280,7 @@ function preparerTerrain(t) {
   const surPiste = (c, r) => t.cases.has(c + ',' + r);
   t.decor = new Map();
   const libre = (c, r) => c >= 0 && r >= 0 && c < COLS && r < ROWS && !surPiste(c, r) && !t.decor.has(c + ',' + r);
-  // Le village à protéger : deux maisons tout près du Cristal
+  // Le village à protéger : deux maisons et un puits tout près du Cristal
   const cx = Math.floor(t.cristal.x / T), cy = Math.floor(t.cristal.y / T), proches = [];
   for (let c = cx - 3; c <= cx + 3; c++) {
     for (let r = cy - 3; r <= cy + 3; r++) {
@@ -294,10 +288,10 @@ function preparerTerrain(t) {
       if (d >= 1.4 && libre(c, r)) proches.push([d + rnd() * 0.6, c, r]);
     }
   }
-  proches.sort((a, b) => a[0] - b[0]).slice(0, 2).forEach(([, c, r]) => t.decor.set(c + ',' + r, 'maison'));
+  proches.sort((a, b) => a[0] - b[0]).slice(0, 3).forEach(([, c, r], i) => t.decor.set(c + ',' + r, i < 2 ? 'maison' : 'puits'));
   // Les gros décors du thème (jamais collés à la piste, pour garder les bonnes places aux tours)
   let essais = 0;
-  while (t.decor.size < 24 && essais++ < 4000) {
+  while (t.decor.size < 31 && essais++ < 5000) {
     const c = Math.floor(rnd() * COLS), r = Math.floor(rnd() * ROWS);
     if (!libre(c, r)) continue;
     if (surPiste(c + 1, r) || surPiste(c - 1, r) || surPiste(c, r + 1) || surPiste(c, r - 1)) continue;
@@ -305,7 +299,7 @@ function preparerTerrain(t) {
   }
   // Les petits détails : juste dessinés, on peut construire par-dessus
   t.details = [];
-  for (let i = 0; i < 170; i++) {
+  for (let i = 0; i < 260; i++) {
     const x = rnd() * W, y = rnd() * H, c = Math.floor(x / T), r = Math.floor(y / T);
     if (!surPiste(c, r) && !t.decor.has(c + ',' + r)) t.details.push({ x, y, v: rnd() });
   }
@@ -410,14 +404,14 @@ function dessinerFond(t, rnd) {
 // Chaque terrain a son thème. Les gros décors occupent une case (on ne peut pas construire dessus),
 // les petits détails sont seulement dessinés sur le sol.
 const THEMES = {
-  vallee: { gros: ['arbre', 'arbre', 'champignons', 'lanterne', 'roc', 'fleurs', 'arbre', 'fleurs'], detail: 'herbe', ambiance: 'lucioles' },
-  marais: { gros: ['mare', 'mare', 'roseaux', 'tronc', 'champignons', 'roseaux', 'arbre'], detail: 'roseau', ambiance: 'lucioles' },
-  canyon: { gros: ['roc', 'roc', 'cactus', 'cactus', 'cristal', 'tronc'], detail: 'cailloux', ambiance: 'poussiere' },
-  ruines: { gros: ['colonne', 'colonne', 'statue', 'mur', 'arbre', 'lanterne'], detail: 'dalles', ambiance: 'lucioles' },
-  breche: { gros: ['cristal', 'cristal', 'mur', 'roc', 'statue', 'champignons'], detail: 'eclats', ambiance: 'etincelles' },
-  volcan: { gros: ['lave', 'lave', 'fumerolle', 'obsidienne', 'roc', 'fumerolle'], detail: 'braises', ambiance: 'braises' }
+  vallee: { gros: ['arbre', 'arbre', 'champignons', 'lanterne', 'roc', 'fleurs', 'arbre', 'fleurs', 'buisson', 'souche', 'buisson'], detail: 'herbe', ambiance: 'lucioles' },
+  marais: { gros: ['mare', 'mare', 'roseaux', 'tronc', 'champignons', 'roseaux', 'arbre', 'souche', 'buisson'], detail: 'roseau', ambiance: 'lucioles' },
+  canyon: { gros: ['roc', 'roc', 'cactus', 'cactus', 'cristal', 'tronc', 'stalagmite', 'geode'], detail: 'cailloux', ambiance: 'poussiere' },
+  ruines: { gros: ['colonne', 'colonne', 'statue', 'mur', 'arbre', 'lanterne', 'buisson', 'souche'], detail: 'dalles', ambiance: 'lucioles' },
+  breche: { gros: ['cristal', 'cristal', 'mur', 'roc', 'statue', 'champignons', 'geode', 'geode'], detail: 'eclats', ambiance: 'etincelles' },
+  volcan: { gros: ['lave', 'lave', 'fumerolle', 'obsidienne', 'roc', 'fumerolle', 'stalagmite'], detail: 'braises', ambiance: 'braises' }
 };
-const DECORS_ANIMES = ['lanterne', 'mare', 'lave', 'fumerolle', 'statue', 'maison', 'champignons'];
+const DECORS_ANIMES = ['lanterne', 'mare', 'lave', 'fumerolle', 'statue', 'maison', 'champignons', 'geode'];
 
 function dessinerDetail(g, type, x, y, v, teinte) {
   g.save();
@@ -656,6 +650,53 @@ function dessinerDecor(g, type, x, y, rnd, teinte) {
     g.fillStyle = '#2a1a1e'; g.fill();
     g.strokeStyle = 'rgba(255,106,60,.35)'; g.lineWidth = 1.2; g.stroke();
     ellipse(g, x, y - 7, 5, 2.2, '#ff6a1a');
+  } else if (type === 'buisson') {
+    [[-7, 3, 8], [6, 4, 8], [0, -3, 9]].forEach(([dx, dy, r]) => { g.beginPath(); g.arc(x + dx, y + dy, r, 0, TAU); g.fillStyle = '#1d6f5a'; g.fill(); });
+    [[-8, 0, 4], [3, -6, 4], [7, 2, 3]].forEach(([dx, dy, r]) => { g.beginPath(); g.arc(x + dx, y + dy, r, 0, TAU); g.fillStyle = '#2fae7a'; g.fill(); });
+    g.fillStyle = '#ff5a6a';
+    [[-3, 3], [5, -1], [1, 7], [-7, -3]].forEach(([dx, dy]) => { g.beginPath(); g.arc(x + dx, y + dy, 1.6, 0, TAU); g.fill(); });
+  } else if (type === 'souche') {
+    ellipse(g, x, y + 7, 11, 5, '#3a2618');
+    g.fillStyle = '#4a2f25';
+    g.fillRect(x - 11, y - 2, 22, 9);
+    ellipse(g, x, y - 2, 11, 5, '#b38455');
+    g.strokeStyle = '#6b4226';
+    g.lineWidth = 1;
+    g.beginPath(); g.ellipse(x, y - 2, 6, 2.6, 0, 0, TAU); g.stroke();
+    g.beginPath(); g.ellipse(x, y - 2, 2.5, 1.1, 0, 0, TAU); g.stroke();
+    g.fillStyle = '#e8e4ff';
+    g.fillRect(x + 9, y + 2, 2, 4);
+    g.beginPath(); g.ellipse(x + 10, y + 2, 3.5, 2.4, 0, Math.PI, TAU); g.fillStyle = '#ff7ac8'; g.fill();
+  } else if (type === 'puits') {
+    ellipse(g, x, y + 7, 13, 6, '#3b3570');
+    ellipse(g, x, y + 4, 13, 6, '#5a5590');
+    ellipse(g, x, y + 4, 9, 4, '#0a1630');
+    g.fillStyle = '#6b4226';
+    g.fillRect(x - 12, y - 16, 3, 20);
+    g.fillRect(x + 9, y - 16, 3, 20);
+    g.beginPath(); g.moveTo(x - 15, y - 15); g.lineTo(x, y - 23); g.lineTo(x + 15, y - 15); g.closePath();
+    g.fillStyle = '#c0395a'; g.fill();
+    g.strokeStyle = '#d6c9a8'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x, y - 15); g.lineTo(x, y - 4); g.stroke();
+    g.fillStyle = '#8a5a2b';
+    g.fillRect(x - 2.5, y - 5, 5, 4);
+  } else if (type === 'geode') {
+    ellipse(g, x, y + 4, 14, 10, '#2a2050');
+    ellipse(g, x, y + 3, 10, 7, '#140c2a');
+    g.shadowColor = '#c77dff';
+    g.shadowBlur = 10;
+    for (let i = 0; i < 7; i++) {
+      const a = i / 7 * TAU, px = x + Math.cos(a) * 6, py = y + 3 + Math.sin(a) * 4;
+      g.beginPath(); g.moveTo(px, py - 4); g.lineTo(px + 2, py); g.lineTo(px, py + 2); g.lineTo(px - 2, py); g.closePath();
+      g.fillStyle = i % 2 ? '#c77dff' : '#ff4fb8'; g.fill();
+    }
+  } else if (type === 'stalagmite') {
+    [[-7, 10, 5, 16], [5, 10, 6, 24], [0, 12, 4, 12]].forEach(([dx, dy, l, h]) => {
+      g.beginPath(); g.moveTo(x + dx - l, y + dy); g.lineTo(x + dx, y + dy - h); g.lineTo(x + dx + l, y + dy); g.closePath();
+      const d = g.createLinearGradient(x + dx - l, 0, x + dx + l, 0);
+      d.addColorStop(0, '#8a6a7a'); d.addColorStop(1, '#3a2a3a');
+      g.fillStyle = d; g.fill();
+    });
   } else if (type === 'obsidienne') {
     [[-6, 8, 5, 18, -0.2], [5, 9, 4, 13, 0.35], [0, 10, 6, 22, 0.05]].forEach(([dx, dy, l, h, a]) => {
       g.save();
@@ -678,6 +719,7 @@ function dessinerAmbiance(c, t, temps) {
     else if (a.type === 'maison') lueur(c, a.x + 6, a.y + 4, '#ffd166', 14, 0.55 + s * 0.15);
     else if (a.type === 'champignons') lueur(c, a.x, a.y, '#9d7bff', 22, 0.25 + s * 0.1);
     else if (a.type === 'statue') lueur(c, a.x, a.y - 8, t.teinte, 20, 0.3 + s * 0.2);
+    else if (a.type === 'geode') lueur(c, a.x, a.y + 3, '#c77dff', 18, 0.25 + s * 0.15);
     else if (a.type === 'lave') {
       lueur(c, a.x, a.y + 2, '#ff6a1a', 30 + s * 4, 0.45);
       const k = (temps * 0.7 + a.phase) % 1;
@@ -734,6 +776,20 @@ function dessinerTour(c, type, x, y, angle, niveau, temps, recul, eclat) {
   hexagone(c, x, y, 11.5);
   c.fillStyle = '#261f5e';
   c.fill();
+  // Aux niveaux 4 et 5, la tour gagne un anneau doré (et un deuxième au niveau 5)
+  if (niveau >= 3) {
+    hexagone(c, x, y, 20.5);
+    c.strokeStyle = rgba('#ffd166', 0.85);
+    c.lineWidth = 1.6;
+    c.stroke();
+  }
+  if (niveau >= 4) {
+    lueur(c, x, y, '#ffd166', 34, 0.22);
+    hexagone(c, x, y, 23.5);
+    c.strokeStyle = rgba('#ffd166', 0.45);
+    c.lineWidth = 1.2;
+    c.stroke();
+  }
 
   c.save();
   c.translate(x, y);
@@ -775,19 +831,6 @@ function dessinerTour(c, type, x, y, angle, niveau, temps, recul, eclat) {
     c.stroke();
     c.beginPath(); c.arc(0, 0, 3.6, 0, TAU);
     c.fillStyle = coul; c.fill();
-  } else if (type === 'acide') {
-    c.rotate(angle);
-    c.fillStyle = '#2b3a1a';
-    c.fillRect(2, -4, 14, 8);
-    c.fillStyle = coul;
-    c.fillRect(13, -4.5, 4, 9);
-    c.beginPath(); c.arc(0, 0, 8, 0, TAU);
-    c.fillStyle = '#1e2a12'; c.fill();
-    c.strokeStyle = coul; c.lineWidth = 1.5; c.stroke();
-    c.beginPath(); c.arc(0, 0, 5.5, 0, TAU);
-    c.fillStyle = rgba(coul, 0.85); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.7)';
-    c.beginPath(); c.arc(-1.5 + Math.sin(temps * 3) * 1, -1.5, 1.4, 0, TAU); c.arc(1.8, 1 + Math.cos(temps * 2.5), 1, 0, TAU); c.fill();
   } else if (type === 'phare') {
     c.save();
     c.rotate(temps * 1.2);
@@ -836,36 +879,13 @@ function dessinerTour(c, type, x, y, angle, niveau, temps, recul, eclat) {
     c.strokeRect(-7, -6, 14, 12);
     c.beginPath(); c.arc(0, 0, 3, 0, TAU);
     c.fillStyle = coul; c.fill();
-  } else {
-    c.strokeStyle = coul;
-    c.lineWidth = 2;
-    for (let i = 0; i < 3; i++) {
-      c.beginPath();
-      c.ellipse(0, 6 - i * 5, 8 - i, 3, 0, 0, TAU);
-      c.stroke();
-    }
-    lueur(c, 0, -10, coul, 16 + Math.sin(temps * 6) * 2, 0.9);
-    c.beginPath(); c.arc(0, -10, 5.5, 0, TAU);
-    c.fillStyle = '#f6e9ff'; c.fill();
-    if (eclat > 0) {
-      c.strokeStyle = '#f6e9ff';
-      c.lineWidth = 1.5;
-      c.beginPath();
-      for (let i = 0; i < 3; i++) {
-        const a = Math.random() * TAU;
-        c.moveTo(0, -10);
-        c.lineTo(Math.cos(a) * 8 + (Math.random() - 0.5) * 4, -10 + Math.sin(a) * 8);
-        c.lineTo(Math.cos(a) * 14, -10 + Math.sin(a) * 14);
-      }
-      c.stroke();
-    }
   }
   c.restore();
 
   for (let i = 0; i <= niveau; i++) {
-    const px = x + (i - niveau / 2) * 8, py = y + 20;
+    const px = x + (i - niveau / 2) * 7, py = y + 20;
     c.beginPath();
-    c.moveTo(px, py - 3.5); c.lineTo(px + 3.5, py); c.lineTo(px, py + 3.5); c.lineTo(px - 3.5, py);
+    c.moveTo(px, py - 3.2); c.lineTo(px + 3.2, py); c.lineTo(px, py + 3.2); c.lineTo(px - 3.2, py);
     c.closePath();
     c.fillStyle = '#ffd166'; c.fill();
     c.strokeStyle = '#6b420c'; c.lineWidth = 1; c.stroke();
@@ -935,13 +955,6 @@ function dessinerSlime(c, s) {
     if (s.geant) {
       c.fillStyle = '#ff4fb8';
       c.beginPath(); c.arc(0, -r * 0.85, 3, 0, TAU); c.fill();
-    }
-  }
-  if (s.poisonT > 0) {
-    c.fillStyle = 'rgba(182,255,60,.8)';
-    for (let i = 0; i < 3; i++) {
-      const k = (s.anim * 1.5 + i / 3) % 1;
-      c.beginPath(); c.arc((i - 1) * r * 0.45, -r * 0.6 - k * r * 0.8, 1.5 + (1 - k) * 1.5, 0, TAU); c.fill();
     }
   }
   if (s.flash > 0) {
@@ -1098,7 +1111,7 @@ function creerSlime(type, mult, d, geant, piste, vague) {
     type, pv, max: pv, mult, d, geant: !!geant, piste, vague,
     armure: type === 'boss' ? (vague >= 10 ? 2 : 0) : SLIMES[type].armure,
     x: 0, y: 0, dx: 1, dy: 0, lent: 0, facteur: 1,
-    anim: Math.random() * 6, flash: 0, soin: 1, soinAnim: 0, poison: 0, poisonT: 0, poisonTour: null
+    anim: Math.random() * 6, flash: 0, soin: 1, soinAnim: 0
   };
   placer(s);
   J.slimes.push(s);
@@ -1149,7 +1162,7 @@ function construire(c, r) {
 
 function ameliorer() {
   const t = J && J.selection;
-  if (!t || t.niveau >= 2) return;
+  if (!t || t.niveau >= TOURS[t.type].niveaux.length - 1) return;
   const prix = TOURS[t.type].ameliorations[t.niveau];
   if (J.or < prix) { Son.jouer('non'); return; }
   J.or -= prix;
@@ -1329,13 +1342,6 @@ function deplacerSlimes(dt) {
     s.flash = Math.max(0, s.flash - dt);
     s.soinAnim = Math.max(0, s.soinAnim - dt);
     if (s.lent > 0) s.lent -= dt;
-    if (s.poisonT > 0) {
-      s.poisonT -= dt;
-      const flash = s.flash;
-      toucher(s, s.poison * dt, true, s.poisonTour);
-      s.flash = flash;
-      if (s.pv <= 0) continue;
-    }
     s.d += k.vitesse * (s.lent > 0 ? s.facteur : 1) * dt;
     placer(s);
     if (s.type === 'soigneur' && (s.soin -= dt) <= 0) { s.soin = 1; soigner(s); }
@@ -1411,14 +1417,13 @@ function tirsDesTours(dt) {
     tour.angle = Math.atan2(cible.y - tour.y, cible.x - tour.x);
     if (tour.recharge > 0) continue;
     tour.recharge = niv.cadence;
-    if (tour.type === 'eclair') { lancerEclair(tour, cible, niv); continue; }
     if (tour.type === 'rail') { tirRail(tour, cible, niv); continue; }
     const bonus = bonusPhare(tour);
     J.tirs.push({
-      type: tour.type, tour, niv, cible, degats: niv.degats * bonus, poison: (niv.poison || 0) * bonus,
+      type: tour.type, tour, niv, cible, degats: niv.degats * bonus,
       x: tour.x + Math.cos(tour.angle) * 16, y: tour.y + Math.sin(tour.angle) * 16,
       cx: cible.x, cy: cible.y, vx: 0, vy: 0, angle: 0,
-      vitesse: tour.type === 'laser' ? 720 : tour.type === 'canon' ? 330 : tour.type === 'acide' ? 380 : 440
+      vitesse: tour.type === 'laser' ? 720 : tour.type === 'canon' ? 330 : 440
     });
     tour.recul = 1;
     Son.jouer(tour.type);
@@ -1433,42 +1438,6 @@ function tirRail(tour, cible, niv) {
   tour.recul = 1;
   toucher(cible, niv.degats * bonusPhare(tour), true, tour);
   Son.jouer('rail');
-}
-
-// La foudre touche une première cible puis saute vers le slime le plus proche
-function lancerEclair(tour, premiere, niv) {
-  const touches = [premiere];
-  let derniere = premiere;
-  while (touches.length < niv.chaine) {
-    let proche = null, dmin = 90;
-    for (const s of J.slimes) {
-      if (s.pv <= 0 || touches.includes(s)) continue;
-      const d = Math.hypot(s.x - derniere.x, s.y - derniere.y);
-      if (d < dmin) { dmin = d; proche = s; }
-    }
-    if (!proche) break;
-    touches.push(proche);
-    derniere = proche;
-  }
-  const points = [{ x: tour.x, y: tour.y - 10 }].concat(touches.map((s) => ({ x: s.x, y: s.y })));
-  J.arcs.push({ points: zigzag(points), vie: 0.2, max: 0.2 });
-  const bonus = bonusPhare(tour);
-  touches.forEach((s, i) => toucher(s, niv.degats * bonus * Math.pow(0.85, i), true, tour));
-  tour.eclat = 0.2;
-  Son.jouer('eclair');
-}
-function zigzag(points) {
-  const out = [points[0]];
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1], b = points[i], n = 5;
-    const nx = -(b.y - a.y), ny = b.x - a.x, l = Math.hypot(nx, ny) || 1;
-    for (let k = 1; k < n; k++) {
-      const e = (Math.random() - 0.5) * 14;
-      out.push({ x: a.x + (b.x - a.x) * k / n + nx / l * e, y: a.y + (b.y - a.y) * k / n + ny / l * e });
-    }
-    out.push(b);
-  }
-  return out;
 }
 
 function majProjectiles(dt) {
@@ -1509,18 +1478,6 @@ function impact(p) {
     });
     if (niv.zone) anneau(p.cx, p.cy, '#9fe8ff', niv.zone);
     eclaboussure(p.cx, p.cy, '#c8f4ff', 5);
-  } else if (p.type === 'acide') {
-    const cibles = niv.zone
-      ? J.slimes.filter((s) => Math.hypot(s.x - p.cx, s.y - p.cy) <= niv.zone)
-      : (p.cible.pv > 0 ? [p.cible] : []);
-    cibles.forEach((s) => {
-      // Le poison ne s'additionne pas : on garde le plus fort et on relance sa durée
-      if (s.poisonT <= 0 || p.poison >= s.poison) { s.poison = p.poison; s.poisonTour = p.tour; }
-      s.poisonT = Math.max(s.poisonT || 0, niv.duree);
-      toucher(s, p.degats, false, p.tour);
-    });
-    if (niv.zone) anneau(p.cx, p.cy, '#b6ff3c', niv.zone);
-    eclaboussure(p.cx, p.cy, '#b6ff3c', 6);
   } else if (p.cible.pv > 0) {
     toucher(p.cible, p.degats, false, p.tour);
     eclaboussure(p.cx, p.cy, '#46f2ff', 3);
@@ -1684,6 +1641,7 @@ function dessiner() {
   dessinerAides(c);
 
   [...J.tours].sort((a, b) => a.y - b.y).forEach((tr) => dessinerTour(c, tr.type, tr.x, tr.y, tr.angle, tr.niveau, J.temps, tr.recul, tr.eclat));
+  dessinerFlechesAmelioration(c);
   [...J.slimes].sort((a, b) => a.y - b.y).forEach((s) => dessinerSlime(c, s));
 
   for (const p of J.tirs) {
@@ -1748,6 +1706,22 @@ function dessiner() {
   dessinerPouvoirs(c);
   c.restore();
   dessinerBanniere(c);
+}
+
+// Petite flèche dorée au-dessus des tours qu'on peut améliorer avec l'or qu'on a
+function dessinerFlechesAmelioration(c) {
+  if (J.demo || J.fini) return;
+  for (const t of J.tours) {
+    const prix = TOURS[t.type].ameliorations[t.niveau];
+    if (prix === undefined || J.or < prix) continue;
+    const x = t.x + 14, y = t.y - 24 - Math.abs(Math.sin(J.temps * 4 + t.x)) * 3;
+    lueur(c, x, y, '#ffd166', 10, 0.6);
+    c.beginPath();
+    c.moveTo(x, y - 5); c.lineTo(x + 5, y + 1); c.lineTo(x + 2, y + 1); c.lineTo(x + 2, y + 5); c.lineTo(x - 2, y + 5); c.lineTo(x - 2, y + 1); c.lineTo(x - 5, y + 1);
+    c.closePath();
+    c.fillStyle = '#ffd166'; c.fill();
+    c.strokeStyle = '#6b420c'; c.lineWidth = 1; c.stroke();
+  }
 }
 
 // Cercle de portée et case visée pendant qu'on pose une tour, ou autour de la tour choisie
@@ -1861,7 +1835,6 @@ const Son = {
       case 'canon': n(160, 0.12, 'triangle', 0.12, 70); break;
       case 'boum': this.bruit(0.3, 0.22, 700); n(90, 0.25, 'sine', 0.2, 40); break;
       case 'givre': n(1500, 0.09, 'triangle', 0.05, 2200); break;
-      case 'eclair': this.bruit(0.14, 0.12, 3500); n(220, 0.1, 'sawtooth', 0.05, 1400); break;
       case 'rail': n(1800, 0.18, 'sawtooth', 0.05, 200); this.bruit(0.1, 0.08, 5000); break;
       case 'tic': n(1200, 0.04, 'triangle', 0.04); break;
       case 'piece': n(988, 0.06, 'square', 0.035); n(1319, 0.12, 'square', 0.035, 0, 0.06); break;
@@ -1925,7 +1898,8 @@ function finPartie(victoire) {
 }
 
 const ASTUCES = [
-  'Astuce : le Canon est parfait contre les Blindés, et l’Éclair traverse leur armure.',
+  'Astuce : le Canon est parfait contre les Blindés, et le Rail traverse leur armure.',
+  'Astuce : clique sur une tour pour l’améliorer. Une flèche dorée apparaît quand tu as assez d’or.',
   'Astuce : une tour posée dans un virage tire bien plus longtemps sur chaque slime.',
   'Astuce : vise les Soigneurs en premier, sinon ils soignent tout le groupe.',
   'Astuce : le Givre ralentit les slimes, les autres tours ont donc plus de temps pour tirer.',
@@ -2149,8 +2123,8 @@ $('terrSuiv').addEventListener('click', () => { ongletTerrain = (ongletTerrain +
 // ==================== MENUS ====================
 function partieDemo() {
   J = nouvellePartie(TERRAINS[0], true);
-  [['laser', 4, 5, 1], ['canon', 6, 10, 1], ['givre', 3, 9, 0], ['eclair', 11, 8, 1], ['laser', 9, 8, 2],
-    ['canon', 14, 7, 0], ['laser', 16, 7, 1], ['givre', 18, 6, 1], ['eclair', 20, 5, 0], ['laser', 12, 5, 0], ['phare', 8, 9, 1], ['acide', 13, 9, 1]]
+  [['laser', 4, 5, 1], ['canon', 6, 10, 1], ['givre', 3, 9, 0], ['rail', 11, 8, 1], ['laser', 9, 8, 2],
+    ['canon', 14, 7, 3], ['laser', 16, 7, 1], ['givre', 18, 6, 1], ['rail', 20, 5, 0], ['laser', 12, 5, 4], ['phare', 8, 9, 1], ['mine', 13, 9, 2]]
     .forEach(([type, c, r, niveau]) => { if (peutConstruire(c, r)) ajouterTour(type, c, r).niveau = niveau; });
   return J;
 }
@@ -2268,6 +2242,7 @@ function construireAide() {
     ['Appel anticipé', 'Lance la vague avant la fin du compte à rebours : tu gagnes de l’or en plus.'],
     ['Les boss', 'Le Rail est fait pour eux : il vise le plus fort et perce les armures. Le Givre les ralentit.'],
     ['La visée', 'Chaque tour peut viser le premier, le dernier, le plus fort ou le plus proche (touche T).'],
+    ['Améliorer', 'Clique sur une tour posée : une bulle s’ouvre pour l’améliorer jusqu’au niveau 5. La flèche dorée ▲ montre les tours que tu peux payer.'],
     ['Vendre', 'Une tour vendue rend 70 % de ce qu’elle a coûté, améliorations comprises.']
   ].forEach(([titre, txt]) => grille.append(el('div', { classe: 'aide-carte' }, [el('span', null, [el('b', { texte: titre }), txt])])));
 }
@@ -2381,6 +2356,7 @@ function majInterface() {
   ecrire('apercuVague', apercu);
   bv.disabled = bloque;
   majProgression(jeu);
+  majBulle(jeu);
 
   const cle = !jeu ? 'rien' : [J.fini, J.choix, J.visee, J.tours.indexOf(J.selection), J.selection && J.selection.niveau, J.selection && J.selection.cible].join('|');
   if (cle !== clePanneau) { clePanneau = cle; construirePanneau(jeu); }
@@ -2429,6 +2405,21 @@ function majProgression(jeu) {
   ecrire('pCompte', etat);
 }
 
+// Bulle posée sur la tour choisie : améliorer ou vendre sans chercher le bouton en bas
+function majBulle(jeu) {
+  const bulle = $('bulle'), t = jeu && !J.fini && !J.enPause ? J.selection : null;
+  bulle.hidden = !t;
+  if (!t) return;
+  const d = TOURS[t.type], prix = d.ameliorations[t.niveau], dessous = t.y < 90;
+  bulle.style.left = Math.min(90, Math.max(10, t.x / W * 100)) + '%';
+  bulle.style.top = ((dessous ? t.y + 30 : t.y - 28) / H * 100) + '%';
+  bulle.classList.toggle('dessous', dessous);
+  ecrire('bulleTitre', d.nom + ' · niv. ' + (t.niveau + 1));
+  ecrire('bulleAmeliorer', prix !== undefined ? '▲ Niveau ' + (t.niveau + 2) + ' · ' + prix + ' or' : 'Niveau max ★');
+  $('bulleAmeliorer').disabled = prix === undefined || J.or < prix;
+  ecrire('bulleVendre', 'Vendre +' + Math.floor(t.depense * 0.7));
+}
+
 function construirePanneau(jeu) {
   const p = $('panneau');
   p.replaceChildren();
@@ -2439,12 +2430,11 @@ function construirePanneau(jeu) {
   if (t) {
     const d = TOURS[t.type], n = d.niveaux[t.niveau], prix = d.ameliorations[t.niveau];
     const soutien = SOUTIEN.includes(t.type);
-    const infos = [['Niveau', (t.niveau + 1) + '/3']];
+    const infos = [['Niveau', (t.niveau + 1) + '/' + d.niveaux.length]];
     if (t.type === 'phare') infos.push(['Portée', n.portee], ['Bonus de dégâts', '+' + Math.round(n.bonus * 100) + ' %']);
     else if (t.type === 'mine') infos.push(['Or par vague', '+' + n.gain]);
     else {
       infos.push(['Dégâts', n.degats], ['Portée', n.portee], ['Tirs/s', (1 / n.cadence).toFixed(1).replace('.', ',')]);
-      if (n.poison) infos.push(['Poison', n.poison + '/s']);
       if (t.type === 'canon') infos.push(['Zone', n.zone]);
       if (n.ralenti) infos.push(['Ralentit', Math.round((1 - n.ralenti) * 100) + ' %']);
       if (n.chaine) infos.push(['Chaîne', n.chaine]);
@@ -2516,7 +2506,7 @@ document.addEventListener('keydown', (e) => {
   if (touche === 'Escape') { if (!annuler()) basculerPause(); return; }
   if (touche === 'p') { basculerPause(); return; }
   if (J.enPause) return;
-  if (touche >= '1' && touche <= '8') choisirTour(ORDRE_TOURS[+touche - 1]);
+  if (touche >= '1' && touche <= String(ORDRE_TOURS.length)) choisirTour(ORDRE_TOURS[+touche - 1]);
   else if (touche === 'f') activerPouvoir('meteore');
   else if (touche === 'g') activerPouvoir('gel');
   else if (touche === 'u') ameliorer();
@@ -2545,6 +2535,8 @@ function changerVitesse() {
 
 $('btnVague').addEventListener('click', () => lancerVague(true));
 $('btnAuto').addEventListener('click', basculerAuto);
+$('bulleAmeliorer').addEventListener('click', ameliorer);
+$('bulleVendre').addEventListener('click', vendre);
 $('btnVitesse').addEventListener('click', changerVitesse);
 $('btnPause').addEventListener('click', () => basculerPause());
 $('btnSon').addEventListener('click', basculerSon);
