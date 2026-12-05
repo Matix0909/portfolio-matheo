@@ -352,19 +352,19 @@ annee: "2026",
 contexte: "Projet perso",
 duree: "",
 role: "Seul",
-resume: "Un tower defense néon : des slimes sortent de portails et foncent vers le Cristal du village. 6 terrains décorés, 6 tours à améliorer jusqu'au niveau 5, 2 pouvoirs, des boss, un profil avec stats et un classement en ligne. Il se joue directement dans la page.",
+resume: "Un tower defense néon : des slimes sortent de portails et foncent vers le Cristal du village. 6 terrains décorés, 6 tours à améliorer jusqu'au niveau 4, 8 sortes de slimes, 4 boss différents, 2 pouvoirs, une boutique de fonds, un profil avec stats et un classement en ligne. Il se joue directement dans la page.",
 stack: ["JavaScript", "Canvas 2D", "HTML / CSS", "Web Audio"],
 image: "",
 vedette: false,
 objectif: "Créer un jeu de stratégie complet dans le navigateur, sans aucune bibliothèque : des tours qui visent toutes seules, des ennemis aux capacités différentes, des vagues de plus en plus dures, des boss et une vraie progression avec étoiles et records.",
 chiffres: [
 { val: "6", lbl: "terrains" },
-{ val: "6", lbl: "tours à 5 niveaux" },
+{ val: "6", lbl: "tours à 4 niveaux" },
 { val: "6", lbl: "types de slimes" },
 { auto: "lignes", lbl: "lignes de code" }
 ],
 jeu: {
-src: "../dernier-rempart/index.html?v=4",
+src: "../dernier-rempart/index.html?v=5",
 ratio: 1.15,
 commandes: [
 { t: ["1", "…", "6"], a: "choisir une tour" },
@@ -384,8 +384,8 @@ mobile: "Sur téléphone et tablette : touche une tour dans la boutique, puis un
 },
 etapes: [
 { titre: "La piste et le plateau", texte: "Le plateau est une grille de 24 × 15 cases. Chaque terrain est décrit par une simple liste de points : le programme en déduit les cases de la piste (où on ne peut pas construire) et calcule la position exacte d'un slime à partir de la distance qu'il a parcourue." },
-{ titre: "Des tours qui visent toutes seules", texte: "À chaque image, chaque tour cherche les slimes à sa portée et choisit sa cible selon son mode de visée : le premier, le dernier, le plus fort ou le plus proche. Chaque tour a son rôle : le Laser tire vite, le Canon fait des dégâts de zone, le Givre ralentit et le Rail tire de très loin et perce l'armure. Un clic sur une tour posée ouvre une bulle pour l'améliorer jusqu'au niveau 5." },
-{ titre: "Des ennemis différents", texte: "Six types de slimes : le Rapide va deux fois plus vite, le Blindé a une armure qui réduit chaque coup, le Soigneur soigne ses voisins, le Diviseur se coupe en deux quand il est vaincu, et un boss arrive toutes les 5 vagues. Il faut donc mélanger les tours au lieu d'en spammer une seule." },
+{ titre: "Des tours qui visent toutes seules", texte: "À chaque image, chaque tour cherche les slimes à sa portée et choisit sa cible selon son mode de visée : le premier, le dernier, le plus fort ou le plus proche. Chaque tour a son rôle : le Laser tire vite, le Canon fait des dégâts de zone, le Givre ralentit et le Rail tire de très loin et perce l'armure. Un clic sur une tour posée ouvre une bulle pour l'améliorer jusqu'au niveau 4." },
+{ titre: "Des ennemis différents", texte: "Huit sortes de slimes : le Rapide fonce, le Sauteur fait des bonds, le Blindé a une armure, le Fantôme devient invisible, le Rageur accélère quand il est blessé, le Soigneur soigne ses voisins et le Diviseur se coupe en deux. Toutes les 5 vagues arrive un boss différent : le Gros Gluant, la Reine Rose qui pond des minis, le Spectre qui se téléporte et le Roi des slimes qui se protège avec un bouclier. Il faut donc mélanger les tours au lieu d'en spammer une seule." },
 { titre: "L'équilibrage", texte: "Les points de vie des slimes augmentent à chaque vague avec une formule (un peu plus vite à chaque fois), multipliée par la difficulté du terrain. J'ai fait jouer un petit robot de test sur les trois terrains pour vérifier qu'on peut gagner, mais pas sans réfléchir." },
 { titre: "Le rythme de la partie", texte: "Une vague part automatiquement 30 secondes après la précédente, avec un compte à rebours. La lancer plus tôt rapporte de l'or. Une barre de progression en haut montre où on en est et quand arrivent les boss. Une vague n'est « tenue » que quand tous ses slimes ont disparu : le programme compte les slimes restants de chaque vague, même quand plusieurs vagues se chevauchent." },
 { titre: "Deux portails", texte: "Sur certains terrains, deux pistes partent de deux portails et se rejoignent avant le Cristal. Chaque slime sait sur quelle piste il marche, et les sorties alternent d'un portail à l'autre." },
@@ -396,7 +396,7 @@ etapes: [
 { titre: "Progression et sons", texte: "Étoiles selon l'état du Cristal, records par terrain enregistrés dans le navigateur, mode infini après la victoire, appel anticipé des vagues pour gagner plus d'or. Tous les bruitages sont créés par le code avec Web Audio, sans aucun fichier son." }
 ],
 extraits: [
-{ titre: "La composition d'une vague", fichier: "jeu.js", cherche: "function compositionVague(n) {", texte: "Chaque vague est une liste de slimes. Plus le numéro de la vague est grand, plus il y a de slimes, plus ils sortent vite, et plus de types différents apparaissent. Toutes les 5 vagues, un boss s'ajoute à la fin." },
+{ titre: "La composition d'une vague", fichier: "jeu.js", cherche: "function compositionVague(n) {", texte: "Chaque vague est tirée au hasard avec une graine fixe : le même terrain donne toujours les mêmes vagues. Une vague peut avoir un thème (essaim, vague blindée, brume de fantômes…) qui rend un type de slime beaucoup plus fréquent. Toutes les 5 vagues, un boss s'ajoute à la fin." },
 { titre: "Le choix de la cible", fichier: "jeu.js", cherche: "function choisirCible(tour, portee) {", texte: "On parcourt tous les slimes à portée et on donne une note à chacun selon le mode de visée de la tour. Celui qui a la meilleure note devient la cible." },
 { titre: "Le bonus du Phare", fichier: "jeu.js", cherche: "function bonusPhare(tour) {", texte: "Avant chaque tir, la tour regarde les Phares autour d'elle et garde le plus gros bonus à sa portée. Les bonus ne s'additionnent pas : deux Phares au même endroit ne servent à rien, il vaut mieux les répartir." },
 { titre: "Les dégâts et l'armure", fichier: "jeu.js", cherche: "function toucher(s, degats, percant, tour) {", texte: "L'armure retire un nombre fixe de dégâts à chaque coup, avec un minimum de 1. C'est pour ça que le Canon (gros dégâts) est efficace contre les Blindés, alors que le Laser (petits dégâts rapides) l'est beaucoup moins." },
