@@ -6,6 +6,7 @@
   // de la pause des animations décoratives (toutes les pages).
   //
   // Optimisations :
+  //  - fond décoratif limité à 30 images/s ;
   //  - une seule boucle requestAnimationFrame (impossible d'en lancer deux) ;
   //  - rendu arrêté quand l'onglet est caché ou que le canvas n'est pas affiché ;
   //  - scroll traité au plus une fois par image ; la variable --sy est posée
@@ -100,7 +101,8 @@
   var w = 0, h = 0, dpr = 1;
   var sy = window.pageYOffset || 0;
   var mx = 0, my = 0, tmx = 0, tmy = 0;
-  var last = 0;
+  var last = 0, lastDraw = 0;
+  var FRAME_MS = 1000 / 30; // fond décoratif : 30 images/s
   var layers = [];
   var built = false;
 
@@ -334,11 +336,13 @@
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  // Boucle unique (cadence d'origine : une image par rafraîchissement d'écran).
+  // Boucle unique, plafonnée à 30 images/s (les images intermédiaires sont sautées).
   function frame(now) {
     rafId = 0;
     if (!running) return;
     rafId = requestAnimationFrame(frame);
+    if (lastDraw && now - lastDraw < FRAME_MS - 2) return;
+    lastDraw = now;
     var dt = last ? Math.min(3, (now - last) / 16.667) : 1;
     last = now;
     mx += (tmx - mx) * 0.05 * dt;
@@ -355,6 +359,7 @@
     if (resize() || !built) build();
     running = true;
     last = 0;
+    lastDraw = 0;
     rafId = requestAnimationFrame(frame);
   }
 
