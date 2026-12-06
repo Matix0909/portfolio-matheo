@@ -260,6 +260,21 @@ footer { padding: 32px 0 54px; display: flex; justify-content: space-between; co
 
 :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
 
+/* ---- Économie d'énergie (classes posées par js/background.js) ----
+   html.is-hidden : l'onglet est caché → toutes les animations CSS en pause.
+   .is-offscreen   : une illustration animée (projets, cartes, bouton « Jouer »)
+                     est hors de l'écran → ses animations internes sont en pause.
+   Rien ne change à l'écran : les animations reprennent dès qu'elles redeviennent visibles.
+   (--sy est posé par js/background.js directement sur .bg-grid, plus sur <html>.) */
+html.is-hidden *,
+html.is-hidden *::before,
+html.is-hidden *::after,
+.is-offscreen *,
+.is-offscreen *::before,
+.is-offscreen *::after {
+  animation-play-state: paused !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
