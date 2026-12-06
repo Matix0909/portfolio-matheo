@@ -1,4 +1,7 @@
 (function () {
+  'use strict';
+
+  // Bouton "Copier" de l'adresse e-mail
   var btn = document.getElementById('copyMail');
   if (btn) btn.addEventListener('click', function () {
     var mail = 'gueantmatheo0@gmail.com', label = btn.querySelector('span');
@@ -16,6 +19,7 @@
       document.body.removeChild(t); done();
     }
   });
+
   // Compétences : les barres se remplissent quand la section arrive à l'écran
   var skills = document.querySelector('.skills');
   if (skills) {
@@ -27,12 +31,22 @@
     } else skills.classList.add('in');
   }
 
-  // Halo qui suit la souris sur les cartes
+  // Halo qui suit la souris sur les cartes.
+  // Avant : mesure (getBoundingClientRect) + écriture de style à CHAQUE événement
+  // pointermove (jusqu'à plusieurs fois par image).
+  // Maintenant : on garde la dernière position et on fait mesure + écriture
+  // une seule fois par image, dans requestAnimationFrame. Rendu identique.
   document.querySelectorAll('.project, .skill').forEach(function (card) {
-    card.addEventListener('pointermove', function (e) {
+    var x = 0, y = 0, queued = false;
+    function apply() {
+      queued = false;
       var r = card.getBoundingClientRect();
-      card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-      card.style.setProperty('--my', (e.clientY - r.top) + 'px');
-    });
+      card.style.setProperty('--mx', (x - r.left) + 'px');
+      card.style.setProperty('--my', (y - r.top) + 'px');
+    }
+    card.addEventListener('pointermove', function (e) {
+      x = e.clientX; y = e.clientY;
+      if (!queued) { queued = true; requestAnimationFrame(apply); }
+    }, { passive: true });
   });
 })();
