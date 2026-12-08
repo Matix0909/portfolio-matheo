@@ -2519,6 +2519,13 @@ const nombre = (v, max) => Math.min(max, Math.max(0, Math.floor(Number(v) || 0))
 const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
 const totalEtoiles = () => TERRAINS.reduce((s, t) => s + sauvegarde.terrains[t.id].etoiles, 0);
 const totalScore = () => TERRAINS.reduce((s, t) => s + sauvegarde.terrains[t.id].meilleurScore, 0);
+// Le classement en ligne garde le format de l'ancienne version (6 cartes) : chaque ancienne carte
+// correspond à la nouvelle carte qui a le même chemin.
+const EN_LIGNE = { vallee: 'clairiere', marais: 'marais', canyon: 'oasis', jumeaux: 'tombeau', breche: 'col', volcan: 'cratere' };
+const CARTES_EN_LIGNE = Object.values(EN_LIGNE).map((id) => TERRAINS.find((t) => t.id === id));
+const DEBUT_V9 = Date.UTC(2026, 11, 8, 11, 0); // les anciennes progressions ne débloquent pas les nouvelles cartes
+const etoilesEnLigne = (terrains) => CARTES_EN_LIGNE.reduce((s, t) => s + ((terrains[t.id] || {}).etoiles || 0), 0);
+const scoreEnLigne = (terrains) => CARTES_EN_LIGNE.reduce((s, t) => s + ((terrains[t.id] || {}).meilleurScore || 0), 0);
 
 // Ajoute la partie en cours aux statistiques (une seule fois par chose comptée, même en mode infini)
 function comptabiliser(victoire) {
@@ -2545,8 +2552,8 @@ function comptabiliser(victoire) {
 // Ce qui part en ligne : seulement des nombres bornés et le pseudo
 function ligneEnLigne() {
   const terrains = {};
-  TERRAINS.forEach((t) => { terrains[t.id] = { ...sauvegarde.terrains[t.id] }; });
-  return { pseudo, etoiles: totalEtoiles(), total: totalScore(), terrains, stats: { ...sauvegarde.stats }, maj: Date.now() };
+  for (const ancien in EN_LIGNE) terrains[ancien] = { ...sauvegarde.terrains[EN_LIGNE[ancien]] };
+  return { pseudo, etoiles: etoilesEnLigne(sauvegarde.terrains), total: scoreEnLigne(sauvegarde.terrains), terrains, stats: { ...sauvegarde.stats }, maj: Date.now() };
 }
 function envoyer() {
   if (!partage || !uid || !pseudo) return;
@@ -2559,8 +2566,8 @@ function envoyer() {
 // À la connexion : on garde le meilleur de l'appareil et du compte en ligne
 function fusionner(v) {
   if (!v) return;
-  TERRAINS.forEach((t) => {
-    const a = sauvegarde.terrains[t.id], b = (v.terrains || {})[t.id] || {};
+  if (Number(v.maj) >= DEBUT_V9) Object.keys(EN_LIGNE).forEach((ancien) => {
+    const a = sauvegarde.terrains[EN_LIGNE[ancien]], b = (v.terrains || {})[ancien] || {};
     a.etoiles = Math.max(a.etoiles, nombre(b.etoiles, 3));
     a.meilleurScore = Math.max(a.meilleurScore, nombre(b.meilleurScore, 1e8));
     a.meilleureVague = Math.max(a.meilleureVague, nombre(b.meilleureVague, 1e4));
@@ -2614,14 +2621,14 @@ function demarrerEnLigne() {
     // Données des autres joueurs : nettoyées avant d'être affichées
     classement = snap.docs.map((d) => {
       const v = d.data() || {}, terrains = {}, st = v.stats || {};
-      TERRAINS.forEach((t) => {
-        const r = (v.terrains || {})[t.id] || {};
-        terrains[t.id] = { etoiles: nombre(r.etoiles, 3), meilleurScore: nombre(r.meilleurScore, 1e8), meilleureVague: nombre(r.meilleureVague, 1e4) };
+      const recent = Number(v.maj) >= DEBUT_V9;
+      Object.keys(EN_LIGNE).forEach((ancien) => {
+        const r = (recent && (v.terrains || {})[ancien]) || {};
+        terrains[EN_LIGNE[ancien]] = { etoiles: nombre(r.etoiles, 3), meilleurScore: nombre(r.meilleurScore, 1e8), meilleureVague: nombre(r.meilleureVague, 1e4) };
       });
       const stats = {};
       for (const k in STATS0) stats[k] = nombre(st[k], 1e9);
-      const etoiles = TERRAINS.reduce((s, t) => s + terrains[t.id].etoiles, 0);
-      const total = TERRAINS.reduce((s, t) => s + terrains[t.id].meilleurScore, 0);
+      const etoiles = etoilesEnLigne(terrains), total = scoreEnLigne(terrains);
       return { id: d.id, pseudo: String(v.pseudo || '').slice(0, 16), etoiles, total, terrains, infini: stats.infini, joueur: niveauJoueur(stats).niv };
     });
     if (!$('vClassement').hidden) afficherClassement();
@@ -2682,8 +2689,9 @@ function afficherProfil() {
 const ONGLETS = {
   joueur: { nom: 'Niveau joueur', col: 'Niveau', val: (r) => r.joueur, affiche: (v) => 'lvl ' + v },
   etoiles: { nom: 'Cartes', col: 'lvl cartes', val: (r) => r.etoiles },
+  // (classement en ligne : les 6 cartes qui reprennent les chemins de l'ancienne version)
   total: { nom: 'Score total', col: 'Score', val: (r) => r.total },
-  terrain: { nom: 'Par carte', col: 'Score', val: (r) => r.terrains[TERRAINS[ongletTerrain].id].meilleurScore },
+  terrain: { nom: 'Par carte', col: 'Score', val: (r) => (r.terrains[CARTES_EN_LIGNE[ongletTerrain].id] || {}).meilleurScore || 0 },
   infini: { nom: 'Mode infini', col: 'Vagues', val: (r) => r.infini }
 };
 let onglet = 'joueur', ongletTerrain = 0;
@@ -2694,9 +2702,9 @@ function afficherClassement() {
     bo.append(el('button', { type: 'button', classe: 'onglet', role: 'tab', 'aria-selected': String(id === onglet), texte: o.nom, onclick: () => { onglet = id; afficherClassement(); } }));
   });
   $('selTerrain').hidden = onglet !== 'terrain';
-  $('nomTerrain').textContent = TERRAINS[ongletTerrain].nom;
+  $('nomTerrain').textContent = CARTES_EN_LIGNE[ongletTerrain].nom;
   const O = ONGLETS[onglet], moiId = uid || 'moi';
-  const moi = { id: moiId, pseudo: pseudo || 'Toi', etoiles: totalEtoiles(), total: totalScore(), terrains: sauvegarde.terrains, infini: sauvegarde.stats.infini, joueur: niveauJoueur(sauvegarde.stats).niv };
+  const moi = { id: moiId, pseudo: pseudo || 'Toi', etoiles: etoilesEnLigne(sauvegarde.terrains), total: scoreEnLigne(sauvegarde.terrains), terrains: sauvegarde.terrains, infini: sauvegarde.stats.infini, joueur: niveauJoueur(sauvegarde.stats).niv };
   const source = partage ? classement.filter((r) => r.id !== moiId).concat(uid ? [moi] : []) : [moi];
   const liste = source.filter((r) => r.pseudo && O.val(r) > 0).sort((a, b) => O.val(b) - O.val(a) || b.total - a.total);
   const en = $('entete');
@@ -2725,8 +2733,8 @@ function afficherClassement() {
 $('formCompte').addEventListener('submit', (e) => { e.preventDefault(); seConnecter(false); });
 $('btnInscription').addEventListener('click', () => seConnecter(true));
 $('btnDeconnexion').addEventListener('click', () => { if (auth) auth.signOut(); msgCompte('Tu es déconnecté.'); });
-$('terrPrec').addEventListener('click', () => { ongletTerrain = (ongletTerrain - 1 + TERRAINS.length) % TERRAINS.length; afficherClassement(); });
-$('terrSuiv').addEventListener('click', () => { ongletTerrain = (ongletTerrain + 1) % TERRAINS.length; afficherClassement(); });
+$('terrPrec').addEventListener('click', () => { ongletTerrain = (ongletTerrain - 1 + CARTES_EN_LIGNE.length) % CARTES_EN_LIGNE.length; afficherClassement(); });
+$('terrSuiv').addEventListener('click', () => { ongletTerrain = (ongletTerrain + 1) % CARTES_EN_LIGNE.length; afficherClassement(); });
 
 // ==================== MENUS ====================
 function partieDemo() {
