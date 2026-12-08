@@ -2095,7 +2095,7 @@ function dessinerAides(c) {
   const h = J.survol;
   if (J.choix) {
     // Toutes les cases où l'on peut construire s'allument doucement
-    c.fillStyle = rgba(TOURS[J.choix].couleur, 0.05 + 0.03 * Math.sin(J.temps * 4));
+    c.fillStyle = rgba(TOURS[J.choix].couleur, 0.1 + 0.05 * Math.sin(J.temps * 4));
     for (let cc = 0; cc < COLS; cc++) {
       for (let rr = 0; rr < ROWS; rr++) if (peutConstruire(cc, rr)) c.fillRect(cc * T + 3, rr * T + 3, T - 6, T - 6);
     }
