@@ -155,6 +155,35 @@ saut: function (p) {
         '<g transform="translate(370 136)" filter="url(#' + k + 'f)"><ellipse rx="16" ry="28" fill="none" stroke="#46f2ff" stroke-width="3"/><ellipse rx="10" ry="19" fill="none" stroke="#ff4fb8" stroke-width="2.5"/><ellipse rx="6" ry="11" fill="#fff" opacity=".7"/></g>' +
         '</svg>';
     },
+    front: function (p) {
+      // Conquête façon OpenFront : une carte ancienne où des royaumes colorés se partagent les terres
+      var k = 'v' + (++uid);
+      var terre = function (d, coul, bord) { return '<path d="' + d + '" fill="' + coul + '" stroke="' + bord + '" stroke-width="2.5" stroke-linejoin="round"/>'; };
+      var chateau = function (x, y) {
+        return '<g transform="translate(' + x + ' ' + y + ')"><circle r="8" fill="#f3e2b8" stroke="#2a1a0c" stroke-width="1.4"/>' +
+          '<rect x="-5" y="-2" width="10" height="7" fill="#2a1a0c"/><rect x="-5" y="-5" width="2" height="3" fill="#2a1a0c"/><rect x="-1" y="-5" width="2" height="3" fill="#2a1a0c"/><rect x="3" y="-5" width="2" height="3" fill="#2a1a0c"/></g>';
+      };
+      return '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
+        '<radialGradient id="' + k + 'm" cx=".5" cy=".5" r=".75"><stop offset="0" stop-color="#3d7a94"/><stop offset="1" stop-color="#1e3e58"/></radialGradient>' +
+        '<pattern id="' + k + 'v" width="18" height="10" patternUnits="userSpaceOnUse"><path d="M0 6 Q4.5 2 9 6 T18 6" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1"/></pattern>' +
+        '</defs><rect width="400" height="200" fill="url(#' + k + 'm)"/><rect width="400" height="200" fill="url(#' + k + 'v)"/>' +
+        terre('M30 40 L90 28 L150 34 L190 60 L176 104 L130 120 L84 112 L40 92 Z', '#d6c492', '#8a6a3d') +
+        terre('M40 92 L84 112 L130 120 L120 160 L70 172 L34 140 Z', '#d6c492', '#8a6a3d') +
+        terre('M30 40 L90 28 L110 70 L84 112 L40 92 Z', '#c97b6f', '#6e1f17') +
+        terre('M90 28 L150 34 L190 60 L150 82 L110 70 Z', '#7f9fd6', '#1f3f7a') +
+        terre('M40 92 L84 112 L120 160 L70 172 L34 140 Z', '#8fbf7a', '#2e5e22') +
+        terre('M230 30 L300 22 L370 40 L380 96 L340 120 L280 112 L240 84 Z', '#d6c492', '#8a6a3d') +
+        terre('M300 22 L370 40 L380 96 L330 80 L310 50 Z', '#c8a24a', '#6b4f10') +
+        terre('M240 84 L280 112 L340 120 L320 176 L260 180 L222 140 Z', '#b48fd0', '#4a2470') +
+        terre('M150 82 L190 60 L176 104 L150 110 Z', '#7f9fd6', '#1f3f7a') +
+        chateau(70, 64) + chateau(140, 52) + chateau(76, 140) + chateau(346, 60) + chateau(280, 146) +
+        '<path d="M190 120 Q215 112 236 124" fill="none" stroke="#f3e2b8" stroke-width="1.6" stroke-dasharray="4 4"/>' +
+        '<g transform="translate(212 116)"><path d="M-9 1 H9 L6 6 H-6 Z" fill="#5a3a20" stroke="#2a1a0c"/><path d="M0 1 V-11" stroke="#2a1a0c"/><path d="M1 -10 L8 -1 H1 Z" fill="#7f9fd6" stroke="#2a1a0c"/></g>' +
+        '<g transform="translate(360 165)"><path d="M0 -20 L4 0 L0 20 L-4 0 Z" fill="#f3e2b8" stroke="#2a1a0c"/><path d="M-20 0 L0 -4 L20 0 L0 4 Z" fill="#c9b27a" stroke="#2a1a0c"/><circle r="2.5" fill="#ffcc4d"/></g>' +
+        '<text x="76" y="88" font-family="Georgia, serif" font-size="11" fill="#fff" stroke="rgba(25,15,5,.8)" stroke-width="3" paint-order="stroke" text-anchor="middle">Valombre</text>' +
+        '<text x="300" y="104" font-family="Georgia, serif" font-size="11" fill="#fff" stroke="rgba(25,15,5,.8)" stroke-width="3" paint-order="stroke" text-anchor="middle">Fierloup</text>' +
+        '</svg>';
+    },
     esquive: function (p) {
       var r = seed(p.id), k = 'v' + (++uid);
       function roche(cx, cy, rr, d) {
