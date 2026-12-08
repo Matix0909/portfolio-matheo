@@ -73,72 +73,45 @@
   }
   var VISUELS = {
     rempart: function (p) {
-var r = seed(p.id), k = 'v' + (++uid);
-var tour = function (x, y, c) {
-return '<g transform="translate(' + x + ' ' + y + ')"><polygon points="0,-15 13,-7.5 13,7.5 0,15 -13,7.5 -13,-7.5" fill="#1c1748" stroke="' + c + '" stroke-width="2" filter="url(#' + k + 'f)"/><circle r="5" fill="' + c + '"/></g>';
-};
-var slime = function (x, y, rr, c, s) {
-return '<g transform="translate(' + x + ' ' + y + ')"><ellipse cy="2" rx="' + rr + '" ry="' + (rr * .85) + '" fill="' + s + '"/><ellipse rx="' + rr + '" ry="' + (rr * .82) + '" fill="' + c + '"/>' +
-'<circle cx="' + (-rr * .3) + '" cy="' + (-rr * .1) + '" r="' + (rr * .24) + '" fill="#fff"/><circle cx="' + (rr * .34) + '" cy="' + (-rr * .1) + '" r="' + (rr * .24) + '" fill="#fff"/>' +
-'<circle cx="' + (-rr * .24) + '" cy="' + (-rr * .1) + '" r="' + (rr * .12) + '" fill="#130b26"/><circle cx="' + (rr * .4) + '" cy="' + (-rr * .1) + '" r="' + (rr * .12) + '" fill="#130b26"/></g>';
-};
-var piste = 'M-10 60 H110 V150 H250 V70 H340';
-return '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
-nebuleuse(k, 'a', '#46f2ff', 0.32) + nebuleuse(k, 'b', '#ff4fb8', 0.3) + nebuleuse(k, 'c', '#ffd166', 0.6) + lueurDefs(k) +
-'<linearGradient id="' + k + 'g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe8"/><stop offset=".5" stop-color="#ffd166"/><stop offset="1" stop-color="#c98a1a"/></linearGradient>' +
-'<pattern id="' + k + 'q" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="rgba(140,130,255,.12)" stroke-width="1"/></pattern>' +
-'</defs><rect width="400" height="200" fill="#0c1230"/><rect width="400" height="200" fill="url(#' + k + 'q)"/>' +
-'<circle cx="320" cy="40" r="150" fill="url(#' + k + 'a)"/><circle cx="40" cy="180" r="130" fill="url(#' + k + 'b)"/>' + ciel(r, 25) +
-'<path d="' + piste + '" fill="none" stroke="#46f2ff" stroke-opacity=".55" stroke-width="30" stroke-linejoin="round" filter="url(#' + k + 'f)"/>' +
-'<path d="' + piste + '" fill="none" stroke="#17143e" stroke-width="24" stroke-linejoin="round"/>' +
-'<path d="' + piste + '" fill="none" stroke="#46f2ff" stroke-opacity=".3" stroke-width="2" stroke-dasharray="4 10"/>' +
-'<g transform="translate(6 60)" filter="url(#' + k + 'f)"><ellipse rx="9" ry="20" fill="#05030f" stroke="#ff4fb8" stroke-width="2.5" stroke-dasharray="8 5"/><ellipse rx="14" ry="26" fill="none" stroke="#9d7bff" stroke-width="1.5" stroke-dasharray="6 6"/></g>' +
-'<g transform="translate(355 66)"><circle r="34" fill="url(#' + k + 'c)"/><path d="M0 -22 L12 -4 L0 18 L-12 -4Z" fill="url(#' + k + 'g)" filter="url(#' + k + 'f)"/><path d="M-12 -4 H12 M0 -22 V18" stroke="#fff" stroke-opacity=".5" stroke-width="1"/></g>' +
-tour(70, 100, '#9fe8ff') + tour(150, 105, '#46f2ff') + tour(205, 110, '#c77dff') + tour(290, 105, '#ff9a3c') +
-'<line x1="156" y1="112" x2="178" y2="140" stroke="#c8fbff" stroke-width="3" stroke-linecap="round" filter="url(#' + k + 'f)"/>' +
-'<polyline points="205,100 222,118 214,128 234,150" fill="none" stroke="#f6e9ff" stroke-width="2" filter="url(#' + k + 'f)"/>' +
-slime(110, 82, 10, '#ff7ac8', '#b8327f') + slime(190, 150, 11, '#5dff9b', '#1f9a58') + slime(234, 150, 9, '#ffe14d', '#c79a0b') + slime(250, 112, 12, '#9d7bff', '#5a3fb0') +
-'</svg>';
-},
-saut: function (p) {
-      var k = 'v' + (++uid), sol = '', pieces = '';
-      for (var x = 0; x < 400; x += 20) {
-        if (x >= 200 && x < 240) continue;
-        sol += '<rect x="' + x + '" y="168" width="20" height="32" fill="#c07a3e"/><rect x="' + x + '" y="168" width="20" height="5" fill="#5bd13f"/>' +
-          '<rect x="' + (x + 19) + '" y="173" width="1" height="27" fill="#000" opacity=".12"/>';
-      }
-      for (var i = 0; i < 5; i++) {
-        var t = i / 4;
-        pieces += '<ellipse cx="' + (196 + t * 48).toFixed(1) + '" cy="' + (128 - Math.sin(t * Math.PI) * 26).toFixed(1) + '" rx="4.5" ry="6.5" fill="#ffd166" stroke="#e0912a" stroke-width="1.2"/>';
-      }
-      var nuage = function (x, y, s) {
-        return '<g fill="#fff" opacity=".92" transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><circle cx="-14" cy="4" r="10"/><circle cx="0" cy="-4" r="14"/><circle cx="15" cy="3" r="10"/><rect x="-24" y="2" width="50" height="10" rx="5"/></g>';
+      // Tower defense médiéval : chemin de terre, tours, monstres et château sur l'herbe
+      var k = 'v' + (++uid);
+      var arbre = function (x, y, s) {
+        return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><ellipse cx="2" cy="12" rx="13" ry="4" fill="rgba(0,0,0,.25)"/><rect x="-2.5" y="0" width="5" height="12" fill="#6b4423"/>' +
+          '<circle cx="0" cy="-8" r="11" fill="#2f6e2a"/><circle cx="-7" cy="-2" r="7" fill="#3f8a33"/><circle cx="7" cy="-2" r="7" fill="#3f8a33"/><circle cx="-3" cy="-12" r="5" fill="#5aa843"/></g>';
+      };
+      var gobelin = function (x, y) {
+        return '<g transform="translate(' + x + ' ' + y + ')"><ellipse cy="11" rx="9" ry="3" fill="rgba(0,0,0,.25)"/><ellipse cy="4" rx="8" ry="7" fill="#7a5230"/>' +
+          '<polygon points="-6,-6 -15,-10 -6,-2" fill="#3f7d2a"/><polygon points="6,-6 15,-10 6,-2" fill="#3f7d2a"/><circle cy="-5" r="8" fill="#7cc94e"/>' +
+          '<circle cx="-3" cy="-6" r="2.4" fill="#fff6a0"/><circle cx="3" cy="-6" r="2.4" fill="#fff6a0"/><circle cx="-2.4" cy="-6" r="1.1" fill="#1a1010"/><circle cx="3.6" cy="-6" r="1.1" fill="#1a1010"/></g>';
+      };
+      var tourArchers = function (x, y) {
+        return '<g transform="translate(' + x + ' ' + y + ')"><ellipse cy="14" rx="20" ry="6" fill="rgba(0,0,0,.3)"/><ellipse cy="8" rx="18" ry="9" fill="#5d5a55"/><ellipse cy="5" rx="18" ry="9" fill="#9a958a" stroke="#e8b93a" stroke-width="2"/>' +
+          '<rect x="-10" y="-16" width="20" height="21" fill="#9a958a"/><rect x="-13" y="-21" width="26" height="6" fill="#7a756b"/>' +
+          '<rect x="-13" y="-26" width="5" height="5" fill="#7a756b"/><rect x="-2.5" y="-26" width="5" height="5" fill="#7a756b"/><rect x="8" y="-26" width="5" height="5" fill="#7a756b"/>' +
+          '<rect x="-3" y="-6" width="6" height="11" fill="#3a2414"/><path d="M0 -26 V-44" stroke="#4a2a18" stroke-width="1.6"/><path d="M0 -44 L13 -41 L0 -37 Z" fill="#c0392b"/></g>';
       };
       return '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
-        '<linearGradient id="' + k + 'c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f9cff"/><stop offset="1" stop-color="#c4ecff"/></linearGradient>' +
-        '<radialGradient id="' + k + 's"><stop offset="0" stop-color="#fff6c8"/><stop offset=".3" stop-color="#ffd27a" stop-opacity=".7"/><stop offset="1" stop-color="#ff9a5a" stop-opacity="0"/></radialGradient>' +
-        lueurDefs(k) + '</defs>' +
-        '<rect width="400" height="200" fill="url(#' + k + 'c)"/>' +
-        '<circle cx="335" cy="40" r="70" fill="url(#' + k + 's)"/><circle cx="335" cy="40" r="15" fill="#fff6c8"/>' +
-        nuage(70, 42, 1) + nuage(215, 28, .7) + nuage(290, 70, .55) +
-        '<path d="M0 140 C60 104 120 104 180 132 S300 96 400 124 V200 H0Z" fill="#6cc46a"/>' +
-        '<path d="M0 156 C80 136 160 146 240 154 S340 140 400 150 V200 H0Z" fill="#3f9a4a"/>' +
-        '<g fill="#6b4226"><rect x="40" y="124" width="5" height="34"/><rect x="352" y="118" width="5" height="34"/></g>' +
-        '<g fill="#2f8a3a"><circle cx="42" cy="118" r="15"/><circle cx="32" cy="128" r="10"/><circle cx="53" cy="128" r="10"/><circle cx="354" cy="112" r="14"/><circle cx="344" cy="122" r="9"/><circle cx="365" cy="122" r="9"/></g>' +
-        sol +
-        '<rect x="120" y="96" width="20" height="20" fill="#c8643a"/><rect x="160" y="96" width="20" height="20" fill="#c8643a"/>' +
-        '<g stroke="#000" stroke-opacity=".3" stroke-width="1.5"><path d="M120 106 H140 M130 96 V106 M160 106 H180 M170 96 V106"/></g>' +
-        '<rect x="140.5" y="96.5" width="19" height="19" rx="3" fill="#ffc24a" stroke="#a8560f"/><path d="M150 99 L152 104 L157 106 L152 108 L150 113 L148 108 L143 106 L148 104Z" fill="#fff8dd"/>' +
-        pieces +
-        '<g transform="translate(108 140)">' +
-          '<rect x="-7" y="10" width="5" height="10" rx="2" fill="#4a3a6a" transform="rotate(25 -5 10)"/><rect x="2" y="10" width="5" height="10" rx="2" fill="#4a3a6a" transform="rotate(-15 4 10)"/>' +
-          '<rect x="-8" y="-4" width="16" height="16" rx="4" fill="#2f9e5a"/><rect x="-8" y="8" width="16" height="3" fill="#6b4226"/>' +
-          '<rect x="2" y="-14" width="5" height="12" rx="2" fill="#2f9e5a" transform="rotate(-150 4 -3)"/>' +
-          '<circle cx="2" cy="-12" r="9" fill="#ffd2a8"/><path d="M-9 -12 A10 10 0 0 1 10 -15 L-2 -14Z" fill="#23804a"/>' +
-          '<circle cx="6" cy="-12" r="1.6" fill="#2a1a10"/><rect x="-9" y="-6" width="18" height="4" rx="2" fill="#ffd166"/>' +
-        '</g>' +
-        '<g transform="translate(290 168)"><path d="M-14 0 C-15 -24 15 -24 14 0Z" fill="#e0335e"/><circle cx="-4" cy="-11" r="3.6" fill="#fff"/><circle cx="5" cy="-11" r="3.6" fill="#fff"/><circle cx="-5" cy="-10" r="1.8" fill="#120a24"/><circle cx="4" cy="-10" r="1.8" fill="#120a24"/></g>' +
-        '<g transform="translate(370 136)" filter="url(#' + k + 'f)"><ellipse rx="16" ry="28" fill="none" stroke="#46f2ff" stroke-width="3"/><ellipse rx="10" ry="19" fill="none" stroke="#ff4fb8" stroke-width="2.5"/><ellipse rx="6" ry="11" fill="#fff" opacity=".7"/></g>' +
+        '<linearGradient id="' + k + 's" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a9a3a"/><stop offset="1" stop-color="#3c6e27"/></linearGradient>' +
+        '<linearGradient id="' + k + 'c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9c3b2"/><stop offset="1" stop-color="#a8a293"/></linearGradient>' +
+        '</defs><rect width="400" height="200" fill="url(#' + k + 's)"/>' +
+        '<path d="M-10 62 H120 V148 H262 V78 H330" fill="none" stroke="#5c4526" stroke-width="34" stroke-linejoin="round"/>' +
+        '<path d="M-10 62 H120 V148 H262 V78 H330" fill="none" stroke="#a5814f" stroke-width="26" stroke-linejoin="round"/>' +
+        '<path d="M-10 62 H120 V148 H262 V78 H330" fill="none" stroke="#8a6a3d" stroke-width="3" stroke-dasharray="3 9" stroke-linejoin="round"/>' +
+        arbre(40, 120, 1) + arbre(70, 168, 0.8) + arbre(200, 40, 1.1) + arbre(232, 22, 0.8) + arbre(380, 170, 1) + arbre(300, 180, 0.7) + arbre(170, 100, 0.7) +
+        '<g transform="translate(14 56)"><path d="M-22 18 L-19 -6 L-8 -20 L8 -22 L20 -10 L24 18 Z" fill="#7a756b"/><path d="M-11 18 V2 Q-11 -10 0 -10 Q11 -10 11 2 V18 Z" fill="#140c12"/><circle cx="-3" cy="4" r="1.8" fill="#ff4040"/><circle cx="4" cy="4" r="1.8" fill="#ff4040"/></g>' +
+        tourArchers(88, 104) + tourArchers(214, 112) +
+        '<g transform="translate(300 128)"><ellipse cy="10" rx="18" ry="6" fill="rgba(0,0,0,.3)"/><rect x="-14" y="-8" width="28" height="16" fill="#9a6a35" stroke="#5a3a20" stroke-width="2"/>' +
+        '<circle cx="-11" cy="-9" r="4" fill="#3a2414"/><circle cx="11" cy="-9" r="4" fill="#3a2414"/><circle cx="-11" cy="9" r="4" fill="#3a2414"/><circle cx="11" cy="9" r="4" fill="#3a2414"/>' +
+        '<path d="M0 0 L-16 -14" stroke="#5a3a20" stroke-width="4" stroke-linecap="round"/><circle cx="-17" cy="-15" r="4" fill="#8a857a"/></g>' +
+        gobelin(30, 58) + gobelin(58, 60) + gobelin(118, 96) + gobelin(160, 146) +
+        '<g transform="translate(205 148)"><ellipse cy="9" rx="14" ry="3" fill="rgba(0,0,0,.25)"/><ellipse rx="13" ry="7" fill="#a7adb8"/><circle cx="11" cy="-5" r="6" fill="#a7adb8"/><polygon points="14,-7 22,-3 14,-1" fill="#a7adb8"/><polygon points="8,-9 9,-15 12,-9" fill="#5b6270"/><circle cx="12" cy="-6" r="1.3" fill="#ffcc33"/></g>' +
+        '<g transform="translate(355 74)"><ellipse cx="2" cy="30" rx="36" ry="8" fill="rgba(0,0,0,.3)"/>' +
+        '<rect x="-32" y="-6" width="16" height="36" fill="#a8a293"/><rect x="16" y="-6" width="16" height="36" fill="#a8a293"/><rect x="-18" y="2" width="36" height="28" fill="url(#' + k + 'c)"/><rect x="-10" y="-20" width="20" height="24" fill="#c9c3b2"/>' +
+        '<polygon points="-35,-6 -24,-26 -13,-6" fill="#3a5a9a"/><polygon points="13,-6 24,-26 35,-6" fill="#3a5a9a"/>' +
+        '<rect x="-14" y="-2" width="5" height="5" fill="#a8a293"/><rect x="-4" y="-2" width="5" height="5" fill="#a8a293"/><rect x="6" y="-2" width="5" height="5" fill="#a8a293"/>' +
+        '<path d="M-6 30 V18 Q0 10 6 18 V30 Z" fill="#4a2a18"/><path d="M0 -20 V-40" stroke="#4a2a18" stroke-width="2"/><path d="M0 -40 L16 -36 L0 -31 Z" fill="#2f5fbf"/><circle cx="7" cy="-36" r="1.8" fill="#ffcc4d"/></g>' +
+        '<g transform="translate(150 34) scale(.9)"><path d="M-4 -2 L-30 -22 L-24 -6 L-14 -6 Z" fill="#7a1d12"/><ellipse rx="18" ry="9" fill="#d6402e"/><ellipse cx="2" cy="4" rx="11" ry="5" fill="#f2b84b"/>' +
+        '<path d="M12 -2 Q18 -10 20 -16" stroke="#d6402e" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="24" cy="-17" rx="7" ry="5" fill="#d6402e"/><path d="M6 -4 L24 -28 L22 -10 Z" fill="#a8281a"/><path d="M-18 2 Q-30 6 -34 0" stroke="#d6402e" stroke-width="4" fill="none"/></g>' +
         '</svg>';
     },
     esquive: function (p) {
