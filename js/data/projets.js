@@ -352,24 +352,25 @@ annee: "2026",
 contexte: "Projet perso",
 duree: "",
 role: "Seul",
-resume: "Un tower defense néon : des slimes sortent de portails et foncent vers le Cristal du village. 6 terrains décorés, 6 tours à améliorer jusqu'au niveau 4, 8 sortes de slimes, 4 boss différents, 2 pouvoirs, une boutique de fonds, un profil avec stats et un classement en ligne. Il se joue directement dans la page.",
+resume: "Un tower defense médiéval fantasy : gobelins, orcs, squelettes et dragons sortent des grottes et marchent sur le Château du royaume. 4 mondes de 3 cartes, 3 difficultés par carte (lvl 1 à 3), 6 tours à améliorer, 11 sortes de monstres, 4 boss, 3 pouvoirs, une boutique de bonus permanents, un niveau de joueur et un classement en ligne. Il se joue directement dans la page.",
 stack: ["JavaScript", "Canvas 2D", "HTML / CSS", "Web Audio"],
 image: "",
 vedette: false,
-objectif: "Créer un jeu de stratégie complet dans le navigateur, sans aucune bibliothèque : des tours qui visent toutes seules, des ennemis aux capacités différentes, des vagues de plus en plus dures, des boss et une vraie progression avec étoiles et records.",
+objectif: "Créer un jeu de stratégie complet dans le navigateur, sans aucune bibliothèque ni image : des tours qui visent toutes seules, des monstres aux capacités différentes, des vagues de plus en plus dures, des boss, et une vraie progression avec des mondes à débloquer, des niveaux et une boutique.",
 chiffres: [
-{ val: "6", lbl: "terrains" },
-{ val: "6", lbl: "tours à 4 niveaux" },
-{ val: "6", lbl: "types de slimes" },
+{ val: "12", lbl: "cartes dans 4 mondes" },
+{ val: "6", lbl: "tours à améliorer" },
+{ val: "11", lbl: "sortes de monstres" },
 { auto: "lignes", lbl: "lignes de code" }
 ],
 jeu: {
-src: "../dernier-rempart/index.html?v=5",
+src: "../dernier-rempart/index.html?v=10",
 ratio: 1.15,
 commandes: [
 { t: ["1", "…", "6"], a: "choisir une tour" },
-{ t: ["F"], a: "pouvoir Météore" },
-{ t: ["G"], a: "pouvoir Gel" },
+{ t: ["F"], a: "pouvoir Pluie de feu" },
+{ t: ["G"], a: "pouvoir Blizzard" },
+{ t: ["H"], a: "pouvoir Volée de flèches (boutique)" },
 { t: ["Clic"], a: "poser / sélectionner une tour" },
 { t: ["Espace"], a: "lancer la vague tout de suite" },
 { t: ["A"], a: "vagues automatiques oui / non" },
@@ -380,26 +381,24 @@ commandes: [
 { t: ["P"], a: "pause" },
 { t: ["M"], a: "couper le son" }
 ],
-mobile: "Sur téléphone et tablette : touche une tour dans la boutique, puis une case libre du plateau."
+mobile: "Sur téléphone et tablette : touche une tour en bas, puis une case libre du plateau."
 },
 etapes: [
-{ titre: "La piste et le plateau", texte: "Le plateau est une grille de 24 × 15 cases. Chaque terrain est décrit par une simple liste de points : le programme en déduit les cases de la piste (où on ne peut pas construire) et calcule la position exacte d'un slime à partir de la distance qu'il a parcourue." },
-{ titre: "Des tours qui visent toutes seules", texte: "À chaque image, chaque tour cherche les slimes à sa portée et choisit sa cible selon son mode de visée : le premier, le dernier, le plus fort ou le plus proche. Chaque tour a son rôle : le Laser tire vite, le Canon fait des dégâts de zone, le Givre ralentit et le Rail tire de très loin et perce l'armure. Un clic sur une tour posée ouvre une bulle pour l'améliorer jusqu'au niveau 4." },
-{ titre: "Des ennemis différents", texte: "Huit sortes de slimes : le Rapide fonce, le Sauteur fait des bonds, le Blindé a une armure, le Fantôme devient invisible, le Rageur accélère quand il est blessé, le Soigneur soigne ses voisins et le Diviseur se coupe en deux. Toutes les 5 vagues arrive un boss différent : le Gros Gluant, la Reine Rose qui pond des minis, le Spectre qui se téléporte et le Roi des slimes qui se protège avec un bouclier. Il faut donc mélanger les tours au lieu d'en spammer une seule." },
-{ titre: "L'équilibrage", texte: "Les points de vie des slimes augmentent à chaque vague avec une formule (un peu plus vite à chaque fois), multipliée par la difficulté du terrain. J'ai fait jouer un petit robot de test sur les trois terrains pour vérifier qu'on peut gagner, mais pas sans réfléchir." },
-{ titre: "Le rythme de la partie", texte: "Une vague part automatiquement 30 secondes après la précédente, avec un compte à rebours. La lancer plus tôt rapporte de l'or. Une barre de progression en haut montre où on en est et quand arrivent les boss. Une vague n'est « tenue » que quand tous ses slimes ont disparu : le programme compte les slimes restants de chaque vague, même quand plusieurs vagues se chevauchent." },
-{ titre: "Deux portails", texte: "Sur certains terrains, deux pistes partent de deux portails et se rejoignent avant le Cristal. Chaque slime sait sur quelle piste il marche, et les sorties alternent d'un portail à l'autre." },
-{ titre: "Tours de soutien et pouvoirs", texte: "Certaines tours ne tirent pas : le Phare augmente les dégâts des tours autour de lui, la Mine d'or rapporte de l'or à chaque vague. Deux pouvoirs à recharge complètent l'équipement : le Météore, qu'on vise sur le plateau, et le Gel, qui fige les slimes." },
-{ titre: "Des décors vivants", texte: "Chaque terrain a son thème (vallée, marais, canyon, ruines, cristaux, volcan) avec un village à protéger près du Cristal. Les décors fixes sont dessinés une seule fois ; seules les lumières, l'eau, la fumée et les lucioles sont animées à chaque image." },
+{ titre: "Le chemin et le plateau", texte: "Le plateau est une grille de 24 × 15 cases. Chaque carte est décrite par une simple liste de points : le programme en déduit les cases du chemin (où on ne peut pas construire) et calcule la position exacte d'un monstre à partir de la distance qu'il a parcourue." },
+{ titre: "Mondes, difficultés et niveaux", texte: "Le jeu a 4 mondes (Forêt, Désert, Glace, Volcan) de 3 cartes chacun. Chaque carte se joue en Facile, Normal ou Difficile : gagner fait passer la carte au lvl 1, 2 ou 3, et gagner les 3 cartes d'un monde ouvre le suivant. Le joueur a aussi son propre niveau, calculé à partir de ses statistiques (vagues tenues, boss, victoires)." },
+{ titre: "Des tours qui visent toutes seules", texte: "À chaque image, chaque tour cherche les monstres à sa portée et choisit sa cible selon son mode de visée : le premier, le dernier, le plus fort ou le plus proche. Les Archers tirent vite, la Catapulte écrase tout un groupe (mais pas les monstres volants), le Mage de glace ralentit et la Baliste tire de très loin et perce l'armure. Le nombre de tours de chaque sorte est limité, il faut donc bien les placer et les améliorer." },
+{ titre: "Des monstres différents", texte: "Onze sortes de monstres : le Loup fonce, le Crapaud fait des bonds, la Chauve-souris vole, le Chevalier noir a une armure, le Spectre devient invisible, le Golem se casse en cailloux, l'Orc enragé accélère quand il est blessé, le Squelette se relève une fois et le Chaman soigne ses voisins. Toutes les 5 vagues arrive un boss : le Troll, la Sorcière qui appelle des chauves-souris, la Liche qui se téléporte et le Dragon à la dernière vague." },
+{ titre: "L'équilibrage", texte: "Les points de vie des monstres augmentent à chaque vague avec une formule, multipliée par la difficulté de la carte et celle choisie par le joueur. Un robot de test joue les 12 cartes dans les 3 difficultés : il gagne toutes les cartes en Facile, une partie en Normal, et presque jamais en Difficile." },
+{ titre: "Mines d'or et pouvoirs", texte: "La Mine d'or ne tire pas : elle creuse son filon et rapporte de l'or à chaque vague jusqu'à ce qu'il soit vide. La Bannière augmente les dégâts des tours autour d'elle. Trois pouvoirs à recharge complètent l'équipement : la Pluie de feu qu'on vise sur le plateau, le Blizzard qui fige les monstres, et la Volée de flèches à débloquer dans la boutique." },
+{ titre: "La boutique", texte: "Les pièces gagnées en jouant achètent des bonus permanents (or de départ, murailles du château, tours moins chères, dégâts, recharge des pouvoirs, mines plus riches) et des fonds d'écran. Les bonus s'appliquent à toutes les parties suivantes." },
 { titre: "Profil et classement en ligne", texte: "Le jeu utilise le même compte que mes autres jeux (Firebase). Les statistiques et les records sont enregistrés dans le navigateur, puis envoyés en ligne quand on est connecté. Le classement relit les scores de tous les joueurs et les nettoie avant de les afficher." },
-{ titre: "Le rendu néon", texte: "Tout est dessiné avec Canvas 2D. Le décor de chaque terrain est dessiné une seule fois dans une image cachée, puis recopié à chaque image. Les lumières sont des halos pré-calculés et additionnés, beaucoup plus rapides que les ombres floues du canvas." },
-{ titre: "Progression et sons", texte: "Étoiles selon l'état du Cristal, records par terrain enregistrés dans le navigateur, mode infini après la victoire, appel anticipé des vagues pour gagner plus d'or. Tous les bruitages sont créés par le code avec Web Audio, sans aucun fichier son." }
+{ titre: "Le rendu médiéval", texte: "Tout est dessiné avec Canvas 2D, sans aucune image : arbres, maisons, cactus, sapins enneigés, lave, château, monstres et tours sont des formes dessinées par le code. Le décor de chaque carte est dessiné une seule fois dans une image cachée, puis recopié à chaque image ; seuls la météo (lucioles, poussière, neige, braises), les nuages et les personnages sont animés." }
 ],
 extraits: [
-{ titre: "La composition d'une vague", fichier: "jeu.js", cherche: "function compositionVague(n) {", texte: "Chaque vague est tirée au hasard avec une graine fixe : le même terrain donne toujours les mêmes vagues. Une vague peut avoir un thème (essaim, vague blindée, brume de fantômes…) qui rend un type de slime beaucoup plus fréquent. Toutes les 5 vagues, un boss s'ajoute à la fin." },
-{ titre: "Le choix de la cible", fichier: "jeu.js", cherche: "function choisirCible(tour, portee) {", texte: "On parcourt tous les slimes à portée et on donne une note à chacun selon le mode de visée de la tour. Celui qui a la meilleure note devient la cible." },
-{ titre: "Le bonus du Phare", fichier: "jeu.js", cherche: "function bonusPhare(tour) {", texte: "Avant chaque tir, la tour regarde les Phares autour d'elle et garde le plus gros bonus à sa portée. Les bonus ne s'additionnent pas : deux Phares au même endroit ne servent à rien, il vaut mieux les répartir." },
-{ titre: "Les dégâts et l'armure", fichier: "jeu.js", cherche: "function toucher(s, degats, percant, tour) {", texte: "L'armure retire un nombre fixe de dégâts à chaque coup, avec un minimum de 1. C'est pour ça que le Canon (gros dégâts) est efficace contre les Blindés, alors que le Laser (petits dégâts rapides) l'est beaucoup moins." },
+{ titre: "La composition d'une vague", fichier: "jeu.js", cherche: "function compositionVague(n) {", texte: "Chaque vague est tirée au hasard avec une graine fixe : la même carte donne toujours les mêmes vagues. Une vague peut avoir un thème (la meute, les chevaliers noirs, les morts se relèvent…) qui rend un type de monstre beaucoup plus fréquent, surtout ceux préférés du monde. Toutes les 5 vagues, et à la dernière, un boss s'ajoute à la fin." },
+{ titre: "Le choix de la cible", fichier: "jeu.js", cherche: "function choisirCible(tour, portee) {", texte: "On parcourt tous les monstres à portée et on donne une note à chacun selon le mode de visée de la tour. Celui qui a la meilleure note devient la cible. La Catapulte ignore les monstres volants." },
+{ titre: "Les dégâts et l'armure", fichier: "jeu.js", cherche: "function toucher(s, degats, percant, tour) {", texte: "L'armure retire un nombre fixe de dégâts à chaque coup, avec un minimum de 1. C'est pour ça que la Catapulte (gros dégâts) est efficace contre les Chevaliers noirs. On y gère aussi le Squelette qui se relève et le Dragon qui se protège avec ses ailes." },
+{ titre: "Le niveau du joueur", fichier: "jeu.js", cherche: "function niveauJoueur(st) {", texte: "L'expérience est calculée à partir des statistiques, puis chaque niveau demande un peu plus d'XP que le précédent. Comme tout vient des stats, le niveau est le même sur tous les appareils et dans le classement." },
 { titre: "La boucle de jeu", fichier: "jeu.js", cherche: "function boucle(maintenant) {", texte: "Le temps écoulé s'accumule dans une réserve, et on fait autant de mises à jour de 1/60 de seconde que nécessaire avant de dessiner. La vitesse ×2 ou ×3 fait simplement plus de mises à jour par image." }
 ],
 code: [
@@ -408,10 +407,10 @@ code: [
 ],
 resultats: [
 "Un tower defense complet, jouable en ligne sans rien installer",
-"Des tours avec plusieurs modes de visée",
-"Des ennemis aux capacités différentes et des boss",
+"4 mondes à débloquer et 3 difficultés par carte",
+"Des monstres aux capacités différentes et des boss",
 "Un équilibrage vérifié par un robot de test",
-"Un rendu néon fluide grâce aux images pré-calculées"
+"Un rendu médiéval fluide grâce aux images pré-calculées"
 ],
 competences: [
 "Développer la présence en ligne de l'organisation",
