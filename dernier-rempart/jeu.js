@@ -14,7 +14,7 @@ const COLS = 24, ROWS = 15; // le plateau fait 24 × 15 cases
 const W = COLS * T, H = ROWS * T;
 const PAS = 1 / 60;         // la logique avance toujours par pas de 1/60 s
 const TAU = Math.PI * 2;
-const VIES_DEPART = 20;
+const VIES_DEPART = 15;
 const DPR = Math.min(2, window.devicePixelRatio || 1);
 const mouvementReduit = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -71,8 +71,8 @@ const DELAI_AUTO = 30; // secondes entre deux vagues en mode automatique
 // ==================== LES TOURS ====================
 const TOURS = {
   laser: {
-    nom: 'Laser', cout: 50, ameliorations: [50, 100, 170], couleur: '#46f2ff',
-    info: 'Tire très vite sur un seul slime. Pas cher : idéal pour commencer.',
+    nom: 'Laser', cout: 55, ameliorations: [55, 110, 185], couleur: '#46f2ff', max: 6,
+    info: 'Tire très vite sur un seul slime. Pas cher : idéal pour commencer. 6 maximum.',
     niveaux: [
       { degats: 7, portee: 120, cadence: 0.4 },
       { degats: 13, portee: 135, cadence: 0.32 },
@@ -81,8 +81,8 @@ const TOURS = {
     ]
   },
   canon: {
-    nom: 'Canon', cout: 90, ameliorations: [85, 150, 240], couleur: '#ff9a3c',
-    info: 'Un boulet explosif qui touche tout un groupe. Parfait contre les Blindés.',
+    nom: 'Canon', cout: 100, ameliorations: [95, 165, 260], couleur: '#ff9a3c', max: 3,
+    info: 'Un boulet explosif qui touche tout un groupe. Parfait contre les Blindés. 3 maximum : place-les bien !',
     niveaux: [
       { degats: 24, portee: 105, cadence: 1.3, zone: 48 },
       { degats: 42, portee: 115, cadence: 1.15, zone: 56 },
@@ -91,8 +91,8 @@ const TOURS = {
     ]
   },
   givre: {
-    nom: 'Givre', cout: 70, ameliorations: [65, 115, 190], couleur: '#9fe8ff',
-    info: 'Ralentit les slimes touchés. À partir du niveau 3, gèle toute une zone.',
+    nom: 'Givre', cout: 75, ameliorations: [70, 125, 200], couleur: '#9fe8ff', max: 3,
+    info: 'Ralentit les slimes touchés. À partir du niveau 3, gèle toute une zone. 3 maximum.',
     niveaux: [
       { degats: 3, portee: 100, cadence: 0.8, ralenti: 0.55, duree: 1.5 },
       { degats: 6, portee: 110, cadence: 0.7, ralenti: 0.45, duree: 1.8 },
@@ -101,8 +101,8 @@ const TOURS = {
     ]
   },
   rail: {
-    nom: 'Rail', cout: 140, ameliorations: [120, 190, 300], couleur: '#5dff9b',
-    info: 'Tireur d’élite : très longue portée, gros dégâts, perce les armures. Vise le plus fort.',
+    nom: 'Rail', cout: 150, ameliorations: [130, 210, 320], couleur: '#5dff9b', max: 2,
+    info: 'Tireur d’élite : très longue portée, gros dégâts, perce les armures. Vise le plus fort. 2 maximum.',
     niveaux: [
       { degats: 45, portee: 190, cadence: 2.2 },
       { degats: 85, portee: 215, cadence: 1.9 },
@@ -111,8 +111,8 @@ const TOURS = {
     ]
   },
   phare: {
-    nom: 'Phare', cout: 100, ameliorations: [95, 150, 240], couleur: '#ffd166',
-    info: 'Ne tire pas, mais renforce les tours autour de lui : elles font plus de dégâts.',
+    nom: 'Phare', cout: 110, ameliorations: [95, 150, 240], couleur: '#ffd166', max: 2,
+    info: 'Ne tire pas, mais renforce les tours autour de lui : elles font plus de dégâts. 2 maximum.',
     niveaux: [
       { portee: 95, bonus: 0.2 },
       { portee: 110, bonus: 0.3 },
@@ -121,16 +121,15 @@ const TOURS = {
     ]
   },
   mine: {
-    nom: 'Mine d’or', cout: 120, ameliorations: [90, 140, 200, 270, 350, 450], couleur: '#ffb347', max: 3,
-    info: 'Ne tire pas : rapporte de l’or au début de chaque vague. 3 mines maximum, mais elles montent jusqu’au niveau 7 !',
+    nom: 'Mine d’or', cout: 130, ameliorations: [100, 150, 210, 280], couleur: '#ffb347', max: 2,
+    info: 'Ne tire pas : creuse son filon et rapporte de l’or au début de chaque vague. Quand le filon est vide, elle s’arrête. Chaque amélioration augmente le gain et remplit le filon. 2 mines maximum.',
+    // gain = or par vague ; filon = or ajouté au filon quand la mine atteint ce niveau
     niveaux: [
-      { gain: 25 },
-      { gain: 45 },
-      { gain: 70 },
-      { gain: 100 },
-      { gain: 135 },
-      { gain: 175 },
-      { gain: 225 }
+      { gain: 20, filon: 250 },
+      { gain: 32, filon: 220 },
+      { gain: 46, filon: 260 },
+      { gain: 62, filon: 300 },
+      { gain: 80, filon: 340 }
     ]
   }
 };
@@ -139,8 +138,8 @@ const SOUTIEN = ['phare', 'mine']; // tours qui ne tirent pas
 
 // ==================== LES POUVOIRS ====================
 const POUVOIRS = {
-  meteore: { nom: 'Météore', touche: 'F', recharge: 45, rayon: 75, info: 'Clique sur le plateau : une énorme explosion touche tous les slimes de la zone.' },
-  gel: { nom: 'Gel', touche: 'G', recharge: 60, duree: 3, info: 'Fige presque tous les slimes pendant 3 secondes (les boss sont seulement ralentis).' }
+  meteore: { nom: 'Météore', touche: 'F', recharge: 60, rayon: 75, info: 'Clique sur le plateau : une énorme explosion touche tous les slimes de la zone.' },
+  gel: { nom: 'Gel', touche: 'G', recharge: 80, duree: 2.5, info: 'Fige presque tous les slimes pendant 2,5 secondes (les boss sont seulement ralentis).' }
 };
 const CIBLES = ['premier', 'dernier', 'fort', 'proche'];
 const LIBELLES_CIBLE = { premier: 'le premier', dernier: 'le dernier', fort: 'le plus fort', proche: 'le plus proche' };
@@ -797,7 +796,10 @@ function dessinerTour(c, type, x, y, angle, niveau, temps, recul, eclat) {
   c.fillStyle = '#0b0a22';
   c.fill();
   hexagone(c, x, y, 17);
-  c.fillStyle = '#1c1748';
+  const plaque = c.createLinearGradient(x, y - 17, x, y + 17);
+  plaque.addColorStop(0, '#2f2878');
+  plaque.addColorStop(1, '#130f36');
+  c.fillStyle = plaque;
   c.fill();
   c.strokeStyle = rgba(coul, 0.9);
   c.lineWidth = 2;
@@ -805,6 +807,12 @@ function dessinerTour(c, type, x, y, angle, niveau, temps, recul, eclat) {
   hexagone(c, x, y, 11.5);
   c.fillStyle = '#261f5e';
   c.fill();
+  // Petits rivets lumineux aux coins du socle
+  for (let i = 0; i < 6; i++) {
+    const a = Math.PI / 6 + i * Math.PI / 3;
+    c.beginPath(); c.arc(x + Math.cos(a) * 14.5, y + Math.sin(a) * 14.5, 1.3, 0, TAU);
+    c.fillStyle = rgba(coul, 0.55 + 0.45 * Math.sin(temps * 3 + i)); c.fill();
+  }
   // Au niveau 3, la tour gagne un anneau doré, et un deuxième au niveau 4 (le maximum)
   if (niveau >= 2) {
     hexagone(c, x, y, 20.5);
@@ -910,6 +918,13 @@ function dessinerTour(c, type, x, y, angle, niveau, temps, recul, eclat) {
     c.fillStyle = coul; c.fill();
   }
   c.restore();
+
+  // Éclair au bout du canon au moment du tir, et pluie de pièces pour la Mine
+  if (eclat > 0 && !SOUTIEN.includes(type)) {
+    const l = type === 'rail' ? 25 : type === 'canon' ? 21 : 19;
+    lueur(c, x + Math.cos(angle) * l, y + Math.sin(angle) * l, type === 'givre' ? '#e4f9ff' : coul, 14 + eclat * 70, Math.min(1, eclat * 8));
+  }
+  if (type === 'mine' && eclat > 0) lueur(c, x, y - 9, '#ffd166', 30, eclat);
 
   for (let i = 0; i <= niveau; i++) {
     const ecart = niveau > 3 ? 5.5 : 7, px = x + (i - niveau / 2) * ecart, py = y + 20;
@@ -1112,6 +1127,11 @@ function dessinerPortail(c, x, y, temps, angle) {
     c.stroke();
     c.restore();
   });
+  for (let i = 0; i < 8; i++) {
+    const k = (temps * 0.8 + i / 8) % 1, a = i * 2.4 + temps * 2;
+    c.fillStyle = rgba(i % 2 ? '#ff4fb8' : '#46f2ff', k);
+    c.beginPath(); c.arc(Math.cos(a) * 26 * (1 - k), Math.sin(a) * 34 * (1 - k), 1.8, 0, TAU); c.fill();
+  }
   ellipse(c, 0, 0, 7, 16, '#05030f');
   c.restore();
 }
@@ -1151,6 +1171,17 @@ function dessinerCristal(c, x, y, sante, temps, eclat) {
     c.stroke();
   }
   c.restore();
+  // Trois éclats qui tournent autour du Cristal
+  for (let i = 0; i < 3; i++) {
+    const a = temps * 1.6 + i * TAU / 3, ox = x + Math.cos(a) * 26, oy = y - 8 + Math.sin(a) * 9;
+    lueur(c, ox, oy, coul, 10, 0.6);
+    c.save();
+    c.translate(ox, oy);
+    c.rotate(a * 2);
+    c.beginPath(); c.moveTo(0, -4.5); c.lineTo(2.5, 0); c.lineTo(0, 4.5); c.lineTo(-2.5, 0); c.closePath();
+    c.fillStyle = '#fffbe8'; c.fill();
+    c.restore();
+  }
 }
 
 // Petites flèches qui avancent sur la piste pour montrer le sens de marche
@@ -1184,8 +1215,8 @@ function nouvellePartie(terrain, demo) {
   preparerTerrain(terrain);
   return {
     terrain, demo: !!demo,
-    or: terrain.or, vies: VIES_DEPART, vague: 0, score: 0,
-    slimes: [], tours: [], tirs: [], arcs: [], effets: [], textes: [],
+    or: Math.round(terrain.or * 0.8), vies: VIES_DEPART, vague: 0, score: 0,
+    slimes: [], tours: [], tirs: [], arcs: [], effets: [], textes: [], taches: [],
     file: [], tailleFile: 0, minuteur: 0, enCours: false, infini: false,
     restants: {}, compos: {}, compte: DELAI_AUTO, prochainePiste: 0,
     vitesse: 1, enPause: false, fini: false,
@@ -1198,7 +1229,7 @@ function nouvellePartie(terrain, demo) {
 
 // Plus la vague est avancée, plus les slimes ont de points de vie
 function multiplicateur(n) {
-  return (1 + 0.2 * (n - 1) + 0.016 * (n - 1) * (n - 1)) * J.terrain.pv;
+  return (1 + 0.24 * (n - 1) + 0.022 * (n - 1) * (n - 1)) * J.terrain.pv;
 }
 
 // Chaque vague a un « thème » tiré au hasard (mais toujours le même pour un terrain donné) :
@@ -1239,7 +1270,7 @@ function compositionVague(n) {
     poids.push([type, w]);
   }
   const somme = poids.reduce((a, [, w]) => a + w, 0);
-  const liste = [], total = 6 + n * 2 + (theme.favori === 'rapide' ? 4 : 0), rythme = Math.max(0.55, 1 - n * 0.02);
+  const liste = [], total = 7 + Math.round(n * 2.4) + (theme.favori === 'rapide' ? 5 : 0), rythme = Math.max(0.5, 0.95 - n * 0.022);
   for (let i = 0; i < total; i++) {
     let x = rnd() * somme, type = 'slime';
     for (const [t, w] of poids) { if ((x -= w) <= 0) { type = t; break; } }
@@ -1281,7 +1312,8 @@ function ajouterTour(type, c, r) {
   const tour = {
     type, c, r, x: c * T + T / 2, y: r * T + T / 2,
     niveau: 0, recharge: 0, angle: -0.6, depense: TOURS[type].cout,
-    cible: type === 'rail' ? 'fort' : 'premier', recul: 0, eclat: 0, tues: 0
+    cible: type === 'rail' ? 'fort' : 'premier', recul: 0, eclat: 0, tues: 0,
+    filon: type === 'mine' ? TOURS.mine.niveaux[0].filon : 0, extrait: 0
   };
   J.tours.push(tour);
   return tour;
@@ -1303,7 +1335,7 @@ function choisirTour(type) {
   if (J.choix === type) { J.choix = null; return; }
   if (limiteAtteinte(type)) {
     Son.jouer('non');
-    texte(TOURS[type].max + ' ' + TOURS[type].nom + ' maximum : améliore-les !', W / 2, H / 2, '#ffb347', 20, 1.6);
+    texte(TOURS[type].nom + ' : ' + TOURS[type].max + ' maximum, améliore-les !', W / 2, H / 2, '#ffb347', 20, 1.6);
     return;
   }
   if (J.or < TOURS[type].cout) { Son.jouer('non'); return; }
@@ -1331,6 +1363,11 @@ function ameliorer() {
   J.or -= prix;
   t.depense += prix;
   t.niveau++;
+  if (t.type === 'mine') {
+    const ajout = TOURS.mine.niveaux[t.niveau].filon;
+    t.filon += ajout;
+    texte('Filon +' + ajout + ' or', t.x, t.y - 46, '#ffb347', 14, 1.4);
+  }
   J.stats.ameliorations++;
   eclaboussure(t.x, t.y, '#ffd166', 16);
   anneau(t.x, t.y, '#ffd166', 40);
@@ -1338,10 +1375,15 @@ function ameliorer() {
   Son.jouer('ameliorer');
 }
 
+// Une tour rend 60 % de son prix ; une Mine d'or seulement 40 % (20 % si son filon est vide)
+function valeurVente(t) {
+  return Math.floor(t.depense * (t.type === 'mine' ? (t.filon > 0 ? 0.4 : 0.2) : 0.6));
+}
+
 function vendre() {
   const t = J && J.selection;
   if (!t) return;
-  const rendu = Math.floor(t.depense * 0.7);
+  const rendu = valeurVente(t);
   J.or += rendu;
   J.tours = J.tours.filter((x) => x !== t);
   J.selection = null;
@@ -1381,18 +1423,23 @@ function lancerVague(manuel) {
   // Lancer la vague avant la fin du compte à rebours (ou avant que la précédente soit finie) rapporte de l'or
   let extra = 0;
   if (manuel === true && !J.demo) {
-    if (sauvegarde.auto) extra = Math.max(0, Math.round(J.compte * 0.8));
-    else if (J.slimes.length) extra = 10 + J.vague;
+    if (sauvegarde.auto) extra = Math.max(0, Math.round(J.compte * 0.5));
+    else if (J.slimes.length) extra = 6 + J.vague;
   }
   J.vague++;
   if (!J.demo) {
     // Chaque Mine d'or rapporte de l'or au début de la vague
     for (const t of J.tours) {
       if (t.type !== 'mine') continue;
-      const gain = TOURS.mine.niveaux[t.niveau].gain;
+      const gain = Math.min(t.filon, TOURS.mine.niveaux[t.niveau].gain);
+      if (gain <= 0) continue;
+      t.filon -= gain;
+      t.extrait += gain;
+      t.eclat = 0.6;
       J.or += gain;
       J.stats.or += gain;
       texte('+' + gain, t.x, t.y - 24, '#ffd166', 16, 1.2);
+      if (t.filon <= 0) texte('Filon épuisé !', t.x, t.y - 44, '#ff9a3c', 13, 2);
       eclaboussure(t.x, t.y - 10, '#ffd166', 6);
       Son.jouer('piece');
     }
@@ -1431,7 +1478,7 @@ function slimeRetire(s) {
 }
 
 function payerBonus(n) {
-  const bonus = 20 + n * 3;
+  const bonus = 12 + n * 2;
   J.or += bonus;
   J.stats.or += bonus;
   J.score += 100 * n;
@@ -1508,7 +1555,8 @@ function deplacerSlimes(dt) {
     s.flash = Math.max(0, s.flash - dt);
     s.soinAnim = Math.max(0, s.soinAnim - dt);
     if (s.lent > 0) s.lent -= dt;
-    let vitesse = k.vitesse * (s.lent > 0 ? s.facteur : 1);
+    // Plus la partie avance, plus les slimes marchent vite (jusqu'à +25 %)
+  let vitesse = k.vitesse * (s.lent > 0 ? s.facteur : 1) * (1 + Math.min(0.25, s.vague * 0.0125));
     if (s.type === 'rageur' && s.rage) vitesse *= 2;
     if (s.saut > 0) { s.saut -= dt; vitesse *= 4.5; }
     if (s.bouclier > 0) { s.bouclier -= dt; vitesse = 0; }
@@ -1629,6 +1677,7 @@ function tirsDesTours(dt) {
       vitesse: tour.type === 'laser' ? 720 : tour.type === 'canon' ? 330 : 440
     });
     tour.recul = 1;
+    tour.eclat = 0.12;
     Son.jouer(tour.type);
   }
 }
@@ -1639,6 +1688,7 @@ function tirRail(tour, cible, niv) {
   J.arcs.push({ points: [depart, { x: cible.x, y: cible.y }], vie: 0.3, max: 0.3, couleur: '#5dff9b' });
   eclaboussure(cible.x, cible.y, '#5dff9b', 8);
   tour.recul = 1;
+  tour.eclat = 0.15;
   toucher(cible, niv.degats * bonusPhare(tour), true, tour);
   Son.jouer('rail');
 }
@@ -1717,7 +1767,7 @@ function toucher(s, degats, percant, tour) {
 
 function mortSlime(s, tour) {
   const k = SLIMES[s.type];
-  const gain = s.geant ? k.or * 2 : k.or;
+  const gain = Math.max(1, Math.round((s.geant ? k.or * 2 : k.or) * 0.8));
   J.or += gain;
   J.score += gain * 10;
   J.stats.ennemis++;
@@ -1726,6 +1776,8 @@ function mortSlime(s, tour) {
   if (tour) tour.tues++;
   const coulMort = s.boss ? BOSS[s.boss].couleur : k.couleur;
   eclaboussure(s.x, s.y, coulMort, s.type === 'boss' ? 40 : 14);
+  J.taches.push({ x: s.x, y: s.y, r: rayonDe(s) * (0.9 + Math.random() * 0.5), couleur: coulMort, vie: 6, max: 6, rot: Math.random() * TAU });
+  if (J.taches.length > 60) J.taches.shift();
   anneau(s.x, s.y, coulMort, rayonDe(s) * 1.6);
   if (!J.demo) texte('+' + gain, s.x, s.y - rayonDe(s), '#ffd166');
   if (s.type === 'diviseur') {
@@ -1783,7 +1835,7 @@ function majPouvoirs(dt) {
   for (const m of J.meteores) {
     m.t -= dt;
     if (m.t > 0) continue;
-    const degats = 120 + 30 * J.vague, R = POUVOIRS.meteore.rayon;
+    const degats = 100 + 24 * J.vague, R = POUVOIRS.meteore.rayon;
     for (const s of J.slimes) if (Math.hypot(s.x - m.x, s.y - m.y) <= R + rayonDe(s) * 0.5) toucher(s, degats, true, null);
     anneau(m.x, m.y, '#ff9a3c', R);
     anneau(m.x, m.y, '#ffe08a', R * 0.6);
@@ -1851,6 +1903,8 @@ function majEffets(dt) {
   J.textes = J.textes.filter((t) => t.vie > 0);
   for (const a of J.arcs) a.vie -= dt;
   J.arcs = J.arcs.filter((a) => a.vie > 0);
+  for (const t of J.taches) t.vie -= dt;
+  J.taches = J.taches.filter((t) => t.vie > 0);
 }
 
 // ==================== DESSIN DE L'IMAGE ====================
@@ -1863,12 +1917,15 @@ function dessiner() {
   if (J.secousse > 0) c.translate((Math.random() - 0.5) * J.secousse, (Math.random() - 0.5) * J.secousse);
   c.drawImage(t.fond, 0, 0, W, H);
   dessinerAmbiance(c, t, J.temps);
+  dessinerNuages(c, J.temps);
+  dessinerTaches(c);
   dessinerFleches(c, t, J.temps);
   t.pistes.forEach((p) => dessinerPortail(c, p.portail.x, p.portail.y, J.temps, p.portail.angle));
   dessinerCristal(c, t.cristal.x, t.cristal.y, J.vies / VIES_DEPART, J.temps, J.flashCristal);
   dessinerAides(c);
 
   [...J.tours].sort((a, b) => a.y - b.y).forEach((tr) => dessinerTour(c, tr.type, tr.x, tr.y, tr.angle, tr.niveau, J.temps, tr.recul, tr.eclat));
+  dessinerFilons(c);
   dessinerFlechesAmelioration(c);
   [...J.slimes].sort((a, b) => a.y - b.y).forEach((s) => dessinerSlime(c, s));
 
@@ -1933,7 +1990,88 @@ function dessiner() {
   c.globalAlpha = 1;
   dessinerPouvoirs(c);
   c.restore();
+  dessinerAlerte(c);
   dessinerBanniere(c);
+}
+
+// Ombres de nuages qui glissent lentement sur le terrain
+const nuages = [];
+let imageNuage = null;
+function dessinerNuages(c, temps) {
+  if (!nuages.length) for (let i = 0; i < 4; i++) nuages.push({ x: i * W / 4 + 60, y: 90 + ((i * 197) % (H - 180)), r: 120 + (i % 2) * 60, v: 7 + i * 2 });
+  if (!imageNuage) {
+    imageNuage = document.createElement('canvas');
+    imageNuage.width = imageNuage.height = 200;
+    const g = imageNuage.getContext('2d'), d = g.createRadialGradient(100, 100, 0, 100, 100, 100);
+    d.addColorStop(0, 'rgba(0,0,12,.24)');
+    d.addColorStop(1, 'rgba(0,0,12,0)');
+    g.fillStyle = d;
+    g.fillRect(0, 0, 200, 200);
+  }
+  for (const n of nuages) {
+    const x = ((n.x + temps * n.v) % (W + 2 * n.r)) - n.r;
+    c.drawImage(imageNuage, x - n.r, n.y - n.r * 0.6, n.r * 2, n.r * 1.2);
+  }
+}
+
+// Flaques de gelée laissées par les slimes vaincus (elles s'effacent doucement)
+function dessinerTaches(c) {
+  for (const t of J.taches) {
+    const al = Math.min(1, t.vie / 2) * 0.35;
+    c.save();
+    c.translate(t.x, t.y + 4);
+    c.rotate(t.rot);
+    c.globalAlpha = al;
+    c.fillStyle = t.couleur;
+    c.beginPath();
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * TAU, rr = t.r * (0.7 + 0.3 * Math.sin(i * 2.7 + t.rot * 3));
+      c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.55);
+    }
+    c.closePath();
+    c.fill();
+    c.beginPath();
+    c.arc(t.r * 0.95, 0, t.r * 0.14, 0, TAU);
+    c.arc(-t.r * 0.85, t.r * 0.2, t.r * 0.1, 0, TAU);
+    c.fill();
+    c.restore();
+  }
+}
+
+// Jauge du filon sous chaque Mine d'or : quand elle est vide, la mine ne rapporte plus rien
+function dessinerFilons(c) {
+  if (J.demo) return;
+  for (const t of J.tours) {
+    if (t.type !== 'mine') continue;
+    const total = t.filon + t.extrait, k = total ? t.filon / total : 0;
+    const x = t.x - 15, y = t.y + 26;
+    c.fillStyle = 'rgba(0,0,0,.7)';
+    c.fillRect(x - 1, y - 1, 32, 5);
+    c.fillStyle = k > 0.3 ? '#ffd166' : k > 0 ? '#ff9a3c' : '#5a5590';
+    c.fillRect(x, y, 30 * k, 3);
+    if (t.filon <= 0) {
+      c.font = "bold 10px Rajdhani, 'Segoe UI', sans-serif";
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillStyle = 'rgba(0,0,0,.7)';
+      c.fillText('VIDE', t.x + 1, t.y - 23);
+      c.fillStyle = '#ff9a3c';
+      c.fillText('VIDE', t.x, t.y - 24);
+    }
+  }
+}
+
+// Bords rouges qui pulsent quand le Cristal est touché ou presque détruit
+function dessinerAlerte(c) {
+  if (J.demo || J.fini) return;
+  const pulse = J.vies <= 5 ? 0.22 + 0.14 * Math.sin(J.temps * 5) : 0;
+  const al = Math.max(pulse, J.flashCristal * 0.55);
+  if (al <= 0.01) return;
+  const v = c.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95);
+  v.addColorStop(0, 'rgba(255,40,70,0)');
+  v.addColorStop(1, 'rgba(255,40,70,' + al.toFixed(3) + ')');
+  c.fillStyle = v;
+  c.fillRect(0, 0, W, H);
 }
 
 // Petite flèche dorée au-dessus des tours qu'on peut améliorer avec l'or qu'on a
@@ -1955,6 +2093,13 @@ function dessinerFlechesAmelioration(c) {
 // Cercle de portée et case visée pendant qu'on pose une tour, ou autour de la tour choisie
 function dessinerAides(c) {
   const h = J.survol;
+  if (J.choix) {
+    // Toutes les cases où l'on peut construire s'allument doucement
+    c.fillStyle = rgba(TOURS[J.choix].couleur, 0.05 + 0.03 * Math.sin(J.temps * 4));
+    for (let cc = 0; cc < COLS; cc++) {
+      for (let rr = 0; rr < ROWS; rr++) if (peutConstruire(cc, rr)) c.fillRect(cc * T + 3, rr * T + 3, T - 6, T - 6);
+    }
+  }
   if (J.choix && h) {
     const ok = peutConstruire(h.c, h.r) && J.or >= TOURS[J.choix].cout;
     const x = h.c * T + T / 2, y = h.r * T + T / 2, portee = TOURS[J.choix].niveaux[0].portee;
@@ -1978,7 +2123,8 @@ function dessinerAides(c) {
     if (portee) {
       c.beginPath(); c.arc(t.x, t.y, portee, 0, TAU);
       c.fillStyle = 'rgba(255,209,102,.08)'; c.fill();
-      c.strokeStyle = 'rgba(255,209,102,.75)'; c.lineWidth = 1.5; c.stroke();
+      c.strokeStyle = 'rgba(255,209,102,.75)'; c.lineWidth = 1.5;
+      c.setLineDash([10, 6]); c.lineDashOffset = -J.temps * 20; c.stroke(); c.setLineDash([]); c.lineDashOffset = 0;
     }
     hexagone(c, t.x, t.y, 21);
     c.strokeStyle = '#ffd166'; c.lineWidth = 2; c.stroke();
@@ -2089,7 +2235,7 @@ const Son = {
 
 // ==================== FIN DE PARTIE ET RECORDS ====================
 function etoilesPour(vies) {
-  return vies >= VIES_DEPART ? 3 : vies >= 10 ? 2 : 1;
+  return vies >= VIES_DEPART ? 3 : vies >= 8 ? 2 : 1;
 }
 
 function finPartie(victoire) {
@@ -2138,7 +2284,8 @@ const ASTUCES = [
   'Astuce : une tour posée dans un virage tire bien plus longtemps sur chaque slime.',
   'Astuce : vise les Soigneurs en premier, sinon ils soignent tout le groupe.',
   'Astuce : le Givre ralentit les slimes, les autres tours ont donc plus de temps pour tirer.',
-  'Astuce : améliorer une tour coûte souvent moins cher qu’en construire une nouvelle.'
+  'Astuce : le nombre de tours est limité, alors améliore-les plutôt que d’en chercher d’autres.',
+  'Astuce : une Mine d’or s’épuise. Améliore-la pour remplir son filon, ou garde ton or pour les tours.'
 ];
 
 function continuerInfini() {
@@ -2530,8 +2677,10 @@ function construireAide() {
     ['Les boss', 'Le Rail est fait pour eux : il vise le plus fort et perce les armures. Le Givre les ralentit.'],
     ['La visée', 'Dans la bulle d’une tour, le bouton 🎯 change sa cible : le premier, le dernier, le plus fort ou le plus proche.'],
     ['Les fantômes', 'Quand un Fantôme devient invisible, seul le Canon peut encore le toucher avec son explosion.'],
-    ['Améliorer', 'Clique sur une tour posée : une bulle s’ouvre pour l’améliorer (jusqu’au niveau 4, et 7 pour la Mine d’or), changer sa visée ou la vendre. La flèche dorée ▲ montre les tours que tu peux payer.'],
-    ['Vendre', 'Une tour vendue rend 70 % de ce qu’elle a coûté, améliorations comprises.']
+    ['Améliorer', 'Clique sur une tour posée : une bulle s’ouvre pour l’améliorer (jusqu’au niveau 4, et 5 pour la Mine d’or), changer sa visée ou la vendre. La flèche dorée ▲ montre les tours que tu peux payer.'],
+    ['Tours limitées', 'Chaque tour a un maximum : 6 Lasers, 3 Canons, 3 Givres, 2 Rails, 2 Phares et 2 Mines d’or. Choisis bien où les poser.'],
+    ['Le filon', 'Une Mine d’or ne rapporte que ce qu’il reste dans son filon (la jauge sous la mine). Chaque amélioration le remplit.'],
+    ['Vendre', 'Une tour vendue rend 60 % de ce qu’elle a coûté, améliorations comprises (40 % pour une Mine d’or, 20 % si son filon est vide).']
   ].forEach(([titre, txt]) => grille.append(el('div', { classe: 'aide-carte' }, [el('span', null, [el('b', { texte: titre }), txt])])));
 }
 
@@ -2637,12 +2786,12 @@ function majInterface() {
     else if (vagueMax()) { txt = 'DERNIÈRE VAGUE !'; apercu = 'Élimine les derniers slimes'; }
     else if (c !== null) {
       bloque = false;
-      const bonus = Math.max(0, Math.round(c * 0.8));
+      const bonus = Math.max(0, Math.round(c * 0.5));
       txt = 'LANCER MAINTENANT' + (bonus ? ' +' + bonus + ' OR' : '');
       apercu = 'Vague ' + (J.vague + 1) + ' dans ' + Math.ceil(c) + ' s · ' + resumeVague(J.vague + 1);
     } else {
       bloque = false;
-      txt = 'LANCER LA VAGUE ' + (J.vague + 1) + (J.slimes.length && J.vague ? ' +' + (10 + J.vague) + ' OR' : '');
+      txt = 'LANCER LA VAGUE ' + (J.vague + 1) + (J.slimes.length && J.vague ? ' +' + (6 + J.vague) + ' OR' : '');
       apercu = 'Prochaine : ' + resumeVague(J.vague + 1);
     }
   }
@@ -2652,7 +2801,7 @@ function majInterface() {
   majProgression(jeu);
   majBulle(jeu);
 
-  const cle = !jeu ? 'rien' : [J.fini, J.choix, J.visee, J.tours.indexOf(J.selection), J.selection && J.selection.niveau, J.selection && J.selection.cible].join('|');
+  const cle = !jeu ? 'rien' : [J.fini, J.choix, J.visee, J.tours.indexOf(J.selection), J.selection && J.selection.niveau, J.selection && J.selection.cible, J.selection && J.selection.filon].join('|');
   if (cle !== clePanneau) { clePanneau = cle; construirePanneau(jeu); }
   if (dyn.vaincus) dyn.vaincus.textContent = J.selection ? J.selection.tues : 0;
 }
@@ -2710,7 +2859,7 @@ function majBulle(jeu) {
   ecrire('bulleTitre', d.nom + ' · niv. ' + (t.niveau + 1));
   ecrire('bulleAmeliorer', prix !== undefined ? '▲ Niveau ' + (t.niveau + 2) + ' · ' + prix + ' or' : 'Niveau max ★');
   $('bulleAmeliorer').disabled = prix === undefined || J.or < prix;
-  ecrire('bulleVendre', 'Vendre +' + Math.floor(t.depense * 0.7));
+  ecrire('bulleVendre', 'Vendre +' + valeurVente(t));
   const soutien = SOUTIEN.includes(t.type);
   $('bulleCible').hidden = soutien;
   if (!soutien) ecrire('bulleCible', '🎯 Vise ' + LIBELLES_CIBLE[t.cible]);
@@ -2728,7 +2877,7 @@ function construirePanneau(jeu) {
     const soutien = SOUTIEN.includes(t.type);
     const infos = [['Niveau', (t.niveau + 1) + '/' + d.niveaux.length]];
     if (t.type === 'phare') infos.push(['Portée', n.portee], ['Bonus de dégâts', '+' + Math.round(n.bonus * 100) + ' %']);
-    else if (t.type === 'mine') infos.push(['Or par vague', '+' + n.gain]);
+    else if (t.type === 'mine') infos.push(['Or par vague', '+' + Math.min(n.gain, t.filon)], ['Filon restant', t.filon + ' or'], ['Déjà extrait', t.extrait + ' or']);
     else {
       infos.push(['Dégâts', n.degats], ['Portée', n.portee], ['Tirs/s', (1 / n.cadence).toFixed(1).replace('.', ',')]);
       if (t.type === 'canon') infos.push(['Zone', n.zone]);
