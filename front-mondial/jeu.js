@@ -94,7 +94,7 @@ const DIFFICULTES = {
 const OBJETS = {
   ville: { nom: 'Ville', touche: '1', prix: 1000, hausse: 1.45, plafond: 40, info: '+25 000 troupes maximum.' },
   port: { nom: 'Port', touche: '2', prix: 900, hausse: 1.45, plafond: 25, info: 'Sur la côte : envoie des navires de commerce (de l’or pour les deux pays) et construit les navires de guerre.' },
-  base: { nom: 'Base militaire', court: 'Base', touche: '3', prix: 450, hausse: 1.25, plafond: 20, info: 'Double la défense et ralentit les attaques à moins de 10 cases.' },
+  base: { nom: 'Base militaire', court: 'Base', touche: '3', prix: 450, hausse: 1.25, plafond: 20, info: 'Triple le coût des attaques et les ralentit fortement à moins de 14 cases.' },
   data: { nom: 'Centre de données', court: 'Data center', touche: '4', prix: 1200, hausse: 1.45, plafond: 30, info: '+20 or par seconde.' },
   silo: { nom: 'Silo à missiles', court: 'Silo', touche: '5', prix: 4000, hausse: 1.6, plafond: 10, info: 'Permet de lancer des bombes A et H (une toutes les 20 s par silo).' },
   sam: { nom: 'Défense antimissile', court: 'Antimissile', touche: '6', prix: 2500, hausse: 1.5, plafond: 12, info: 'Intercepte les bombes qui visent une zone à moins de 26 cases (une toutes les 12 s).' },
@@ -104,7 +104,8 @@ const OBJETS = {
 };
 const ORDRE = ['ville', 'port', 'base', 'data', 'silo', 'sam', 'navire', 'bombeA', 'bombeH'];
 const BATIMENTS = ['ville', 'port', 'base', 'data', 'silo', 'sam'];
-const RAYON_BASE = 10, RAYON_SAM = 26;
+const RAYON_BASE = 14, RAYON_SAM = 26;
+const PETIT_PAYS = 30;                  // un pays plus petit que ça tombe d'un coup face à une armée supérieure
 const PLURIELS = { ville: ['ville', 'villes'], port: ['port', 'ports'], base: ['base', 'bases'], data: ['data center', 'data centers'], silo: ['silo', 'silos'], sam: ['antimissile', 'antimissiles'] };
 
 // ==================== SAUVEGARDE ====================
@@ -278,7 +279,7 @@ function nouvellePartie(opts) {
     opts, carte: c, L: c.L, H: c.H, N, ter: c.ter, own: new Int16Array(N).fill(-1), irr: new Uint8Array(N),
     diff: d, j: [], bat: new Map(), unites: [], effets: [], routes: new Map(),
     temps: 0, phase: 'depart', compte: 20, fini: false, libre: false, pause: false, vitesse: 1, demo: !!opts.demo,
-    ratio: 0.3, mode: null, survol: -1, surligne: -1, rnd: hasard((Date.now() & 0xffffff) + 17),
+    ratio: 0.2, mode: null, survol: -1, surligne: -1, rnd: hasard((Date.now() & 0xffffff) + 17),
     sale: new Uint8Array(N), file: new Int32Array(N), nbSale: 0, toutRepeindre: true,
     dBord: new Float32Array(N), etiquettes: [],
     marque: new Int32Array(N), tampon: 1, compteur: new Uint8Array(N), prec: new Int32Array(N),
@@ -609,7 +610,7 @@ function retraite(r, i) {
   r.attaques.splice(i, 1);
 }
 
-// Les bases militaires du défenseur doublent sa défense tout autour
+// Les bases militaires du défenseur triplent le coût de conquête tout autour
 function basesDe(id) {
   const c = G.cacheBases || (G.cacheBases = { t: -1, l: new Map() });
   if (c.t !== G.temps) { c.t = G.temps; c.l.clear(); }
@@ -625,7 +626,7 @@ function protection(k, id) {
   const r = G.j[id];
   const f = traitre(r) ? 0.6 : 1;
   if (!r.nb.base) return f;
-  for (const kb of basesDe(id)) if (dist2(kb, k) <= RAYON_BASE * RAYON_BASE) return f * 2;
+  for (const kb of basesDe(id)) if (dist2(kb, k) <= RAYON_BASE * RAYON_BASE) return f * 3;
   return f;
 }
 
@@ -662,6 +663,8 @@ function avancerAttaques() {
       const coutN = 2.5 + 0.1 * Math.sqrt(Math.max(0, r.valeur));
       const elan = cible ? borne(Math.sqrt(a.troupes / (dens * liste.length * 3 + 50)), 0.3, 1.7) : 1;
       const base = cible ? 0.075 * elan : 0.13;
+      // plus l'armée attaquante est grosse face au défenseur, moins chaque case lui coûte (×0,8 à ×1,3)
+      const rapport = cible ? 0.8 + 0.25 * (borne(cible.troupes / Math.max(1, a.troupes), 0.6, 2.6) - 0.6) : 1;
       const n = liste.length, debut = Math.floor(G.rnd() * n);
       for (let i = 0; i < n; i++) {
         const k = liste[(debut + i) % n], t = ter[k];
@@ -669,14 +672,15 @@ function avancerAttaques() {
         const irr = G.irr[k] ? 1 + G.irr[k] / 255 : 1;
         if (G.rnd() > base * VIT[t] * (0.35 + 0.33 * compteur[k]) / irr) continue;
         const prot = cible ? protection(k, a.cible) : 1;
-        if (prot > 1 && G.rnd() < 0.5) continue;
-        const cout = cible ? COUT[t] * prot * (4 + dens * 1.6) : COUT[t] * coutN * irr;
+        if (prot > 1 && G.rnd() < 0.66) continue;
+        const cout = cible ? COUT[t] * prot * (4 + dens * 1.6) * rapport : COUT[t] * coutN * irr;
         if (a.troupes < cout) { a.fini = true; break; }
         a.troupes -= cout;
         if (cible) cible.troupes = Math.max(0, cible.troupes - Math.min(cible.troupes, dens * 1.05 + 0.5));
         donnerCase(k, r.id);
         if (r.humain) G.stats.conquises++;
         if (!r.vivant || (cible && !cible.vivant)) break;
+        if (cible && cible.cases <= PETIT_PAYS && a.troupes > cible.troupes * 1.2) { a.troupes -= cible.troupes; capituler(cible, r); a.fini = true; break; }
       }
     }
     if (r.attaques.some((a) => a.fini || a.troupes < 1)) {
@@ -686,6 +690,14 @@ function avancerAttaques() {
       });
     }
   }
+}
+
+// Un pays minuscule face à une armée plus forte se rend : toutes ses cases changent de main d'un coup
+function capituler(perd, gagne) {
+  const own = G.own, id = perd.id, l = [];
+  for (let k = 0; k < G.N; k++) if (own[k] === id) l.push(k);
+  for (const k of l) { donnerCase(k, gagne.id); if (gagne.humain) G.stats.conquises++; }
+  if (l.length) effet(l[0], gagne.rgb, 1.2);
 }
 
 function eliminer(r, parId) {
@@ -825,7 +837,7 @@ function envoyerBateau(r, kVise, troupes) {
   if (ch.length < 2) ch.push(ch[0]);
   r.troupes -= troupes;
   r.nb.transport++;
-  G.unites.push({ type: 'transport', j: id, chemin: ch, pos: 0, vitesse: 11, troupes, cible: k });
+  G.unites.push({ type: 'transport', num: (G.numUnite = (G.numUnite || 0) + 1), j: id, chemin: ch, pos: 0, vitesse: 11, troupes, cible: k });
   if (r.humain) { G.stats.bateaux++; Son.jouer('bateau'); }
   if (p >= 0) {
     marquerConflit(id, p);
@@ -833,6 +845,16 @@ function envoyerBateau(r, kVise, troupes) {
     if (G.j[p].humain && !G.demo) { annonce('Un bateau de ' + r.nom + ' (' + court(troupes) + ' troupes) fonce vers tes côtes !', 'mal', true); Son.jouer('alerte'); }
   }
   return '';
+}
+
+// Le bateau fait demi-tour par le chemin déjà parcouru ; les troupes rentrent à quai
+function rappelerBateau(u) {
+  if (!u || u.mort || u.retour || u.type !== 'transport') return;
+  const i = Math.floor(u.pos), f = u.pos - i;
+  u.chemin = u.chemin.slice(0, Math.min(u.chemin.length, i + 2)).reverse();
+  u.pos = u.chemin.length > i + 1 ? 1 - f : 0;
+  u.retour = true;
+  u.sillage = null;
 }
 
 function debarquer(u) {
@@ -1305,7 +1327,8 @@ function miseAJour(dt) {
       u.pos += u.vitesse * dt;
       if (u.pos >= u.chemin.length - 1) {
         u.mort = true;
-        if (u.type === 'transport') debarquer(u);
+        if (u.type === 'transport' && u.retour) { G.j[u.j].nb.transport--; if (G.j[u.j].vivant) G.j[u.j].troupes += u.troupes; }
+        else if (u.type === 'transport') debarquer(u);
         else {
           const a = G.own[u.depart], b = G.own[u.arrivee], bb = G.bat.get(u.arrivee);
           if (bb && bb.type === 'port' && b >= 0) {
@@ -1628,6 +1651,19 @@ function dessiner(horloge) {
     const [sx, sy] = versEcran(x + 0.5, y + 0.5);
     if (!visible(sx, sy, 30)) continue;
     const j = G.j[u.j];
+    if (u.chemin && u.type === 'transport' && cam.s > 0.8 * dpr) {
+      const i0 = Math.floor(u.pos), lg = 14;
+      c.lineCap = 'round';
+      let [px, py] = [sx, sy];
+      for (let n = 0; n < lg && i0 - n >= 0; n++) {
+        const [qx, qy] = xy(u.chemin[i0 - n]);
+        const [ex, ey] = versEcran(qx + 0.5, qy + 0.5);
+        c.beginPath(); c.moveTo(px, py); c.lineTo(ex, ey);
+        c.strokeStyle = 'rgba(' + j.rgb[0] + ',' + j.rgb[1] + ',' + j.rgb[2] + ',' + (0.55 * (1 - n / lg)) + ')';
+        c.lineWidth = Math.max(1, cam.s * 0.6 * (1 - n / lg)); c.stroke();
+        px = ex; py = ey;
+      }
+    }
     dessinerBateau(c, sx, sy, ang, u.type === 'navire' ? tU * 1.25 : u.type === 'commerce' ? tU * 0.8 : tU, j.rgb, u.type);
     if (u.type === 'transport' && cam.s > 2 * dpr) {
       c.font = '700 ' + Math.round(10 * dpr) + 'px ' + POLICE;
@@ -1857,12 +1893,13 @@ function majInterface() {
     puces.push(['s', i, c ? c.couleur : '#c9d3df', (c ? c.nom : 'Terres libres') + ' · ' + court(a.troupes)]);
   });
   for (const r of G.j) if (r.vivant) for (const a of r.attaques) if (a.cible === 0) puces.push(['e', r.id, r.couleur, r.nom + ' · ' + court(a.troupes)]);
-  if (moi.nb.transport) puces.push(['b', 0, '#ffffff', moi.nb.transport + ' bateau' + (moi.nb.transport > 1 ? 'x' : '') + ' en mer']);
+  for (const u of G.unites) if (u.type === 'transport' && u.j === 0 && !u.mort) puces.push([u.retour ? 'r' : 'b', u.num, '#ffffff', (u.retour ? 'Retour · ' : 'Bateau · ') + court(u.troupes)]);
   const clePuces = puces.map((p) => p.join(':')).join('|');
   if (ecrits.puces !== clePuces) {
     ecrits.puces = clePuces;
     $('attaques').replaceChildren(...puces.map(([genre, i, coul, txt]) => {
       const p = el('span', { classe: 'puce' + (genre === 'e' ? ' entrante' : '') }, [el('i', { style: 'background:' + coul }), document.createTextNode(genre === 'e' ? '⚠ ' + txt : txt)]);
+      if (genre === 'b') p.append(el('button', { type: 'button', title: 'Faire demi-tour (les troupes rentrent)', 'aria-label': 'Faire demi-tour', html: svg('fermer'), onclick: () => { rappelerBateau(G.unites.find((u) => u.num === i)); Son.jouer('clic'); } }));
       if (genre === 's') p.append(el('button', { type: 'button', title: 'Battre en retraite (75 % des troupes reviennent)', 'aria-label': 'Battre en retraite', html: svg('fermer'), onclick: () => { retraite(G.j[0], i); Son.jouer('clic'); } }));
       return p;
     }));
@@ -2261,7 +2298,7 @@ function boucle(t) {
 }
 
 // Hooks de test (sans effet sur la partie)
-window.__frontMondial = { etat: () => G, pas: (n) => { for (let i = 0; i < n; i++) miseAJour(PAS); }, lancer, agir, commencer, ouvrirRadial, viserCase, ecran: (k) => { const [x, y] = versEcran(k % G.L + 0.5, ((k / G.L) | 0) + 0.5); return [x / dpr, y / dpr]; }, batir: (t, k) => batir(G.j[0], t, k), bombe: (t, k) => lancerBombe(G.j[0], t, k) };
+window.__frontMondial = { etat: () => G, pas: (n) => { for (let i = 0; i < n; i++) miseAJour(PAS); }, lancer, agir, commencer, ouvrirRadial, viserCase, ecran: (k) => { const [x, y] = versEcran(k % G.L + 0.5, ((k / G.L) | 0) + 0.5); return [x / dpr, y / dpr]; }, batir: (t, k) => batir(G.j[0], t, k), bombe: (t, k) => lancerBombe(G.j[0], t, k), bateau: (k) => envoyerBateau(G.j[0], k, G.j[0].troupes * G.ratio) };
 
 construireBarre();
 construireMenu();
