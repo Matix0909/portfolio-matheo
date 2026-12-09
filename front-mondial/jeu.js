@@ -174,12 +174,21 @@ function chanfrein(L, H, source) {
   return d;
 }
 
-const COULEURS_SOL = [
-  [[104, 150, 78], [134, 138, 86], [148, 142, 132]],
-  [[223, 199, 142], [206, 172, 120], [172, 146, 116]],
-  [[136, 148, 116], [150, 150, 128], [196, 197, 196]],
-  [[234, 240, 246], [219, 228, 239], [203, 214, 229]]
+// Palette pixel art : un nombre fixe de teintes, des transitions en tramage ordonné (Bayer 4×4), pas de dégradés libres
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+const hexs = (l) => l.map(hexEnRgb);
+const PAL_EAU = hexs(['#122a47', '#173a5e', '#1f4d78', '#2a6390', '#3b7ea8']);   // du large vers la côte
+const ECUME = hexEnRgb('#8cc4dc');
+//                 plaine     collines   montagnes
+const PAL_SOL = [
+  hexs(['#5a9a45', '#6e8c3f', '#857d6b']),   // tempéré
+  hexs(['#e2c584', '#cfa762', '#a9845e']),   // désert
+  hexs(['#879b62', '#949270', '#bfc2bd']),   // steppe et toundra
+  hexs(['#eef3f8', '#dde6f0', '#c6d3e3'])    // glace
 ];
+const PAL_TROP = hexs(['#3d8a3a', '#527f36', '#7a7460']);
+const PAL_BOR = hexs(['#4d7b4a', '#5d7350', '#8a8a86']);
+const SABLE = hexEnRgb('#d9c68c'), NEIGE = hexEnRgb('#e9eef3');
 function preparerCarte(id) {
   const src = window.CARTES_BRUTES[id];
   if (src.pret) return src;
@@ -233,33 +242,43 @@ function preparerCarte(id) {
     }
     nbEau++;
   }
-  // couleurs du sol, avec un peu de relief ombré et de grain
+  // couleurs du sol en pixel art : palette fixe, ombrage par paliers, tramage ordonné
   const fond = new Uint8ClampedArray(N * 4);
   const lat0 = src.lat[0], lat1 = src.lat[1];
+  const ecl = (c, f) => [c[0] * f, c[1] * f, c[2] * f];
   for (let y = 0; y < H; y++) {
     const lat = Math.abs(src.lats ? src.lats[Math.min(src.lats.length - 1, y >> 3)] : lat0 - (y + 0.5) / H * (lat0 - lat1));
-    const trop = borne((22 - lat) / 14, 0, 1), bor = borne((lat - 48) / 12, 0, 1);
+    const trop = borne((24 - lat) / 12, 0, 1), bor = borne((lat - 46) / 12, 0, 1);
     for (let x = 0; x < L; x++) {
-      const k = y * L + x, c = ter[k], o = k * 4;
-      let hh = Math.imul(k ^ (k >>> 7), 0x9E3779B1); hh ^= hh >>> 15; hh = Math.imul(hh, 0x85EBCA6B); hh ^= hh >>> 13;
-      const grain = (hh >>> 24) / 255;
-      let r, g, b;
+      const k = y * L + x, c = ter[k], o = k * 4, seuil = BAYER[(y & 3) * 4 + (x & 3)];
+      let col;
       if (!c) {
-        const f = Math.pow(Math.min(1, large[k] / 26), 0.6);
-        r = 52 - 34 * f; g = 112 - 66 * f; b = 152 - 70 * f;
-        if (large[k] <= 1.01) { r += 22; g += 26; b += 18; }
-        r += grain * 3; g += grain * 3; b += grain * 4;
+        const d = large[k];
+        if (d <= 1.01) col = ECUME;
+        else {
+          // 5 paliers de profondeur, la limite entre deux paliers est tramée
+          const t = borne(4 - Math.log2(d) * 1.05, 0, 4), i = Math.floor(t);
+          col = PAL_EAU[Math.min(4, (t - i) > seuil ? i + 1 : i)];
+        }
       } else {
         const rel = relief(c), cl = climat(c);
-        [r, g, b] = COULEURS_SOL[cl][rel];
-        if (cl === 0 && rel === 0) { r += -26 * trop - 8 * bor; g += -6 * trop - 18 * bor; b += -18 * trop + 2 * bor; }
-        if (rel === 2 && cl !== 3 && grain > 0.7 && lat > 28) { r += 30; g += 32; b += 36; }
+        col = PAL_SOL[cl][rel];
+        if (cl === 0) { if (trop > seuil) col = PAL_TROP[rel]; else if (bor > seuil) col = PAL_BOR[rel]; }
+        // neiges éternelles : le cœur des massifs (montagne entourée de montagne) sous les latitudes moyennes et hautes
+        if (rel === 2 && cl !== 3 && lat > 34 && x > 1 && x < L - 2 && y > 1 && y < H - 2) {
+          let coeur = true;
+          for (const v of [k - 1, k + 1, k - L, k + L, k - 2, k + 2, k - 2 * L, k + 2 * L]) if (!ter[v] || relief(ter[v]) !== 2) { coeur = false; break; }
+          if (coeur) col = NEIGE;
+        }
+        if (cote[k] && (cl === 0 || cl === 1) && rel === 0) col = SABLE;
+        // ombrage par paliers : versant tourné vers le nord-ouest plus clair, l'autre plus sombre
         const amont = y > 0 && x > 0 ? ter[k - L - 1] : c;
-        const ra = amont ? relief(amont) : 0;
-        const ombre = 1 + (rel - ra) * 0.07 + (grain - 0.5) * 0.06;
-        r *= ombre; g *= ombre; b *= ombre;
+        const dr = rel - (amont ? relief(amont) : 0);
+        if (dr > 0) col = ecl(col, 1.12); else if (dr < 0) col = ecl(col, 0.86);
+        // touffes : un pixel plus sombre sur une grille irrégulière pour donner de la matière
+        else if (rel === 0 && cl !== 3 && ((x * 7 + y * 13) % 11) === 0) col = ecl(col, 0.92);
       }
-      fond[o] = r; fond[o + 1] = g; fond[o + 2] = b; fond[o + 3] = 255;
+      fond[o] = col[0]; fond[o + 1] = col[1]; fond[o + 2] = col[2]; fond[o + 3] = 255;
     }
   }
   let terres = 0;
@@ -384,6 +403,8 @@ function donnerCase(k, id) {
   salir(k);
   majBord(k);
   voisins(k, (w) => { salir(w); if (G.own[w] >= 0) majBord(w); });
+  // la rangée intérieure de la frontière se colore à deux cases de distance
+  if (x > 1) salir(k - 2); if (x < L - 2) salir(k + 2); if (y > 1) salir(k - 2 * L); if (y < G.H - 2) salir(k + 2 * L);
   if (ancien >= 0 && G.j[ancien].cases <= 0) eliminer(G.j[ancien], id);
 }
 
@@ -1265,7 +1286,7 @@ function penserBot(r) {
     if (!e.vivant || allies(r.id, id)) continue;
     if (e.humain && surJoueur >= d.surJoueur && !enCours(0)) continue;
     const force = t / Math.max(1, e.troupes);
-    const v = force * 1.4 - rel(r.id, id) / 60 + (traitre(e) ? 0.6 : 0) + (e.type === 'micro' ? 0.5 : 0) + Math.min(1, n / 60) * 0.3
+    const v = force * 1.4 - rel(r.id, id) / 60 + (traitre(e) ? 0.6 : 0) + (e.type === 'micro' ? 0.5 : 0) + (e.cases <= PETIT_PAYS * 3 ? 0.4 : 0) - 0.2 * Math.min(4, e.nb.base) + Math.min(1, n / 60) * 0.3
       - (e.humain ? d.repit : 0) + G.rnd() * 0.5;
     if (v > note) { note = v; meilleur = e; }
   }
@@ -1321,6 +1342,7 @@ function miseAJour(dt) {
   traiterDemandes();
   for (const u of G.unites) {
     if (u.mort) continue;
+    if (u.type === 'transport' && !u.retour && !G.j[u.j].humain) { const p = G.own[u.cible]; if (p === u.j || (p >= 0 && allies(u.j, p))) rappelerBateau(u); }
     if (u.type === 'navire') avancerNavire(u, dt);
     else if (u.type === 'bombe') avancerBombe(u, dt);
     else {
@@ -1439,7 +1461,10 @@ function peindreCase(k) {
       const c = G.surligne === p ? j.clairRgb : traitre(j) && ((x + ((k / L) | 0)) & 2) ? [255, 70, 70] : j.bordRgb;
       r = c[0]; g = c[1]; b = c[2];
     } else {
-      const a = 0.6;
+      // la teinte du pays recouvre le sol à 55 %, et 70 % sur la rangée juste à l'intérieur de la frontière
+      const y = (k - x) / L;
+      const interieur = (x > 1 && G.own[k - 2] !== p) || (x < L - 2 && G.own[k + 2] !== p) || (y > 1 && G.own[k - 2 * L] !== p) || (y < G.H - 2 && G.own[k + 2 * L] !== p);
+      const a = interieur ? 0.7 : 0.55;
       r = r * (1 - a) + j.rgb[0] * a; g = g * (1 - a) + j.rgb[1] * a; b = b * (1 - a) + j.rgb[2] * a;
     }
   }
@@ -2265,7 +2290,7 @@ function lancer() {
   $('menu').hidden = true;
   $('fin').hidden = true;
   $('evenements').replaceChildren();
-  changerRatio(0.3);
+  changerRatio(0.2);
   annonce('Choisis où poser ta capitale : clique sur une terre libre. Les autres pays sont déjà en place.', 'info', false, null, 14);
   Son.jouer('clic');
 }
