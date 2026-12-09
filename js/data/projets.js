@@ -424,8 +424,8 @@ documents: [
 images: []
 },
 {
-id: "front-royaumes",
-titre: "Front des Royaumes",
+id: "front-mondial",
+titre: "Front Mondial",
 domaine: "jeu",
 visuel: "front",
 statut: "Terminé",
@@ -433,55 +433,56 @@ annee: "2026",
 contexte: "Projet perso",
 duree: "",
 role: "Seul",
-resume: "Un jeu de conquête inspiré d'OpenFront, en version médiévale : on fonde son royaume sur une vraie carte du monde ou de l'Europe, on grandit case par case dans les terres sauvages, puis on attaque ses voisins, on construit villes, châteaux, ports et mines, et on traverse la mer en bateau. Jusqu'à 34 royaumes joués par l'ordinateur. Il se joue directement dans la page.",
-stack: ["JavaScript", "Canvas 2D", "HTML / CSS", "Web Audio"],
+resume: "Un jeu de conquête inspiré d'OpenFront, dans le monde d'aujourd'hui : on pose sa capitale sur une vraie carte (le monde avec l'Antarctique, l'Europe ou l'Amérique du Nord), on s'étend case par case, on attaque ses voisins, on traverse la mer en bateau, on fait du commerce entre ports, on noue des alliances… et on peut même lancer des bombes. Jusqu'à 90 nations jouées par l'ordinateur, des vrais pays et des micro-États un peu absurdes. Il se joue directement dans la page.",
+stack: ["JavaScript", "Canvas 2D", "HTML / CSS", "Web Audio", "Python (cartes)"],
 image: "",
 vedette: false,
-objectif: "Créer un jeu de stratégie en temps réel sur une vraie carte, sans bibliothèque : une carte de plusieurs centaines de milliers de cases, des fronts qui avancent case par case, une économie, des bateaux qui trouvent leur route sur la mer, et des royaumes ennemis qui réfléchissent tout seuls.",
+objectif: "Créer un jeu de stratégie en temps réel le plus proche possible d'OpenFront, sans bibliothèque : une vraie carte de plus de 500 000 cases avec son relief, des fronts qui avancent case par case, une économie, des navires qui trouvent leur route sur la mer, de la diplomatie et des pays ennemis qui réfléchissent tout seuls.",
 chiffres: [
-{ val: "2", lbl: "cartes réelles" },
-{ val: "34", lbl: "royaumes ennemis max" },
-{ val: "4", lbl: "bâtiments" },
+{ val: "3", lbl: "cartes réelles" },
+{ val: "90", lbl: "nations ennemies max" },
+{ val: "9", lbl: "bâtiments et armes" },
 { auto: "lignes", lbl: "lignes de code" }
 ],
 jeu: {
-src: "../front-royaumes/index.html?v=1",
-ratio: 1.3,
+src: "../front-mondial/index.html?v=2",
+ratio: 1.6,
 commandes: [
-{ t: ["Clic"], a: "attaquer une terre ou un royaume" },
-{ t: ["Q", "E"], a: "moins / plus de soldats envoyés" },
-{ t: ["1", "…", "4"], a: "construire" },
+{ t: ["Clic"], a: "s'étendre / attaquer" },
+{ t: ["Clic droit"], a: "menu d'actions" },
+{ t: ["1", "…", "9"], a: "construire / viser" },
+{ t: ["Q", "E"], a: "moins / plus de troupes envoyées" },
+{ t: ["B"], a: "bateau vers la case visée" },
 { t: ["Molette"], a: "zoomer" },
-{ t: ["Glisser"], a: "déplacer la carte" },
 { t: ["Espace"], a: "pause" },
-{ t: ["V"], a: "vitesse ×1 ×2 ×4" },
-{ t: ["C"], a: "voir toute la carte" }
+{ t: ["V"], a: "vitesse ×1 ×2 ×4" }
 ],
-mobile: "Sur téléphone et tablette : touche une terre pour l'attaquer, glisse pour déplacer la carte et pince pour zoomer."
+mobile: "Sur téléphone et tablette : touche une terre pour l'attaquer, appuie longtemps pour le menu d'actions, glisse pour déplacer la carte et pince pour zoomer."
 },
 etapes: [
-{ titre: "Une vraie carte", texte: "Le tracé des côtes vient de Natural Earth (domaine public). Je l'ai transformé en une grille de terre et de mer (600 × 300 cases pour le monde, 520 × 360 pour l'Europe), compressée par plages pour tenir dans un petit fichier. Le relief (plaines, forêts, collines, montagnes) est ajouté par un bruit aléatoire, avec plus de montagnes loin des côtes." },
-{ titre: "Les fronts", texte: "Quand on attaque, le programme cherche toutes les cases de la cible qui touchent notre royaume, et prend d'abord celles qui ont le plus de voisins à nous : le front avance de façon régulière, environ une rangée par seconde. Chaque case coûte des soldats, selon le terrain et le nombre de soldats par case du défenseur." },
-{ titre: "L'économie", texte: "Les troupes poussent toutes seules, plus vite quand le royaume est grand mais pas encore plein. L'or arrive avec la taille du royaume, les mines et les ports, et sert à construire : chaque bâtiment du même type coûte 1,6 fois plus que le précédent." },
-{ titre: "Les bateaux", texte: "Avec un port, on peut viser une côte au-delà de la mer. Le bateau calcule sa route avec une recherche en largeur sur les cases d'eau, puis débarque et lance une attaque depuis la plage." },
-{ titre: "Les royaumes ennemis", texte: "Chaque royaume de l'ordinateur réfléchit toutes les une à deux secondes : construire avec son or, grandir dans les terres sauvages, attaquer le voisin le plus faible, ou prendre la mer quand il n'a plus de place. Une trêve au début et une limite de royaumes qui attaquent le joueur en même temps rendent la partie jouable." },
-{ titre: "Le rendu", texte: "La carte est une image de la taille de la grille : seules les cases qui changent sont repeintes, puis l'image est agrandie sur le canvas avec le zoom. Les frontières, les noms des royaumes, les bâtiments et les bateaux sont dessinés par-dessus." }
+{ titre: "De vraies cartes", texte: "Un script Python transforme les données Natural Earth (domaine public) en grilles de cases : 1200 × 496 pour le monde, Antarctique compris (les pôles sont un peu tassés pour ne pas être démesurés), et plus de 600 × 600 pour l'Europe et l'Amérique du Nord. Le relief vient des vraies chaînes de montagnes et plateaux, les climats des vrais déserts, de la toundra et des glaces. Les poussières de terre et les mini-lacs qui gênaient sont nettoyés. Le tout est compressé par plages." },
+{ titre: "Les fronts", texte: "Une attaque vise un pays (ou les terres libres) sur toutes les frontières à la fois. À chaque dixième de seconde, chaque case de la cible qui touche le territoire a une chance d'être prise, plus forte si elle a plusieurs voisines à nous, plus faible en montagne ou près d'une base militaire. Chaque case coûte des troupes selon le terrain et le nombre de troupes par case du défenseur." },
+{ titre: "Économie et bâtiments", texte: "Les troupes poussent toutes seules, plus vite quand on est loin du maximum. Villes, ports, bases, centres de données, silos et défenses antimissile coûtent de plus en plus cher (avec un plafond). Les ports envoient des navires de commerce qui rapportent de l'or aux deux pays." },
+{ titre: "La mer", texte: "Les bateaux de transport partent de la côte la plus proche, les navires de commerce relient les ports d'une même mer, et les navires de guerre patrouillent et coulent les bateaux ennemis. Leurs routes sont calculées avec l'algorithme A* sur les cases d'eau, avec un tas binaire et un cache des routes." },
+{ titre: "La diplomatie", texte: "Chaque pays a des sympathies de départ envers les autres. Les attaques, les bombes et les trahisons font baisser ces relations, les alliances et les dons les font monter. Les pays proposent et acceptent des alliances, et peuvent trahir en difficulté Difficile." },
+{ titre: "Le rendu", texte: "La carte est une image de la taille de la grille : seules les cases qui changent sont repeintes. Les noms sont placés au point le plus éloigné des frontières de chaque pays (une carte des distances recalculée chaque seconde), et leur taille suit la place disponible, comme dans OpenFront." }
 ],
 extraits: [
-{ titre: "L'avancée d'un front", fichier: "jeu.js", cherche: "function avancerAttaques() {", texte: "Pour chaque attaque, on note les cases de la cible qui touchent notre royaume, on les trie, puis on en prend quelques-unes tant que les soldats envoyés peuvent payer leur coût." },
-{ titre: "La route d'un bateau", fichier: "jeu.js", cherche: "function cheminMer(depart, arrivee) {", texte: "Une recherche en largeur sur les cases de mer, du port jusqu'à la côte visée. On garde pour chaque case celle d'où l'on vient, pour reconstruire le chemin à l'arrivée." },
-{ titre: "La réflexion d'un royaume ennemi", fichier: "jeu.js", cherche: "function penserBot(r) {", texte: "Le royaume regarde qui il touche, construit s'il a de l'or, grandit dans les terres sauvages, puis attaque le voisin le plus faible quand il est assez fort." }
+{ titre: "L'avancée d'un front", fichier: "jeu.js", cherche: "function avancerAttaques() {", texte: "On note les cases de chaque cible qui touchent notre territoire et combien de nos cases les entourent, puis chaque case a une chance d'être prise si l'attaque peut payer son coût." },
+{ titre: "La route d'un bateau", fichier: "jeu.js", cherche: "function aEtoile(", texte: "Une recherche A* sur les cases d'eau, en 8 directions sans couper les coins de terre, avec un tas binaire pour toujours explorer la case la plus prometteuse." },
+{ titre: "Les terres encerclées", fichier: "jeu.js", cherche: "function annexerEnclaves() {", texte: "Toutes les 4 secondes, on repère les poches de terre entourées par un seul pays : elles lui reviennent, ce qui évite les petits bouts de territoire oubliés." },
+{ titre: "La réflexion d'un pays ennemi", fichier: "jeu.js", cherche: "function penserBot(r) {", texte: "Construire, faire de la diplomatie, s'étendre, attaquer le voisin le plus intéressant, ou prendre la mer quand il n'y a plus de place." }
 ],
 code: [
-{ nom: "jeu.js", src: "../front-royaumes/jeu.js", langage: "js", note: "Tout le jeu" },
-{ nom: "index.html", src: "../front-royaumes/index.html", langage: "html", note: "La page et les menus" }
+{ nom: "jeu.js", src: "../front-mondial/jeu.js", langage: "js", note: "Tout le jeu" },
+{ nom: "index.html", src: "../front-mondial/index.html", langage: "html", note: "La page, l'interface et les menus" }
 ],
 resultats: [
-"Un jeu de conquête complet, jouable en ligne sans rien installer",
-"Une vraie carte du monde et de l'Europe",
-"Des royaumes ennemis qui construisent, attaquent et traversent la mer",
-"Un équilibrage vérifié par des parties simulées",
-"Un rendu rapide : seules les cases qui changent sont redessinées"
+"Un jeu de conquête complet façon OpenFront, jouable en ligne sans rien installer",
+"Trois vraies cartes avec relief et climats, dont le monde avec l'Antarctique",
+"Commerce, navires de guerre, alliances, trahisons et bombes",
+"Des pays ennemis qui construisent, négocient, attaquent et traversent la mer",
+"Un équilibrage et des performances vérifiés par des parties simulées"
 ],
 competences: [
 "Développer la présence en ligne de l'organisation",
@@ -489,8 +490,8 @@ competences: [
 "Organiser son développement professionnel"
 ],
 documents: [
-{ nom: "Ouvrir le jeu dans un nouvel onglet", lien: "../front-royaumes/index.html" },
-{ nom: "Télécharger jeu.js", lien: "../front-royaumes/jeu.js" }
+{ nom: "Ouvrir le jeu dans un nouvel onglet", lien: "../front-mondial/index.html" },
+{ nom: "Télécharger jeu.js", lien: "../front-mondial/jeu.js" }
 ],
 images: []
 }

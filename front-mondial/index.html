@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Front Mondial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&family=Barlow+Condensed:wght@600;700;800&display=swap">
+<style>
+/* VOICE : un jeu de conquête d'aujourd'hui, nerveux et lisible, comme une chaîne d'info en continu sur une carte du monde.
+   IDEA : la salle de crise — une carte satellite plein écran, avec des panneaux de verre fumé posés dessus.
+   PICTURE : la carte elle-même, avec les nations qui grandissent en couleurs vives.
+   COLOUR and TYPE : bleu nuit, verre fumé, vert « signal » pour l'action, rouge pour l'alerte ; Barlow Condensed pour les titres, Barlow pour le texte.
+   LAYOUT : carte plein écran ; classement en haut à gauche, infos en haut à droite, barre de commande en bas. */
+:root {
+  --verre: rgba(13, 20, 31, .84); --verre2: rgba(22, 32, 48, .92); --trait: rgba(255, 255, 255, .10); --trait2: rgba(255, 255, 255, .2);
+  --texte: #e9eff7; --doux: #93a3b8; --signal: #35d68f; --bleu: #4cb8ff; --or: #ffcf4a; --alerte: #ff5a5f; --violet: #b18cff;
+  --titre: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif; --corps: "Barlow", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: #0b1522; color: var(--texte); font: 600 15px/1.35 var(--corps); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+canvas#carte { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+.panneau { position: fixed; background: var(--verre); border: 1px solid var(--trait); border-radius: 12px; box-shadow: 0 8px 28px rgba(0, 0, 0, .35); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ico.plein { fill: currentColor; stroke: none; }
+
+/* ---- Classement ---- */
+#classement { left: 10px; top: 10px; width: 262px; padding: 8px 10px; max-height: calc(100% - 210px); overflow: hidden; display: flex; flex-direction: column; }
+.tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tete > span { white-space: nowrap; flex: none; }
+.tete h2 { margin: 0; font: 700 16px var(--titre); letter-spacing: .06em; text-transform: uppercase; color: var(--doux); }
+.mini { background: transparent; border: 1px solid var(--trait); border-radius: 7px; padding: 2px 8px; min-height: 28px; cursor: pointer; color: var(--doux); font-size: 13px; font-weight: 700; }
+.mini:hover, .mini:focus-visible { color: var(--texte); border-color: var(--trait2); outline: none; }
+ol#liste { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; font-size: 14px; }
+#liste li { display: grid; grid-template-columns: 20px 11px minmax(0, 1fr) 46px 44px; gap: 6px; align-items: center; padding: 2px 4px; border-radius: 6px; cursor: pointer; }
+#liste li:hover { background: rgba(255, 255, 255, .06); }
+#liste li.moi { background: rgba(53, 214, 143, .14); color: #b8ffd9; }
+#liste li.allie .nom::after { content: " ●"; color: var(--signal); font-size: 10px; }
+#liste .rg { color: var(--doux); text-align: right; font-variant-numeric: tabular-nums; }
+#liste i { width: 11px; height: 11px; border-radius: 3px; }
+#liste .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#liste b, #liste small { text-align: right; font-variant-numeric: tabular-nums; }
+#liste small { color: var(--doux); font-weight: 600; }
+#classement.replie ol { display: none; }
+
+/* ---- En haut à droite ---- */
+#hautDroite { right: 10px; top: 10px; display: flex; align-items: center; gap: 6px; padding: 6px; }
+.chrono { font: 700 18px var(--titre); padding: 0 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chrono small { font: 700 12px var(--corps); color: var(--doux); text-transform: uppercase; letter-spacing: .05em; margin-right: 6px; }
+.chrono.treve { color: var(--or); }
+.bouton { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; min-width: 34px; padding: 4px 9px; border-radius: 8px; border: 1px solid var(--trait); background: rgba(255, 255, 255, .04); cursor: pointer; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.bouton:hover, .bouton:focus-visible { border-color: var(--trait2); background: rgba(255, 255, 255, .09); outline: none; }
+.bouton.danger:hover { border-color: var(--alerte); color: #ffb3b5; }
+
+#evenements { right: 10px; top: 64px; width: 330px; max-height: 46%; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 4px; background: transparent; border: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; pointer-events: none; }
+.evt { pointer-events: auto; background: var(--verre); border: 1px solid var(--trait); border-left: 3px solid var(--bleu); border-radius: 9px; padding: 6px 9px; font-size: 14px; animation: entre .25s ease-out; }
+.evt.bon { border-left-color: var(--signal); } .evt.mal { border-left-color: var(--alerte); } .evt.or { border-left-color: var(--or); } .evt.info { border-left-color: var(--violet); }
+.evt .flash { display: inline-block; font: 800 11px var(--corps); letter-spacing: .06em; background: var(--alerte); color: #fff; border-radius: 4px; padding: 0 5px; margin-right: 6px; vertical-align: 1px; }
+.evt .actions { display: flex; gap: 6px; margin-top: 5px; }
+.evt .actions button { flex: 1; min-height: 30px; border-radius: 7px; border: 1px solid var(--trait2); background: rgba(255,255,255,.06); cursor: pointer; font-weight: 800; font-size: 13px; }
+.evt .actions button.oui { background: rgba(53, 214, 143, .22); border-color: var(--signal); }
+@keyframes entre { from { opacity: 0; transform: translateX(14px); } }
+
+/* ---- Fiche sous la souris ---- */
+#fiche { left: 10px; bottom: 132px; width: 262px; padding: 8px 10px; font-size: 14px; pointer-events: none; }
+#fiche h3 { margin: 0 0 4px; display: flex; align-items: center; gap: 7px; font: 700 19px var(--titre); }
+#fiche h3 i { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+#fiche dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; }
+#fiche dt { color: var(--doux); } #fiche dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.badge { display: inline-block; font-size: 12px; font-weight: 800; border-radius: 5px; padding: 0 6px; margin-left: auto; }
+.badge.allie { background: rgba(53, 214, 143, .2); color: var(--signal); } .badge.hostile { background: rgba(255, 90, 95, .2); color: #ff9a9d; }
+.badge.traitre { background: rgba(255, 90, 95, .35); color: #fff; } .badge.toi { background: rgba(76, 184, 255, .2); color: var(--bleu); }
+
+/* ---- Barre du bas ---- */
+#bas { left: 50%; bottom: 10px; transform: translateX(-50%); width: min(980px, calc(100% - 20px)); padding: 8px 10px; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 8px 12px; }
+.ressources { display: flex; flex-direction: column; gap: 5px; }
+.jauge { position: relative; height: 26px; border-radius: 7px; background: rgba(255,255,255,.06); overflow: hidden; border: 1px solid var(--trait); }
+.jauge > span { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #1f8f60, var(--signal)); width: 0; }
+.jauge > b { position: relative; display: flex; justify-content: space-between; align-items: center; height: 100%; padding: 0 8px; font-size: 14px; text-shadow: 0 1px 2px rgba(0,0,0,.6); font-variant-numeric: tabular-nums; }
+.ligne { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.ligne .or { color: var(--or); font-weight: 800; }
+.ligne small { color: var(--doux); }
+.envoi { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--doux); }
+.envoi input { flex: 1; accent-color: var(--signal); min-height: 24px; }
+.envoi b { color: var(--texte); min-width: 92px; text-align: right; font-variant-numeric: tabular-nums; }
+.construire { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; align-content: center; }
+.bat { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 5px 2px 4px; min-height: 64px; border-radius: 9px; cursor: pointer; border: 1px solid var(--trait); background: rgba(255,255,255,.04); }
+.bat .ico { width: 24px; height: 24px; }
+.bat span { font-size: 12px; font-weight: 700; line-height: 1.1; text-align: center; }
+.bat small { font-size: 12px; font-weight: 800; color: var(--or); font-variant-numeric: tabular-nums; }
+.bat kbd { position: absolute; top: 2px; left: 5px; font: 700 10px var(--corps); color: var(--doux); }
+.bat:hover:not(:disabled), .bat:focus-visible { border-color: var(--trait2); background: rgba(255,255,255,.09); outline: none; }
+.bat.choisi { border-color: var(--signal); background: rgba(53, 214, 143, .18); box-shadow: 0 0 12px rgba(53, 214, 143, .35); }
+.bat:disabled { opacity: .38; cursor: not-allowed; }
+.bat.arme .ico { color: #ffb0b2; }
+
+#attaques { left: 50%; bottom: 138px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; max-width: min(900px, calc(100% - 20px)); pointer-events: none; }
+.puce { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 9px; border-radius: 999px; background: var(--verre2); border: 1px solid var(--trait); font-size: 13px; font-weight: 700; }
+.puce i { width: 9px; height: 9px; border-radius: 50%; }
+.puce.entrante { border-color: rgba(255, 90, 95, .6); color: #ffb3b5; padding-right: 9px; }
+.puce button { border: none; background: rgba(255,255,255,.08); border-radius: 999px; width: 24px; height: 24px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.puce button:hover { background: rgba(255, 90, 95, .4); }
+.puce .ico { width: 14px; height: 14px; }
+
+#banniere { left: 50%; top: 12px; transform: translateX(-50%); padding: 10px 12px 10px 18px; display: flex; align-items: center; gap: 14px; border-color: rgba(53, 214, 143, .5); }
+#banniere p { margin: 0; font-size: 15px; } #banniere b { font: 700 24px var(--titre); color: var(--signal); font-variant-numeric: tabular-nums; }
+.principal { border: none; border-radius: 9px; background: var(--signal); color: #04291a; font: 800 15px var(--corps); padding: 8px 16px; min-height: 38px; cursor: pointer; }
+.principal:hover, .principal:focus-visible { filter: brightness(1.1); outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ---- Menu radial ---- */
+#radial { position: fixed; width: 0; height: 0; z-index: 5; }
+#radial .centre { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); width: 96px; height: 96px; border-radius: 50%; background: var(--verre2); border: 1px solid var(--trait2); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+#radial .centre b { font: 700 15px/1.05 var(--titre); max-width: 82px; overflow: hidden; text-overflow: ellipsis; }
+#radial .centre small { color: var(--doux); font-size: 11px; font-weight: 700; }
+.rayon { position: absolute; left: 0; top: 0; width: 62px; height: 62px; margin: -31px 0 0 -31px; border-radius: 50%; border: 1px solid var(--trait2); background: var(--verre2); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; box-shadow: 0 4px 16px rgba(0,0,0,.45); animation: pop .16s ease-out backwards; }
+.rayon span { font-size: 10px; font-weight: 800; line-height: 1; max-width: 58px; text-align: center; }
+.rayon small { font-size: 10px; color: var(--or); font-weight: 800; line-height: 1; }
+.rayon:hover:not(:disabled), .rayon:focus-visible { border-color: var(--signal); background: #1d3a33; outline: none; }
+.rayon:disabled { opacity: .4; cursor: not-allowed; }
+.rayon.rouge:hover:not(:disabled) { border-color: var(--alerte); background: #3a1d22; }
+@keyframes pop { from { opacity: 0; transform: scale(.5); } }
+
+/* ---- Menus ---- */
+.calque { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 16px; background: radial-gradient(ellipse at 50% 30%, rgba(11, 21, 34, .55), rgba(5, 10, 18, .88)); }
+.carton { margin: auto; width: min(100%, 820px); background: rgba(14, 22, 34, .95); border: 1px solid var(--trait2); border-radius: 16px; padding: clamp(16px, 3.5vw, 30px); display: flex; flex-direction: column; gap: 14px; box-shadow: 0 24px 80px rgba(0, 0, 0, .6); }
+.carton h1 { margin: 0; font: 800 clamp(40px, 8vw, 68px)/.95 var(--titre); letter-spacing: .02em; text-transform: uppercase; text-align: center; }
+.carton h1 em { font-style: normal; color: var(--signal); }
+.carton h2 { margin: 0; font: 800 clamp(32px, 6vw, 48px)/1 var(--titre); text-transform: uppercase; text-align: center; }
+.intro { margin: 0; text-align: center; color: #c5d1df; font-size: 16px; font-weight: 500; }
+.champ { display: flex; flex-direction: column; gap: 6px; }
+.champ > span { font: 700 14px var(--corps); text-transform: uppercase; letter-spacing: .07em; color: var(--doux); }
+.champ input[type=text] { font: 700 17px var(--corps); color: var(--texte); background: rgba(255,255,255,.05); border: 1px solid var(--trait2); border-radius: 9px; padding: 9px 12px; min-height: 44px; user-select: text; -webkit-user-select: text; }
+.champ input:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
+.couleurs { display: flex; flex-wrap: wrap; gap: 7px; }
+.pastille { width: 32px; height: 32px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); cursor: pointer; }
+.pastille[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.25); transform: scale(1.1); }
+.cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.choixCarte { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 11px; border: 1px solid var(--trait); background: rgba(255,255,255,.03); cursor: pointer; text-align: left; }
+.choixCarte canvas { width: 100%; aspect-ratio: 2 / 1; border-radius: 7px; display: block; background: #13304a; }
+.choixCarte b { font: 700 18px var(--titre); padding: 0 4px; } .choixCarte small { color: var(--doux); font-size: 13px; padding: 0 4px 2px; }
+.choixCarte[aria-pressed="true"] { border-color: var(--signal); background: rgba(53, 214, 143, .1); }
+.rangee-choix { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.choix { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--trait); background: rgba(255,255,255,.03); cursor: pointer; min-height: 44px; }
+.choix b { font: 700 18px var(--titre); } .choix small { color: var(--doux); font-size: 13px; }
+.choix[aria-pressed="true"] { border-color: var(--signal); background: rgba(53, 214, 143, .1); }
+.choixCarte:focus-visible, .choix:focus-visible, .pastille:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.gros { align-self: center; border: none; border-radius: 12px; background: var(--signal); color: #04291a; font: 800 22px var(--titre); letter-spacing: .06em; text-transform: uppercase; padding: 12px 48px; min-height: 52px; cursor: pointer; box-shadow: 0 6px 24px rgba(53, 214, 143, .35); }
+.gros:hover, .gros:focus-visible { filter: brightness(1.08); transform: translateY(-1px); outline: 2px solid #fff; outline-offset: 3px; }
+.second { border: 1px solid var(--trait2); border-radius: 10px; background: rgba(255,255,255,.05); font: 800 16px var(--corps); padding: 10px 20px; min-height: 46px; cursor: pointer; }
+.second:hover, .second:focus-visible { background: rgba(255,255,255,.1); outline: none; }
+.stats-menu { margin: 0; text-align: center; color: var(--doux); font-size: 14px; }
+details.regles { border-top: 1px solid var(--trait); padding-top: 10px; }
+details.regles summary { cursor: pointer; font: 700 20px var(--titre); text-transform: uppercase; letter-spacing: .04em; min-height: 32px; }
+.regles ul { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: #c5d1df; font-weight: 500; }
+.regles li b { color: var(--texte); }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.stat { background: rgba(255,255,255,.04); border: 1px solid var(--trait); border-radius: 10px; padding: 10px 4px; text-align: center; }
+.stat b { display: block; font: 800 28px var(--titre); color: var(--signal); } .stat span { font-size: 13px; color: var(--doux); }
+.rangee { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.source { margin: 0; font-size: 12px; color: var(--doux); text-align: center; font-weight: 500; }
+.source a { color: var(--doux); }
+.interrupteur { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 15px; }
+.interrupteur input { width: 20px; height: 20px; accent-color: var(--signal); }
+
+#radial .centre b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; }
+@media (max-width: 900px) {
+  #bas { grid-template-columns: 1fr; bottom: 6px; padding: 6px 8px; gap: 6px; }
+  .construire { grid-template-columns: repeat(9, minmax(44px, 1fr)); overflow-x: auto; }
+  .bat { min-height: 52px; } .bat span { display: none; }
+  #attaques { bottom: 196px; } #fiche { display: none; }
+  #evenements { width: min(330px, calc(100% - 290px)); }
+  .cartes { grid-template-columns: 1fr 1fr 1fr; }
+}
+@media (max-width: 640px) {
+  #hautDroite { left: 6px; right: 6px; top: 6px; justify-content: space-between; }
+  #classement { top: 58px; left: 6px; width: 210px; max-height: 40%; } #liste li { grid-template-columns: 16px 10px minmax(0, 1fr) 42px; } #liste small { display: none; }
+  #evenements { left: 6px; right: 6px; width: auto; top: auto; bottom: 200px; max-height: 26%; }
+  #evenements .evt:nth-child(n+4) { display: none; }
+  .evt { font-size: 13px; padding: 4px 8px; }
+  #attaques { bottom: 168px; }
+  #bas { gap: 4px; } .construire { grid-template-columns: repeat(9, 48px); }
+  #banniere { top: 58px; left: 6px; right: 6px; transform: none; flex-wrap: wrap; justify-content: center; }
+  #hautDroite .cache-mobile { display: none; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cartes { grid-template-columns: 1fr; } .choixCarte { flex-direction: row; align-items: center; } .choixCarte canvas { width: 120px; flex: none; }
+  .envoi b { min-width: 76px; }
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  #bas { grid-template-columns: 230px minmax(0, 1fr); padding: 5px 8px; gap: 4px 10px; bottom: 4px; }
+  .construire { grid-template-columns: repeat(9, minmax(0, 1fr)); overflow: visible; }
+  .bat { min-height: 44px; padding: 3px 1px; } .bat span { display: none; } .bat .ico { width: 20px; height: 20px; }
+  .jauge { height: 22px; } .ressources { gap: 2px; }
+  #classement { max-height: calc(100% - 140px); } #classement:not(.replie) #liste li:nth-child(n+6) { display: none; }
+  #evenements { max-height: calc(100% - 150px); width: 300px; } #evenements .evt:nth-child(n+4) { display: none; }
+  #attaques { bottom: 70px; } #fiche { display: none; }
+}
+</style>
+</head>
+<body>
+<canvas id="carte" aria-label="Carte de la partie"></canvas>
+
+<section class="panneau" id="classement" aria-label="Classement">
+  <div class="tete"><h2>Classement</h2><span><button class="mini" type="button" id="btnTout">Tout</button> <button class="mini" type="button" id="btnReplier" aria-label="Replier le classement">–</button></span></div>
+  <ol id="liste"></ol>
+</section>
+
+<div class="panneau" id="hautDroite">
+  <div class="chrono" id="chrono"><small id="chronoNom">Temps</small><span id="chronoVal">0:00</span></div>
+  <button class="bouton" type="button" id="btnPause" title="Pause (Espace)"></button>
+  <button class="bouton" type="button" id="btnVitesse" title="Vitesse (V)">×1</button>
+  <button class="bouton" type="button" id="btnSon" title="Son (M)"></button>
+  <button class="bouton cache-mobile" type="button" id="btnCentrer" title="Voir toute la carte (C)"></button>
+  <button class="bouton danger" type="button" id="btnQuitter" title="Quitter la partie"></button>
+</div>
+
+<div class="panneau" id="evenements" aria-live="polite"></div>
+<div class="panneau" id="fiche" hidden></div>
+<div id="attaques" class="panneau" style="background:none;border:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none"></div>
+
+<div class="panneau" id="banniere" hidden>
+  <p>Choisis ton point de départ sur la carte · <b id="compte">20</b> s</p>
+  <button class="principal" type="button" id="btnPret">Je suis prêt</button>
+</div>
+
+<section class="panneau" id="bas" aria-label="Commandes">
+  <div class="ressources">
+    <div class="jauge" title="Troupes / maximum"><span id="jTroupes"></span><b><span id="hTroupes">0</span><small id="hCroit"></small></b></div>
+    <div class="ligne"><span class="or" id="hOr">0</span><small id="hOrSec"></small><small id="hTerres"></small></div>
+    <label class="envoi" for="ratio">Envoi <input type="range" id="ratio" min="5" max="100" step="5" value="30"><b id="ratioTxt">30 %</b></label>
+  </div>
+  <div class="construire" id="construire"></div>
+</section>
+
+<div id="radial" hidden></div>
+
+<div class="calque" id="menu">
+  <form class="carton" id="formMenu" novalidate>
+    <h1>Front <em>Mondial</em></h1>
+    <p class="intro">Les nations du monde d’aujourd’hui se disputent la planète. Pose ta capitale, grandis dans les terres libres, fais du commerce, noue des alliances… et conquiers 80 % du monde.</p>
+    <label class="champ"><span>Nom de ta nation</span><input type="text" id="nom" maxlength="20" placeholder="Ex. : République de Mathéo" spellcheck="false"></label>
+    <div class="champ"><span>Ta couleur</span><div class="couleurs" id="couleurs"></div></div>
+    <div class="champ"><span>La carte</span><div class="cartes" id="choixCarte"></div></div>
+    <div class="champ"><span>La difficulté</span><div class="rangee-choix" id="choixDiff"></div></div>
+    <label class="interrupteur"><input type="checkbox" id="optBombes" checked> Armes nucléaires autorisées (silos, bombes et défense antimissile)</label>
+    <button class="gros" type="button" id="btnJouer">Jouer</button>
+    <p class="stats-menu" id="statsMenu"></p>
+    <details class="regles">
+      <summary>Comment jouer</summary>
+      <ul>
+        <li><b>Départ</b> : pendant les 20 premières secondes, clique où tu veux poser ta capitale (pas sur une autre nation), puis « Je suis prêt ».</li>
+        <li><b>Grandir</b> : clique sur une terre libre pour t’y étendre. Le curseur « Envoi » règle la part de tes troupes envoyée à chaque ordre (touches Q et E, ou Maj + molette).</li>
+        <li><b>Attaquer</b> : clique sur une nation voisine. Plus elle a de troupes par case, plus c’est cher. Collines, montagnes et glaciers ralentissent les fronts. Un clic sur une attaque en cours (en bas) fait battre en retraite.</li>
+        <li><b>La mer</b> : clique sur une côte de l’autre côté de l’eau : un bateau de transport part de ta côte la plus proche (3 à la fois). Les navires de guerre ennemis peuvent le couler.</li>
+        <li><b>Les troupes</b> poussent toutes seules, plus vite quand tu n’es pas au maximum. Les villes augmentent le maximum, les centres de données rapportent de l’or, les ports lancent des navires de commerce qui enrichissent les deux pays.</li>
+        <li><b>Clic droit</b> (ou appui long) : menu d’actions — construire, bateau, alliance, dons à un allié, bombes. Touches 1 à 9 pour construire ou viser directement.</li>
+        <li><b>Alliances</b> : un allié ne peut pas t’attaquer. Rompre une alliance fait de toi un traître : tout le monde se méfie et tes défenses baissent un moment.</li>
+        <li><b>Bombes</b> : un silo lance des bombes A ou H qui rasent une zone ; une défense antimissile proche intercepte les bombes qui arrivent. Tout le monde déteste ceux qui s’en servent.</li>
+        <li><b>Les terres encerclées</b> par une seule nation finissent par lui revenir. <b>Gagner</b> : posséder 80 % des terres, ou être le dernier debout.</li>
+      </ul>
+    </details>
+    <p class="source">Côtes, montagnes, déserts et glaces : Natural Earth (domaine public). Inspiré d’OpenFront.</p>
+  </form>
+</div>
+
+<div class="calque" id="fin" hidden>
+  <div class="carton">
+    <h2 id="finTitre">Victoire</h2>
+    <p class="intro" id="finSous"></p>
+    <div class="stats" id="finStats"></div>
+    <div class="rangee">
+      <button class="gros" type="button" id="btnRejouer">Rejouer</button>
+      <button class="second" type="button" id="btnObserver">Observer la suite</button>
+      <button class="second" type="button" id="btnMenu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<script src="cartes.js?v=2"></script>
+<script src="jeu.js?v=2"></script>
+</body>
+</html>
