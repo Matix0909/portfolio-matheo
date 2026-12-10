@@ -1,0 +1,164 @@
+{
+ "titre": "État des services",
+ "organisation": "Entreprise de démonstration",
+ "miseAJour": "2026-12-10T19:30:00+01:00",
+ "services": [
+  {
+   "id": "site",
+   "nom": "Site web vitrine",
+   "groupe": "Sites web",
+   "description": "Le site public de l'entreprise",
+   "statut": "operationnel",
+   "historique": "ooooooooooooooooooooooooooooooooooooooooooodooooooooooooooooooooooooooooooooooooooooomoooo"
+  },
+  {
+   "id": "extranet",
+   "nom": "Extranet clients",
+   "groupe": "Sites web",
+   "description": "Espace client et suivi de commandes",
+   "statut": "operationnel",
+   "historique": "ooooooooooooooooooooooooooooooooooooooooooooooooooopooooooooooooooooodoooooooooooooooooooo"
+  },
+  {
+   "id": "api",
+   "nom": "API REST",
+   "groupe": "Sites web",
+   "description": "Utilisée par l'application mobile",
+   "statut": "operationnel",
+   "historique": "odoodoooooooooooooooooooooooooooooooopooooooooooooooooooooooooooooooooopoooooooooooooooooo"
+  },
+  {
+   "id": "mail",
+   "nom": "Messagerie (SMTP / IMAP)",
+   "groupe": "Communication",
+   "description": "Envoi et réception des e-mails",
+   "statut": "operationnel",
+   "historique": "oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooodo"
+  },
+  {
+   "id": "visio",
+   "nom": "Visioconférence",
+   "groupe": "Communication",
+   "description": "Réunions internes",
+   "statut": "operationnel",
+   "historique": "oodoooooodoooooooooodooooooooooooooooooooooooooooooooooooopopooooooooooooooooooooooooooooo"
+  },
+  {
+   "id": "vpn",
+   "nom": "VPN d'accès distant",
+   "groupe": "Infrastructure",
+   "description": "Télétravail",
+   "statut": "degrade",
+   "historique": "ooooooooooooooooooooodoooooooooooodoooooodoooooooooooodoooooooooooooooooodoooooooooooooood"
+  },
+  {
+   "id": "ad",
+   "nom": "Annuaire Active Directory",
+   "groupe": "Infrastructure",
+   "description": "Connexion des postes",
+   "statut": "operationnel",
+   "historique": "oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooomo"
+  },
+  {
+   "id": "fichiers",
+   "nom": "Serveur de fichiers",
+   "groupe": "Infrastructure",
+   "description": "Partages réseau",
+   "statut": "operationnel",
+   "historique": "oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo"
+  },
+  {
+   "id": "sauvegardes",
+   "nom": "Sauvegardes",
+   "groupe": "Infrastructure",
+   "description": "Copies nocturnes vers le NAS et le cloud",
+   "statut": "operationnel",
+   "historique": "ooooooooooooooopoooooooooooooooooooooooooooooooooooooooooooooooooooooooooooopooooooooooooo"
+  }
+ ],
+ "incidents": [
+  {
+   "titre": "Lenteurs sur le VPN d'accès distant",
+   "impact": "mineur",
+   "statut": "surveillance",
+   "services": [
+    "vpn"
+   ],
+   "debut": "2026-12-10T08:40:00+01:00",
+   "fin": "",
+   "mises": [
+    {
+     "quand": "2026-12-10T08:40:00+01:00",
+     "etat": "enquete",
+     "texte": "Plusieurs utilisateurs signalent des déconnexions et des lenteurs sur le VPN."
+    },
+    {
+     "quand": "2026-12-10T09:25:00+01:00",
+     "etat": "identifie",
+     "texte": "Le lien internet secondaire est saturé par une mise à jour massive des postes. Le trafic des mises à jour est en cours de limitation."
+    },
+    {
+     "quand": "2026-12-10T10:10:00+01:00",
+     "etat": "surveillance",
+     "texte": "La limitation est en place, les connexions sont stables. Nous surveillons jusqu'à la fin de la journée."
+    }
+   ]
+  },
+  {
+   "titre": "Panne de la messagerie",
+   "impact": "majeur",
+   "statut": "resolu",
+   "services": [
+    "mail"
+   ],
+   "debut": "2026-12-03T14:05:00+01:00",
+   "fin": "2026-12-03T15:20:00+01:00",
+   "mises": [
+    {
+     "quand": "2026-12-03T14:05:00+01:00",
+     "etat": "enquete",
+     "texte": "Les e-mails ne sont plus envoyés ni reçus."
+    },
+    {
+     "quand": "2026-12-03T14:40:00+01:00",
+     "etat": "identifie",
+     "texte": "Le certificat TLS du serveur de messagerie a expiré. Un nouveau certificat est en cours d'installation."
+    },
+    {
+     "quand": "2026-12-03T15:20:00+01:00",
+     "etat": "resolu",
+     "texte": "Nouveau certificat installé, la file d'attente des messages a été vidée. Le renouvellement est désormais automatique."
+    }
+   ]
+  },
+  {
+   "titre": "Extranet indisponible quelques minutes",
+   "impact": "mineur",
+   "statut": "resolu",
+   "services": [
+    "extranet",
+    "api"
+   ],
+   "debut": "2026-11-27T22:10:00+01:00",
+   "fin": "2026-11-27T22:31:00+01:00",
+   "mises": [
+    {
+     "quand": "2026-11-27T22:31:00+01:00",
+     "etat": "resolu",
+     "texte": "Le serveur web a redémarré après une saturation mémoire. Une alerte a été ajoutée sur la mémoire."
+    }
+   ]
+  }
+ ],
+ "maintenances": [
+  {
+   "titre": "Mise à jour du serveur de fichiers",
+   "services": [
+    "fichiers"
+   ],
+   "debut": "2026-12-13T07:00:00+01:00",
+   "fin": "2026-12-13T09:00:00+01:00",
+   "texte": "Installation des mises à jour de sécurité Windows Server. Les partages réseau seront inaccessibles pendant l'intervention."
+  }
+ ]
+}

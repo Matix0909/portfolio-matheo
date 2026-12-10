@@ -66,7 +66,7 @@ nav a.current { color: var(--signal); background: var(--signal-dim); }
 
 .cover svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
 
 .cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, var(--panel) 100%); pointer-events: none; }
 
@@ -330,6 +330,8 @@ nav a.current { color: var(--signal); background: var(--signal-dim); }
 .jeu-lancer { position: relative; display: block; width: 100%; aspect-ratio: 16 / 8; padding: 0; border: 0; cursor: pointer; overflow: hidden; color: #fff; background: #05040d; font-family: inherit; }
 .jeu-lancer > svg { position: absolute; inset: 0; width: 100%; height: 100%; transition: transform 0.8s ease; }
 .jeu-lancer:hover > svg { transform: scale(1.05); }
+.jeu-lancer > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform 0.8s ease; }
+.jeu-lancer:hover > img { transform: scale(1.04); }
 .jeu-lancer .voile { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(5, 4, 13, 0.1), rgba(5, 4, 13, 0.78)); }
 .jeu-lancer .rond {
   position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%);

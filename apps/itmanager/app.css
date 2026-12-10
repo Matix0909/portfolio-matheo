@@ -1,0 +1,4 @@
+.barre-outils { display: grid; grid-template-columns: minmax(0, 1fr) 180px 160px auto; gap: 8px; margin-bottom: 12px; }
+.puce-eq { margin: 2px 4px 2px 0; }
+.tableau td .doux.petit { margin-top: 2px; }
+@media (max-width: 860px) { .barre-outils { grid-template-columns: 1fr 1fr; } .barre-outils > :first-child { grid-column: 1 / -1; } }

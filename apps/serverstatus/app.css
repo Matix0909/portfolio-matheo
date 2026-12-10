@@ -1,0 +1,31 @@
+main.app { max-width: 900px; }
+.banniere { border-radius: 16px; padding: 22px 24px; display: flex; align-items: center; gap: 16px; border: 1px solid; }
+.banniere h1 { margin: 0; font-size: 24px; }
+.banniere p { margin: 4px 0 0; color: var(--dim); font-size: 13.5px; }
+.banniere::before { content: ""; flex: none; width: 18px; height: 18px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 6px color-mix(in srgb, currentColor 20%, transparent); }
+.banniere.ok { color: var(--signal); background: rgba(95,211,163,.08); border-color: rgba(95,211,163,.35); }
+.banniere.warn { color: var(--amber); background: rgba(224,166,73,.08); border-color: rgba(224,166,73,.35); }
+.banniere.ko { color: var(--rouge); background: rgba(240,106,106,.08); border-color: rgba(240,106,106,.35); }
+.banniere.info { color: var(--bleu); background: rgba(90,169,240,.08); border-color: rgba(90,169,240,.35); }
+.banniere h1 { color: var(--ink); }
+.service { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.service:last-child { border-bottom: none; padding-bottom: 0; }
+.service-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.barres { display: grid; grid-template-columns: repeat(90, 1fr); gap: 2px; height: 30px; }
+.j { display: block; border-radius: 2px; background: var(--signal); opacity: .85; }
+.j:hover { opacity: 1; transform: scaleY(1.12); }
+.j.warn { background: var(--amber); } .j.ko { background: var(--rouge); } .j.info { background: var(--bleu); }
+.echelle { display: flex; justify-content: space-between; margin-top: 5px; }
+.incident { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.panneau .incident { background: var(--bg2); margin-top: 10px; }
+.incident.ouvert { border-left: 4px solid var(--amber); }
+.incident.ouvert.majeur, .incident.ouvert.critique { border-left-color: var(--rouge); }
+.incident .titre-bloc { margin-bottom: 4px; flex-wrap: wrap; }
+.mises { list-style: none; margin: 8px 0 0; padding: 0 0 0 14px; border-left: 2px solid var(--line2); display: grid; gap: 10px; }
+.mises p { margin: 3px 0 0; }
+.maint { border-left: 4px solid var(--bleu); }
+.maint p { margin: 4px 0; }
+.legende { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+.legende span { display: inline-flex; align-items: center; gap: 6px; }
+.legende .j { width: 10px; height: 14px; display: inline-block; }
+@media (max-width: 560px) { .barres { height: 24px; gap: 1px; } .service-tete { flex-direction: column; align-items: flex-start; } }

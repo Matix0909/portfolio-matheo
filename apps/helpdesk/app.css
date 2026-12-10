@@ -1,0 +1,17 @@
+.barre-outils { display: grid; grid-template-columns: minmax(0, 1fr) 170px 160px 170px auto; gap: 8px; margin-bottom: 12px; }
+.cliquable { cursor: pointer; }
+.cliquable:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
+.petit { font-size: 12.5px; }
+.retard { color: var(--rouge); font-weight: 700; } .bientot { color: var(--amber); font-weight: 700; }
+.outils-bas { margin-top: 12px; }
+.detail { display: grid; gap: 12px; }
+.infos { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 4px 12px; margin: 0; font-size: 14px; }
+.infos dt { color: var(--dim); } .infos dd { margin: 0; font-weight: 600; }
+.description { margin: 0; background: var(--bg2); border-radius: 10px; padding: 10px 12px; white-space: pre-wrap; border-left: 3px solid var(--violet); }
+.detail h4 { margin: 6px 0 0; font-size: 13px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+.journal { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--line2); display: grid; gap: 10px; }
+.journal li { position: relative; }
+.journal li::before { content: ""; position: absolute; left: -20px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--faint); }
+.journal li.statut::before { background: var(--bleu); } .journal li.creation::before { background: var(--violet); } .journal li.note::before { background: var(--signal); }
+.journal p { margin: 2px 0 0; white-space: pre-wrap; }
+@media (max-width: 960px) { .barre-outils { grid-template-columns: 1fr 1fr; } .barre-outils > :first-child { grid-column: 1 / -1; } .infos { grid-template-columns: auto 1fr; } }

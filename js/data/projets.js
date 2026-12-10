@@ -552,6 +552,807 @@ images: []
     extraits: [
       { titre: "Faiblesses et résistances", fichier: "pokedex.js", cherche: "function defense(types) {", texte: "Pour chaque type d'attaque, on multiplie les coefficients de la table contre chacun des types du Pokémon : ×4, ×2, ×½, ×¼ ou ×0." }
     ]
-  }
+  },
+{
+  "id": "netwatch",
+  "titre": "NetWatch",
+  "domaine": "reseau",
+  "statut": "Terminé",
+  "annee": "2026",
+  "contexte": "Projet perso",
+  "duree": "",
+  "role": "Seul",
+  "resume": "Un tableau de bord de supervision réseau : état en ligne / dégradé / hors ligne de chaque serveur, adresse IP, latence, perte de paquets, disponibilité, CPU, RAM et disque, avec un journal des alertes. Les mesures sont simulées (site statique).",
+  "stack": [
+    "JavaScript",
+    "SVG",
+    "HTML / CSS",
+    "Supervision"
+  ],
+  "image": "../apps/netwatch/apercu.jpg?v=1",
+  "vedette": false,
+  "objectif": "Reproduire l'écran d'un outil de supervision comme Zabbix, Nagios ou PRTG : voir d'un coup d'œil ce qui fonctionne, ce qui ralentit et ce qui est tombé, et être alerté quand un équipement critique ne répond plus.",
+  "chiffres": [
+    {
+      "val": "8",
+      "lbl": "types d'équipements"
+    },
+    {
+      "val": "90",
+      "lbl": "mesures gardées par machine"
+    },
+    {
+      "val": "4",
+      "lbl": "indicateurs clés"
+    },
+    {
+      "auto": "lignes",
+      "lbl": "lignes de code"
+    }
+  ],
+  "jeu": {
+    "src": "../apps/netwatch/index.html?v=1",
+    "ratio": 1.25,
+    "titre": "Essayer",
+    "bouton": "Ouvrir NetWatch",
+    "sous": "L'application s'utilise ici, directement dans la page",
+    "badge": "Interactif",
+    "lien": "Essayer et voir le code",
+    "action": "Essayer maintenant",
+    "commandes": [
+      {
+        "t": [
+          "Clic"
+        ],
+        "a": "voir le détail d'un équipement"
+      },
+      {
+        "t": [
+          "Simuler une panne"
+        ],
+        "a": "tester les alertes"
+      }
+    ],
+    "mobile": "Fonctionne aussi sur téléphone. Pour plus de confort, ouvre l'application dans un nouvel onglet."
+  },
+  "etapes": [
+    {
+      "titre": "Des pannes réalistes",
+      "texte": "Chaque équipement passe d'un état à l'autre (en ligne, dégradé, hors ligne) selon des probabilités qui dépendent de sa fragilité. La latence dépend du type (un switch répond en 1 ms, un site web en 30 ms) et la perte de paquets est calculée sur les 20 dernières vérifications."
+    },
+    {
+      "titre": "Graphiques en SVG",
+      "texte": "Les courbes de latence, les mini-tendances et les jauges CPU / RAM / disque sont dessinées en SVG, sans bibliothèque. Les coupures apparaissent en rouge sur les courbes."
+    },
+    {
+      "titre": "Alertes",
+      "texte": "Chaque changement d'état est noté dans le journal, et la chute d'un équipement critique déclenche une alerte immédiate. On peut simuler une panne pour tester."
+    },
+    {
+      "titre": "Sécurité",
+      "texte": "Comme toutes mes applis : une politique de sécurité (CSP) qui n'autorise que les fichiers du site, les « Trusted Types » qui interdisent d'injecter du HTML (aucun innerHTML, tout est construit élément par élément), des données relues et validées champ par champ (stockage local, fichiers importés), des exports CSV protégés contre l'injection de formules et un blocage de l'affichage dans un cadre par un autre site."
+    }
+  ],
+  "code": [
+    {
+      "nom": "app.js",
+      "src": "../apps/netwatch/app.js",
+      "langage": "js"
+    },
+    {
+      "nom": "commun.js (socle sécurisé)",
+      "src": "../apps/commun/commun.js",
+      "langage": "js"
+    },
+    {
+      "nom": "index.html",
+      "src": "../apps/netwatch/index.html",
+      "langage": "html"
+    }
+  ]
+},
+{
+  "id": "helpdesk",
+  "titre": "HelpDesk",
+  "domaine": "systeme",
+  "statut": "Terminé",
+  "annee": "2026",
+  "contexte": "Projet perso",
+  "duree": "",
+  "role": "Seul",
+  "resume": "Une application de gestion de tickets d'assistance : créer, modifier, prendre en charge, mettre en attente, résoudre et clôturer des tickets, avec priorités, délais (SLA), techniciens, historique et export.",
+  "stack": [
+    "JavaScript",
+    "HTML / CSS",
+    "ITIL",
+    "localStorage"
+  ],
+  "image": "../apps/helpdesk/apercu.jpg?v=1",
+  "vedette": false,
+  "objectif": "Gérer le support informatique comme dans un vrai service (GLPI, osTicket) : chaque demande a une priorité, un délai de résolution à respecter, un technicien et un historique complet.",
+  "chiffres": [
+    {
+      "val": "5",
+      "lbl": "statuts"
+    },
+    {
+      "val": "4",
+      "lbl": "niveaux de priorité"
+    },
+    {
+      "val": "7",
+      "lbl": "catégories"
+    },
+    {
+      "auto": "lignes",
+      "lbl": "lignes de code"
+    }
+  ],
+  "jeu": {
+    "src": "../apps/helpdesk/index.html?v=1",
+    "ratio": 1.25,
+    "titre": "Essayer",
+    "bouton": "Ouvrir HelpDesk",
+    "sous": "L'application s'utilise ici, directement dans la page",
+    "badge": "Interactif",
+    "lien": "Essayer et voir le code",
+    "action": "Essayer maintenant",
+    "commandes": [
+      {
+        "t": [
+          "Nouveau ticket"
+        ],
+        "a": "ouvrir une demande"
+      },
+      {
+        "t": [
+          "Clic"
+        ],
+        "a": "ouvrir un ticket"
+      },
+      {
+        "t": [
+          "Entrée"
+        ],
+        "a": "ouvrir la ligne sélectionnée"
+      }
+    ],
+    "mobile": "Fonctionne aussi sur téléphone. Pour plus de confort, ouvre l'application dans un nouvel onglet."
+  },
+  "etapes": [
+    {
+      "titre": "Le cycle de vie d'un ticket",
+      "texte": "Nouveau → En cours → En attente → Résolu → Clôturé. On ne peut pas résoudre sans décrire la solution, et chaque changement est noté dans l'historique avec son auteur et sa date."
+    },
+    {
+      "titre": "Les délais (SLA)",
+      "texte": "Chaque priorité a un délai : 4 h pour un ticket critique, 8 h haute, 24 h normale, 72 h basse. Les tickets en retard sont signalés en rouge et les indicateurs calculent le temps moyen de résolution et le respect des délais."
+    },
+    {
+      "titre": "Recherche, tri et export",
+      "texte": "Recherche plein texte, filtres par statut, priorité et catégorie, tri par colonne, export CSV et sauvegarde / import JSON."
+    },
+    {
+      "titre": "Sécurité",
+      "texte": "Comme toutes mes applis : une politique de sécurité (CSP) qui n'autorise que les fichiers du site, les « Trusted Types » qui interdisent d'injecter du HTML (aucun innerHTML, tout est construit élément par élément), des données relues et validées champ par champ (stockage local, fichiers importés), des exports CSV protégés contre l'injection de formules et un blocage de l'affichage dans un cadre par un autre site."
+    }
+  ],
+  "code": [
+    {
+      "nom": "app.js",
+      "src": "../apps/helpdesk/app.js",
+      "langage": "js"
+    },
+    {
+      "nom": "commun.js (socle sécurisé)",
+      "src": "../apps/commun/commun.js",
+      "langage": "js"
+    },
+    {
+      "nom": "index.html",
+      "src": "../apps/helpdesk/index.html",
+      "langage": "html"
+    }
+  ]
+},
+{
+  "id": "itmanager",
+  "titre": "ITManager",
+  "domaine": "systeme",
+  "statut": "Terminé",
+  "annee": "2026",
+  "contexte": "Projet perso",
+  "duree": "",
+  "role": "Seul",
+  "resume": "Un outil de gestion de parc informatique : PC, portables, écrans, imprimantes, serveurs et matériel réseau, avec numéros de série, numéros d'inventaire, utilisateurs, garanties et dates de maintenance.",
+  "stack": [
+    "JavaScript",
+    "HTML / CSS",
+    "Gestion de parc",
+    "localStorage"
+  ],
+  "image": "../apps/itmanager/apercu.jpg?v=1",
+  "vedette": false,
+  "objectif": "Savoir à tout moment quel matériel existe, à qui il est attribué, où il se trouve, quand il doit être entretenu et quand sa garantie se termine (comme GLPI ou OCS Inventory).",
+  "chiffres": [
+    {
+      "val": "9",
+      "lbl": "types de matériel"
+    },
+    {
+      "val": "4",
+      "lbl": "états"
+    },
+    {
+      "val": "3",
+      "lbl": "vues"
+    },
+    {
+      "auto": "lignes",
+      "lbl": "lignes de code"
+    }
+  ],
+  "jeu": {
+    "src": "../apps/itmanager/index.html?v=1",
+    "ratio": 1.25,
+    "titre": "Essayer",
+    "bouton": "Ouvrir ITManager",
+    "sous": "L'application s'utilise ici, directement dans la page",
+    "badge": "Interactif",
+    "lien": "Essayer et voir le code",
+    "action": "Essayer maintenant",
+    "commandes": [
+      {
+        "t": [
+          "Ajouter un matériel"
+        ],
+        "a": "nouvelle fiche"
+      },
+      {
+        "t": [
+          "Onglets"
+        ],
+        "a": "matériel, utilisateurs, maintenances"
+      }
+    ],
+    "mobile": "Fonctionne aussi sur téléphone. Pour plus de confort, ouvre l'application dans un nouvel onglet."
+  },
+  "etapes": [
+    {
+      "titre": "Inventaire",
+      "texte": "Chaque matériel reçoit un numéro d'inventaire automatique (MG-PC-0001…). Le numéro de série est obligatoire et unique, et l'appli prévient si une adresse IP est déjà utilisée."
+    },
+    {
+      "titre": "Utilisateurs",
+      "texte": "On attribue le matériel à des utilisateurs classés par service. Supprimer un utilisateur libère son matériel au lieu de le perdre."
+    },
+    {
+      "titre": "Maintenances et garanties",
+      "texte": "La prochaine maintenance est calculée selon le type (6, 12 ou 24 mois). Les retards, les maintenances à venir et les garanties expirées sont mis en évidence, et un clic enregistre une maintenance faite."
+    },
+    {
+      "titre": "Sécurité",
+      "texte": "Comme toutes mes applis : une politique de sécurité (CSP) qui n'autorise que les fichiers du site, les « Trusted Types » qui interdisent d'injecter du HTML (aucun innerHTML, tout est construit élément par élément), des données relues et validées champ par champ (stockage local, fichiers importés), des exports CSV protégés contre l'injection de formules et un blocage de l'affichage dans un cadre par un autre site."
+    }
+  ],
+  "code": [
+    {
+      "nom": "app.js",
+      "src": "../apps/itmanager/app.js",
+      "langage": "js"
+    },
+    {
+      "nom": "commun.js (socle sécurisé)",
+      "src": "../apps/commun/commun.js",
+      "langage": "js"
+    },
+    {
+      "nom": "index.html",
+      "src": "../apps/itmanager/index.html",
+      "langage": "html"
+    }
+  ]
+},
+{
+  "id": "ip-calculator",
+  "titre": "IP Calculator",
+  "domaine": "reseau",
+  "statut": "Terminé",
+  "annee": "2026",
+  "contexte": "Projet perso",
+  "duree": "",
+  "role": "Seul",
+  "resume": "Un calculateur réseau IPv4 : adresse réseau, masque, broadcast, plage d'adresses utilisables, nombre d'hôtes, vue binaire, découpage en sous-réseaux et plan d'adressage VLSM complet.",
+  "stack": [
+    "JavaScript",
+    "IPv4",
+    "Subnetting",
+    "VLSM"
+  ],
+  "image": "../apps/ipcalc/apercu.jpg?v=1",
+  "vedette": false,
+  "objectif": "Faire en une seconde les calculs de sous-réseaux qu'on fait à la main en cours de réseau, et produire un plan d'adressage VLSM prêt à exporter.",
+  "chiffres": [
+    {
+      "val": "33",
+      "lbl": "préfixes (/0 à /32)"
+    },
+    {
+      "val": "512",
+      "lbl": "sous-réseaux listés max"
+    },
+    {
+      "val": "64",
+      "lbl": "besoins VLSM max"
+    },
+    {
+      "auto": "lignes",
+      "lbl": "lignes de code"
+    }
+  ],
+  "jeu": {
+    "src": "../apps/ipcalc/index.html?v=1",
+    "ratio": 1.25,
+    "titre": "Essayer",
+    "bouton": "Ouvrir IP Calculator",
+    "sous": "L'application s'utilise ici, directement dans la page",
+    "badge": "Interactif",
+    "lien": "Essayer et voir le code",
+    "action": "Essayer maintenant",
+    "commandes": [
+      {
+        "t": [
+          "192.168.1.10/24"
+        ],
+        "a": "IP et préfixe"
+      },
+      {
+        "t": [
+          "IP",
+          "masque"
+        ],
+        "a": "ou IP et masque"
+      }
+    ],
+    "mobile": "Fonctionne aussi sur téléphone. Pour plus de confort, ouvre l'application dans un nouvel onglet."
+  },
+  "etapes": [
+    {
+      "titre": "Calcul binaire",
+      "texte": "L'adresse est convertie en entier de 32 bits. Le réseau est obtenu par un ET logique avec le masque, le broadcast par un OU avec le masque inversé. La vue binaire colore la partie réseau et la partie hôte."
+    },
+    {
+      "titre": "Cas particuliers",
+      "texte": "Gestion des /31 (liaisons point à point, sans broadcast) et /32, détection des adresses privées (RFC 1918), APIPA, CGNAT, multicast et réservées, et vérification que le masque saisi est valide."
+    },
+    {
+      "titre": "VLSM",
+      "texte": "Les besoins sont triés du plus grand au plus petit, chaque sous-réseau reçoit le plus petit bloc suffisant, aligné sur sa taille. Le plan indique le remplissage et la prochaine adresse libre, et s'exporte en CSV."
+    },
+    {
+      "titre": "Sécurité",
+      "texte": "Comme toutes mes applis : une politique de sécurité (CSP) qui n'autorise que les fichiers du site, les « Trusted Types » qui interdisent d'injecter du HTML (aucun innerHTML, tout est construit élément par élément), des données relues et validées champ par champ (stockage local, fichiers importés), des exports CSV protégés contre l'injection de formules et un blocage de l'affichage dans un cadre par un autre site."
+    }
+  ],
+  "code": [
+    {
+      "nom": "app.js",
+      "src": "../apps/ipcalc/app.js",
+      "langage": "js"
+    },
+    {
+      "nom": "commun.js (socle sécurisé)",
+      "src": "../apps/commun/commun.js",
+      "langage": "js"
+    },
+    {
+      "nom": "index.html",
+      "src": "../apps/ipcalc/index.html",
+      "langage": "html"
+    }
+  ]
+},
+{
+  "id": "securepass",
+  "titre": "SecurePass",
+  "domaine": "securite",
+  "statut": "Terminé",
+  "annee": "2026",
+  "contexte": "Projet perso",
+  "duree": "",
+  "role": "Seul",
+  "resume": "Un générateur de mots de passe et de phrases de passe sécurisés, réglable (longueur, familles de caractères, caractères exclus), avec un testeur de robustesse qui estime l'entropie et le temps nécessaire pour les casser.",
+  "stack": [
+    "JavaScript",
+    "Web Crypto",
+    "Cybersécurité"
+  ],
+  "image": "../apps/securepass/apercu.jpg?v=1",
+  "vedette": false,
+  "objectif": "Générer des mots de passe vraiment aléatoires et montrer pourquoi un mot de passe est faible : trop court, trop courant, une suite comme azerty, une date de naissance…",
+  "chiffres": [
+    {
+      "val": "128",
+      "lbl": "caractères max"
+    },
+    {
+      "val": "300+",
+      "lbl": "mots pour les phrases"
+    },
+    {
+      "val": "0",
+      "lbl": "donnée envoyée"
+    },
+    {
+      "auto": "lignes",
+      "lbl": "lignes de code"
+    }
+  ],
+  "jeu": {
+    "src": "../apps/securepass/index.html?v=1",
+    "ratio": 1.25,
+    "titre": "Essayer",
+    "bouton": "Ouvrir SecurePass",
+    "sous": "L'application s'utilise ici, directement dans la page",
+    "badge": "Interactif",
+    "lien": "Essayer et voir le code",
+    "action": "Essayer maintenant",
+    "commandes": [
+      {
+        "t": [
+          "Entrée"
+        ],
+        "a": "nouveau mot de passe"
+      },
+      {
+        "t": [
+          "Copier"
+        ],
+        "a": "vers le presse-papiers"
+      }
+    ],
+    "mobile": "Fonctionne aussi sur téléphone. Pour plus de confort, ouvre l'application dans un nouvel onglet."
+  },
+  "etapes": [
+    {
+      "titre": "Un vrai hasard",
+      "texte": "Les caractères sont tirés avec crypto.getRandomValues, le générateur cryptographique du navigateur (jamais Math.random). Le tirage rejette la fin de plage pour éviter tout biais, et le mot de passe est mélangé avec l'algorithme de Fisher-Yates."
+    },
+    {
+      "titre": "Évaluer la robustesse",
+      "texte": "L'entropie est calculée selon les familles de caractères, puis pénalisée pour les mots de passe courants (même écrits en l33t), les suites de clavier, les répétitions, les dates et les schémas classiques. Le temps de cassage est estimé en ligne et hors ligne."
+    },
+    {
+      "titre": "Rien ne sort de la page",
+      "texte": "Aucun mot de passe n'est enregistré ni envoyé, la page n'a aucun accès au réseau (CSP), et les champs désactivent la saisie automatique."
+    },
+    {
+      "titre": "Sécurité",
+      "texte": "Comme toutes mes applis : une politique de sécurité (CSP) qui n'autorise que les fichiers du site, les « Trusted Types » qui interdisent d'injecter du HTML (aucun innerHTML, tout est construit élément par élément), des données relues et validées champ par champ (stockage local, fichiers importés), des exports CSV protégés contre l'injection de formules et un blocage de l'affichage dans un cadre par un autre site."
+    }
+  ],
+  "code": [
+    {
+      "nom": "app.js",
+      "src": "../apps/securepass/app.js",
+      "langage": "js"
+    },
+    {
+      "nom": "commun.js (socle sécurisé)",
+      "src": "../apps/commun/commun.js",
+      "langage": "js"
+    },
+    {
+      "nom": "index.html",
+      "src": "../apps/securepass/index.html",
+      "langage": "html"
+    }
+  ]
+},
+{
+  "id": "backupmanager",
+  "titre": "BackupManager",
+  "domaine": "systeme",
+  "statut": "Terminé",
+  "annee": "2026",
+  "contexte": "Projet perso",
+  "duree": "",
+  "role": "Seul",
+  "resume": "Un gestionnaire de sauvegardes : créer des tâches (complète, incrémentale, différentielle), les planifier, les lancer, consulter l'historique, vérifier leur intégrité par empreinte SHA-256 et contrôler la règle du 3-2-1.",
+  "stack": [
+    "JavaScript",
+    "Web Crypto",
+    "SHA-256",
+    "Sauvegarde"
+  ],
+  "image": "../apps/backupmanager/apercu.jpg?v=1",
+  "vedette": false,
+  "objectif": "Montrer comment on organise et surveille des sauvegardes en entreprise (Veeam, Bacula) : planification, rétention, chiffrement, contrôle des échecs et tests de restauration.",
+  "chiffres": [
+    {
+      "val": "3",
+      "lbl": "types de sauvegarde"
+    },
+    {
+      "val": "5",
+      "lbl": "destinations"
+    },
+    {
+      "val": "3-2-1",
+      "lbl": "règle contrôlée"
+    },
+    {
+      "auto": "lignes",
+      "lbl": "lignes de code"
+    }
+  ],
+  "jeu": {
+    "src": "../apps/backupmanager/index.html?v=1",
+    "ratio": 1.25,
+    "titre": "Essayer",
+    "bouton": "Ouvrir BackupManager",
+    "sous": "L'application s'utilise ici, directement dans la page",
+    "badge": "Interactif",
+    "lien": "Essayer et voir le code",
+    "action": "Essayer maintenant",
+    "commandes": [
+      {
+        "t": [
+          "Lancer maintenant"
+        ],
+        "a": "exécuter une tâche"
+      },
+      {
+        "t": [
+          "Vérifier"
+        ],
+        "a": "tester l'intégrité"
+      }
+    ],
+    "mobile": "Fonctionne aussi sur téléphone. Pour plus de confort, ouvre l'application dans un nouvel onglet."
+  },
+  "etapes": [
+    {
+      "titre": "Des sauvegardes simulées",
+      "texte": "La durée, la taille (selon le type et la compression) et le résultat sont simulés, avec des erreurs réalistes : destination injoignable, disque plein, accès refusé, fichier verrouillé."
+    },
+    {
+      "titre": "Intégrité",
+      "texte": "Chaque sauvegarde réussie reçoit une vraie empreinte SHA-256 (Web Crypto). Le bouton Vérifier la recalcule et la compare, comme un test de restauration."
+    },
+    {
+      "titre": "Planification et rétention",
+      "texte": "Les tâches quotidiennes, hebdomadaires ou horaires se lancent seules quand l'heure arrive, et seules les N dernières versions sont gardées. La règle du 3-2-1 (3 copies, 2 supports, 1 hors site) est notée sur 5."
+    },
+    {
+      "titre": "Sécurité",
+      "texte": "Comme toutes mes applis : une politique de sécurité (CSP) qui n'autorise que les fichiers du site, les « Trusted Types » qui interdisent d'injecter du HTML (aucun innerHTML, tout est construit élément par élément), des données relues et validées champ par champ (stockage local, fichiers importés), des exports CSV protégés contre l'injection de formules et un blocage de l'affichage dans un cadre par un autre site."
+    }
+  ],
+  "code": [
+    {
+      "nom": "app.js",
+      "src": "../apps/backupmanager/app.js",
+      "langage": "js"
+    },
+    {
+      "nom": "commun.js (socle sécurisé)",
+      "src": "../apps/commun/commun.js",
+      "langage": "js"
+    },
+    {
+      "nom": "index.html",
+      "src": "../apps/backupmanager/index.html",
+      "langage": "html"
+    }
+  ]
+},
+{
+  "id": "serverstatus",
+  "titre": "ServerStatus",
+  "domaine": "web",
+  "statut": "Terminé",
+  "annee": "2026",
+  "contexte": "Projet perso",
+  "duree": "",
+  "role": "Seul",
+  "resume": "Une page publique de statut des services, comme celles de GitHub ou OVH : état de chaque service, historique de disponibilité sur 90 jours, incidents en cours avec leurs mises à jour, et maintenances planifiées.",
+  "stack": [
+    "JavaScript",
+    "JSON",
+    "HTML / CSS"
+  ],
+  "image": "../apps/serverstatus/apercu.jpg?v=1",
+  "vedette": false,
+  "objectif": "Informer les utilisateurs en cas de panne sans qu'ils aient à appeler le support : une page simple, publique, mise à jour en modifiant un seul fichier JSON.",
+  "chiffres": [
+    {
+      "val": "90",
+      "lbl": "jours d'historique"
+    },
+    {
+      "val": "5",
+      "lbl": "états de service"
+    },
+    {
+      "val": "1",
+      "lbl": "fichier à modifier"
+    },
+    {
+      "auto": "lignes",
+      "lbl": "lignes de code"
+    }
+  ],
+  "jeu": {
+    "src": "../apps/serverstatus/index.html?v=1",
+    "ratio": 1.25,
+    "titre": "Essayer",
+    "bouton": "Ouvrir ServerStatus",
+    "sous": "L'application s'utilise ici, directement dans la page",
+    "badge": "Interactif",
+    "lien": "Essayer et voir le code",
+    "action": "Essayer maintenant",
+    "commandes": [
+      {
+        "t": [
+          "Survol"
+        ],
+        "a": "détail d'une journée"
+      }
+    ],
+    "mobile": "Fonctionne aussi sur téléphone. Pour plus de confort, ouvre l'application dans un nouvel onglet."
+  },
+  "etapes": [
+    {
+      "titre": "Un seul fichier",
+      "texte": "Tout vient de statut.json : services, historique, incidents et maintenances. Pour annoncer une panne, on modifie ce fichier, et la page se met à jour toute seule chaque minute."
+    },
+    {
+      "titre": "Lisible en un coup d'œil",
+      "texte": "Une bannière résume l'état global, chaque service a sa barre de 90 jours (vert, orange, rouge, bleu pour la maintenance) et son taux de disponibilité, et chaque incident affiche ses étapes : enquête, cause identifiée, surveillance, résolu."
+    },
+    {
+      "titre": "Fichier validé",
+      "texte": "Le JSON est relu champ par champ : un fichier modifié par erreur ou piégé ne peut ni casser la page ni y injecter du code."
+    },
+    {
+      "titre": "Sécurité",
+      "texte": "Comme toutes mes applis : une politique de sécurité (CSP) qui n'autorise que les fichiers du site, les « Trusted Types » qui interdisent d'injecter du HTML (aucun innerHTML, tout est construit élément par élément), des données relues et validées champ par champ (stockage local, fichiers importés), des exports CSV protégés contre l'injection de formules et un blocage de l'affichage dans un cadre par un autre site."
+    }
+  ],
+  "code": [
+    {
+      "nom": "app.js",
+      "src": "../apps/serverstatus/app.js",
+      "langage": "js"
+    },
+    {
+      "nom": "commun.js (socle sécurisé)",
+      "src": "../apps/commun/commun.js",
+      "langage": "js"
+    },
+    {
+      "nom": "index.html",
+      "src": "../apps/serverstatus/index.html",
+      "langage": "html"
+    }
+  ]
+},
+{
+  "id": "networkmap",
+  "titre": "NetworkMap",
+  "domaine": "reseau",
+  "statut": "Terminé",
+  "annee": "2026",
+  "contexte": "Projet perso",
+  "duree": "",
+  "role": "Seul",
+  "resume": "Un éditeur de schémas réseau : on place des routeurs, switchs, pare-feux, serveurs, postes, imprimantes et bornes Wi-Fi, on les relie par des câbles (Ethernet, fibre, Wi-Fi, trunk), avec IP et VLAN, puis on exporte en image.",
+  "stack": [
+    "JavaScript",
+    "SVG",
+    "HTML / CSS",
+    "Cartographie réseau"
+  ],
+  "image": "../apps/networkmap/apercu.jpg?v=1",
+  "vedette": false,
+  "objectif": "Documenter une infrastructure comme avec draw.io ou Packet Tracer, avec en plus des contrôles automatiques : conflits d'adresses IP, équipements isolés ou sans adresse.",
+  "chiffres": [
+    {
+      "val": "10",
+      "lbl": "types d'équipements"
+    },
+    {
+      "val": "5",
+      "lbl": "types de câbles"
+    },
+    {
+      "val": "300",
+      "lbl": "équipements max"
+    },
+    {
+      "auto": "lignes",
+      "lbl": "lignes de code"
+    }
+  ],
+  "jeu": {
+    "src": "../apps/networkmap/index.html?v=1",
+    "ratio": 1.25,
+    "titre": "Essayer",
+    "bouton": "Ouvrir NetworkMap",
+    "sous": "L'application s'utilise ici, directement dans la page",
+    "badge": "Interactif",
+    "lien": "Essayer et voir le code",
+    "action": "Essayer maintenant",
+    "commandes": [
+      {
+        "t": [
+          "Glisser"
+        ],
+        "a": "déplacer"
+      },
+      {
+        "t": [
+          "Molette"
+        ],
+        "a": "zoomer"
+      },
+      {
+        "t": [
+          "L"
+        ],
+        "a": "relier deux équipements"
+      },
+      {
+        "t": [
+          "Suppr"
+        ],
+        "a": "effacer la sélection"
+      },
+      {
+        "t": [
+          "Flèches"
+        ],
+        "a": "déplacer l'élément choisi"
+      }
+    ],
+    "mobile": "Fonctionne aussi sur téléphone. Pour plus de confort, ouvre l'application dans un nouvel onglet."
+  },
+  "etapes": [
+    {
+      "titre": "Un éditeur en SVG",
+      "texte": "Glisser-déposer avec aimantation sur une grille, zoom à la molette centré sur la souris, déplacement du fond, déplacement au clavier, et suppression avec la touche Suppr. Fonctionne aussi au doigt."
+    },
+    {
+      "titre": "Câbles et VLAN",
+      "texte": "Le mode Relier tire un câble entre deux équipements. Chaque câble a un type (couleur et pointillés différents) et une étiquette, chaque équipement une IP et un VLAN."
+    },
+    {
+      "titre": "Contrôles et export",
+      "texte": "Détection des IP en double, des équipements sans câble ou sans adresse. Export en image PNG haute définition, sauvegarde et import en JSON (vérifié avant chargement)."
+    },
+    {
+      "titre": "Sécurité",
+      "texte": "Comme toutes mes applis : une politique de sécurité (CSP) qui n'autorise que les fichiers du site, les « Trusted Types » qui interdisent d'injecter du HTML (aucun innerHTML, tout est construit élément par élément), des données relues et validées champ par champ (stockage local, fichiers importés), des exports CSV protégés contre l'injection de formules et un blocage de l'affichage dans un cadre par un autre site."
+    }
+  ],
+  "code": [
+    {
+      "nom": "app.js",
+      "src": "../apps/networkmap/app.js",
+      "langage": "js"
+    },
+    {
+      "nom": "commun.js (socle sécurisé)",
+      "src": "../apps/commun/commun.js",
+      "langage": "js"
+    },
+    {
+      "nom": "index.html",
+      "src": "../apps/networkmap/index.html",
+      "langage": "html"
+    }
+  ]
+}
 ];
 /* ======================= FIN DES PROJETS ============================= */

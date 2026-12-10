@@ -1,0 +1,22 @@
+.sortie-zone { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: stretch; }
+.mdp { display: flex; align-items: center; min-height: 58px; padding: 10px 14px; background: var(--bg2); border: 1px solid var(--line2); border-radius: 10px; font-size: 21px; word-break: break-all; color: #d9ffe9; user-select: all; }
+.jauge { height: 8px; border-radius: 4px; background: rgba(255,255,255,.07); overflow: hidden; margin: 10px 0 6px; }
+.jauge span { display: block; height: 100%; width: 0; border-radius: 4px; transition: width .3s, background .3s; background: var(--rouge); }
+.jauge.n1 span { background: var(--rouge); } .jauge.n2 span { background: var(--amber); } .jauge.n3 span { background: #9bdc6a; } .jauge.n4 span { background: var(--signal); }
+.info-gen { margin: 0 0 14px; font-size: 13.5px; }
+.coches { gap: 8px 14px; }
+.sous { margin: 16px 0 8px; font-size: 13px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+.lot { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+.lot li { padding: 2px 0; } .lot li > * { vertical-align: middle; }
+.lot li span { word-break: break-all; margin-right: 8px; font-size: 14.5px; }
+.essai-l { flex-wrap: nowrap; margin-bottom: 12px; } .essai-l .entree { font-size: 17px; }
+.res-test { display: grid; gap: 10px; }
+.res-test .jauge { margin: 0; }
+.temps .kpi b { font-size: 17px; }
+.criteres, .remarques, .conseils ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
+.criteres { list-style: none; padding-left: 0; grid-template-columns: 1fr 1fr; }
+.criteres .ok { color: var(--signal); } .criteres .ko { color: var(--dim); }
+.remarques li { color: #ffd59a; }
+.conseils li { color: #cbd5e1; }
+@media (max-width: 560px) { .sortie-zone { grid-template-columns: 1fr auto; } .sortie-zone .mdp { grid-column: 1 / -1; } .criteres { grid-template-columns: 1fr; } }
+.onglets { margin-bottom: 14px; }

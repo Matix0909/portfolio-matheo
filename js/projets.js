@@ -379,7 +379,7 @@ saut: function (p) {
       '<div class="bloc-tete"><h2>' + (j.titre || 'Jouer') + '</h2><div class="outils">' +
       '<button class="outil" id="jeuPlein" type="button">' + PLEIN + 'Plein écran</button>' +
       '<a class="outil" href="' + j.src + '" target="_blank" rel="noopener">' + EXT + 'Nouvel onglet</a></div></div>' +
-      '<div class="jeu-cadre" id="jeuCadre"><button class="jeu-lancer" id="jeuLancer" type="button">' + (visuel ? visuel(p) : '') +
+      '<div class="jeu-cadre" id="jeuCadre"><button class="jeu-lancer" id="jeuLancer" type="button">' + (visuel ? visuel(p) : has(p.image) ? '<img src="' + p.image + '" alt="" loading="lazy">' : '') +
       '<span class="voile"></span><span class="rond">' + PLAY + '</span><span class="t">' + (j.bouton || 'Lancer le jeu') + '</span>' +
       '<span class="s">' + (j.sous || 'Il se joue ici, directement dans la page') + '</span></button></div>' +
       (has(j.commandes) ? '<div class="commandes">' + j.commandes.map(function (c) {
