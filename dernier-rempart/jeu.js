@@ -101,11 +101,11 @@ MONDES.forEach((m, i) => m.cartes.forEach((c) => { c.monde = m; c.indexMonde = i
 
 // Les trois difficultés : réussir une carte en Difficile la passe au lvl 3
 const DIFFICULTES = [
-  { id: 'facile', nom: 'Facile', lvl: 1, pv: 0.7, or: 1.15, vies: 20, vagues: 15, couleur: '#8bd450' },
-  { id: 'normal', nom: 'Normal', lvl: 2, pv: 0.9, or: 1, vies: 15, vagues: 20, couleur: '#ffcc4d' },
-  { id: 'difficile', nom: 'Difficile', lvl: 3, pv: 1.0, or: 1, vies: 10, vagues: 25, couleur: '#e0523f' }
+  { id: 'facile', nom: 'Facile', lvl: 1, pv: 0.95, or: 0.95, vies: 15, vagues: 15, couleur: '#8bd450' },
+  { id: 'normal', nom: 'Normal', lvl: 2, pv: 1.2, or: 0.8, vies: 10, vagues: 20, couleur: '#ffcc4d' },
+  { id: 'difficile', nom: 'Difficile', lvl: 3, pv: 1.5, or: 0.7, vies: 5, vagues: 25, couleur: '#e0523f' }
 ];
-const DELAI_AUTO = 30; // secondes entre deux vagues en mode automatique
+const DELAI_AUTO = 20; // secondes entre deux vagues en mode automatique
 
 // ==================== LES TOURS ====================
 const TOURS = {
@@ -160,15 +160,15 @@ const TOURS = {
     ]
   },
   mine: {
-    nom: 'Mine d’or', cout: 130, ameliorations: [100, 150, 210, 280], couleur: '#ffcc4d', max: 3,
-    info: 'Ne tire pas : creuse son filon et rapporte de l’or au début de chaque vague. Quand le filon est vide, elle s’arrête. Chaque amélioration augmente le gain et remplit le filon. 3 mines maximum.',
+    nom: 'Mine d’or', cout: 110, ameliorations: [90, 140, 200, 270], couleur: '#ffcc4d', max: 4,
+    info: 'Ne tire pas : rapporte beaucoup d’or au début de chaque vague, plus un peu d’or quand un monstre meurt près d’elle. Son filon finit par s’épuiser : chaque amélioration augmente le gain et remplit le filon. 4 mines maximum.',
     // gain = or par vague ; filon = or ajouté au filon quand la mine atteint ce niveau
     niveaux: [
-      { gain: 30, filon: 350 },
-      { gain: 48, filon: 320 },
-      { gain: 68, filon: 380 },
-      { gain: 90, filon: 440 },
-      { gain: 115, filon: 500 }
+      { gain: 55, filon: 900, portee: 110, prime: 2 },
+      { gain: 90, filon: 800, portee: 120, prime: 3 },
+      { gain: 135, filon: 1000, portee: 130, prime: 4 },
+      { gain: 190, filon: 1250, portee: 140, prime: 5 },
+      { gain: 260, filon: 1600, portee: 155, prime: 7 }
     ]
   }
 };
@@ -232,7 +232,7 @@ const BONUS = [
   { id: 'forge', nom: 'Forgerons', icone: '🔨', prix: [60, 140, 260], info: (n) => 'Tours et améliorations ' + n * 5 + ' % moins chères' },
   { id: 'veterans', nom: 'Vétérans', icone: '⚔️', prix: [80, 180, 320], info: (n) => '+' + n * 10 + ' % de dégâts pour toutes les tours' },
   { id: 'grimoire', nom: 'Grimoire', icone: '📖', prix: [50, 120, 220], info: (n) => 'Pouvoirs rechargés ' + n * 10 + ' % plus vite' },
-  { id: 'prospecteurs', nom: 'Prospecteurs', icone: '⛏️', prix: [60, 140, 260], info: (n) => 'Les Mines d’or rapportent ' + n * 15 + ' % de plus' },
+  { id: 'prospecteurs', nom: 'Prospecteurs', icone: '⛏️', prix: [60, 140, 260], info: (n) => 'Les Mines d’or rapportent ' + n * 25 + ' % de plus' },
   { id: 'fleches', nom: 'Volée de flèches', icone: '🏹', prix: [150], info: (n) => n ? 'Nouveau pouvoir débloqué (touche H)' : 'Débloque un 3ᵉ pouvoir (touche H)' }
 ];
 const sauvegarde = chargerSauvegarde();
@@ -1357,7 +1357,7 @@ function nouvellePartie(terrain, demo, diff) {
 
 // Plus la vague est avancée, plus les monstres ont de points de vie
 function multiplicateur(n) {
-  return (1 + 0.24 * (n - 1) + 0.017 * (n - 1) * (n - 1)) * J.terrain.pv * J.diff.pv;
+  return (1 + 0.3 * (n - 1) + 0.026 * (n - 1) * (n - 1)) * J.terrain.pv * J.diff.pv;
 }
 const orGagne = (n) => Math.max(1, Math.round(n * J.diff.or));
 const prixTour = (type) => Math.round(TOURS[type].cout * (1 - 0.05 * bonus('forge')));
@@ -1416,7 +1416,7 @@ function compositionVague(n) {
     poids.push([type, w]);
   }
   const somme = poids.reduce((a, [, w]) => a + w, 0);
-  const liste = [], total = 7 + Math.round(n * 2.4) + (theme.favori === 'loup' || theme.favori === 'chauve' ? 5 : 0), rythme = Math.max(0.5, 0.95 - n * 0.022);
+  const liste = [], total = 9 + Math.round(n * 3) + (theme.favori === 'loup' || theme.favori === 'chauve' ? 6 : 0), rythme = Math.max(0.4, 0.85 - n * 0.022);
   for (let i = 0; i < total; i++) {
     let x = rnd() * somme, type = 'gobelin';
     for (const [t, w] of poids) { if ((x -= w) <= 0) { type = t; break; } }
@@ -1523,9 +1523,9 @@ function ameliorer() {
   Son.jouer('ameliorer');
 }
 
-// Une tour rend 60 % de son prix ; une Mine d'or seulement 40 % (20 % si son filon est vide)
+// Une tour rend 50 % de son prix ; une Mine d'or aussi (25 % si son filon est vide)
 function valeurVente(t) {
-  return Math.floor(t.depense * (t.type === 'mine' ? (t.filon > 0 ? 0.4 : 0.2) : 0.6));
+  return Math.floor(t.depense * (t.type === 'mine' && t.filon <= 0 ? 0.25 : 0.5));
 }
 function vendre() {
   const t = J && J.selection;
@@ -1576,7 +1576,7 @@ function lancerVague(manuel) {
     // Chaque Mine d'or rapporte de l'or au début de la vague, tant que son filon n'est pas vide
     for (const t of J.tours) {
       if (t.type !== 'mine') continue;
-      const voulu = Math.round(TOURS.mine.niveaux[t.niveau].gain * (1 + 0.15 * bonus('prospecteurs')));
+      const voulu = Math.round(TOURS.mine.niveaux[t.niveau].gain * (1 + 0.25 * bonus('prospecteurs')));
       const gain = Math.min(t.filon, voulu);
       if (gain <= 0) continue;
       t.filon -= gain;
@@ -1622,7 +1622,7 @@ function slimeRetire(s) {
   }
 }
 function payerBonus(n) {
-  const bonusOr = orGagne(12 + n * 2);
+  const bonusOr = orGagne(8 + n * 1.5);
   J.or += bonusOr;
   J.stats.or += bonusOr;
   J.score += 100 * n;
@@ -1925,9 +1925,21 @@ function toucher(s, degats, percant, tour) {
   }
 }
 
+// Prime des Mines d'or : un monstre qui meurt près d'une mine rapporte de l'or en plus (la meilleure mine compte)
+function primeMine(s) {
+  if (J.demo) return 0;
+  let prime = 0;
+  for (const t of J.tours) {
+    if (t.type !== 'mine' || t.filon <= 0) continue;
+    const n = TOURS.mine.niveaux[t.niveau];
+    if (Math.hypot(t.x - s.x, t.y - s.y) <= n.portee) prime = Math.max(prime, n.prime);
+  }
+  return prime;
+}
+
 function mortSlime(s, tour) {
   const k = MONSTRES[s.type];
-  const gain = orGagne((s.geant ? k.or * 2 : k.or) * 0.8);
+  const gain = orGagne((s.geant ? k.or * 2 : k.or) * 0.65) + primeMine(s);
   J.or += gain;
   J.score += gain * 10;
   J.stats.ennemis++;
@@ -2492,7 +2504,7 @@ const ASTUCES = [
   'Astuce : la Catapulte ne touche pas les chauves-souris. Garde des Archers pour elles.',
   'Astuce : le nombre de tours est limité, alors améliore-les plutôt que d’en chercher d’autres.',
   'Astuce : les bonus de la boutique (Trésor royal, Murailles…) restent pour toutes tes parties.',
-  'Astuce : une Mine d’or s’épuise. Améliore-la pour remplir son filon.'
+  'Astuce : pose tes Mines d’or tôt et près du chemin, elles paient vite. Améliore-les pour remplir leur filon.'
 ];
 
 function continuerInfini() {
@@ -2961,10 +2973,10 @@ function construireAide() {
     ['Vagues automatiques', 'Une nouvelle vague part toute seule 30 s après la précédente. Tu peux couper ça avec le bouton Auto (touche A).'],
     ['Appel anticipé', 'Lance la vague avant la fin du compte à rebours : tu gagnes de l’or en plus.'],
     ['Tours limitées', 'Chaque tour a un maximum : 6 Archers, 3 Catapultes, 3 Mages de glace, 2 Balistes, 2 Bannières et 3 Mines d’or.'],
-    ['Le filon', 'Une Mine d’or ne rapporte que ce qu’il reste dans son filon (la jauge sous la mine). Chaque amélioration le remplit.'],
+    ['Le filon', 'Une Mine d’or rapporte de l’or à chaque vague et une prime quand un monstre meurt près d’elle, tant que son filon (la jauge sous la mine) n’est pas vide. Chaque amélioration le remplit.'],
     ['La visée', 'Dans la bulle d’une tour, le bouton 🎯 change sa cible : le premier, le dernier, le plus fort ou le plus proche.'],
     ['La boutique', 'Tes pièces achètent des bonus permanents (or de départ, murailles, forgerons…), le pouvoir Volée de flèches et des fonds d’écran.'],
-    ['Vendre', 'Une tour vendue rend 60 % de ce qu’elle a coûté (40 % pour une Mine d’or, 20 % si son filon est vide).']
+    ['Vendre', 'Une tour vendue rend 50 % de ce qu’elle a coûté (25 % pour une Mine d’or au filon vide).']
   ].forEach(([titre, txt]) => grille.append(el('div', { classe: 'aide-carte' }, [el('span', null, [el('b', { texte: titre }), txt])])));
 }
 
@@ -3172,7 +3184,7 @@ function construirePanneau(jeu) {
     const soutien = SOUTIEN.includes(t.type);
     const infos = [['Niveau', (t.niveau + 1) + '/' + d.niveaux.length]];
     if (t.type === 'banniere') infos.push(['Portée', n.portee], ['Bonus de dégâts', '+' + Math.round(n.bonus * 100) + ' %']);
-    else if (t.type === 'mine') infos.push(['Or par vague', '+' + Math.min(Math.round(n.gain * (1 + 0.15 * bonus('prospecteurs'))), t.filon)], ['Filon restant', t.filon + ' or'], ['Déjà extrait', t.extrait + ' or']);
+    else if (t.type === 'mine') infos.push(['Or par vague', '+' + Math.min(Math.round(n.gain * (1 + 0.25 * bonus('prospecteurs'))), t.filon)], ['Prime par monstre proche', '+' + (t.filon > 0 ? n.prime : 0)], ['Filon restant', t.filon + ' or'], ['Déjà extrait', t.extrait + ' or']);
     else {
       infos.push(['Dégâts', n.degats], ['Portée', n.portee], ['Tirs/s', (1 / n.cadence).toFixed(1).replace('.', ',')]);
       if (t.type === 'catapulte') infos.push(['Zone', n.zone]);
