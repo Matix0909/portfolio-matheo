@@ -43,6 +43,7 @@ const ICONES = {
   muet: 'M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6',
   centrer: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   quitter: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
+  maison: 'M3 11l9-7 9 7M5 9.5V20h5v-6h4v6h5V9.5',
   cible: 'M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16M12 8.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7M12 1v5M12 18v5M1 12h5M18 12h5',
   emoji: 'M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18M8.5 14.5c1 1.4 2.2 2.1 3.5 2.1s2.5-.7 3.5-2.1M9 9.5h.01M15 9.5h.01'
 };
@@ -441,7 +442,7 @@ function verifierMission() {
   annonce('Mission réussie : ' + m.txt.toLowerCase() + ' ! +' + fmt(m.or) + ' or', 'or', false, null, 6);
   Son.jouer('victoireCourte');
   const zone = $('mission');
-  zone.classList.remove('reussie'); void zone.offsetWidth; zone.classList.add('reussie');
+  if (zone) { zone.classList.remove('reussie'); void zone.offsetWidth; zone.classList.add('reussie'); }
 }
 
 // ==================== LES CAPITALES ====================
@@ -477,9 +478,10 @@ function fonder(r, centre) {
   r.max = maxTroupes(r);
 }
 function defaire(r) {
+  r.place = false; // d'abord : sinon, en retirant sa dernière case, la nation est considérée comme « tombée »
   for (let k = 0; k < G.N; k++) if (G.own[k] === r.id) donnerCase(k, -1);
-  r.place = false;
   r.vivant = true;
+  r.capitale = -1;
 }
 // La case libre la plus proche d'un point, à au moins `ecart` cases des autres capitales
 function caseLibrePres(k0, ecart) {
@@ -527,7 +529,7 @@ function commencer() {
   const moi = G.j[0];
   if (!moi.place && !G.demo) {
     const k = caseDeDepart(8);
-    if (k >= 0) fonder(moi, k);
+    if (k >= 0) { fonder(moi, k); viserCase(k, 3); annonce('Ta capitale a été posée pour toi : la voici (repère « TOI »).', 'info'); }
   }
   if (G.demo) { moi.vivant = false; moi.place = false; }
   G.phase = 'jeu';
@@ -1898,6 +1900,23 @@ function dessiner(horloge) {
     c.beginPath(); c.arc(sx, sy, 4 * dpr, 0, TAU); c.fillStyle = '#fff'; c.fill();
     c.beginPath(); c.arc(sx, sy, 7 * dpr, 0, TAU); c.strokeStyle = '#ff5a5f'; c.lineWidth = 2 * dpr; c.stroke();
   }
+  // repère « TOI » au début de la partie (et 4 s après la touche C) : on voit tout de suite où est sa nation
+  const moiJ = G.j[0];
+  if (!G.demo && moiJ.vivant && moiJ.place && moiJ.capitale >= 0 && (G.phase === 'depart' || G.temps < 30 || horloge < voirMoiJusque)) {
+    const [x, y] = versEcran(moiJ.capitale % G.L + 0.5, ((moiJ.capitale / G.L) | 0) + 0.5);
+    const f = (horloge * 0.8) % 1;
+    for (const d of [0, 0.5]) {
+      const g = (f + d) % 1;
+      c.beginPath(); c.arc(x, y, (10 + g * 46) * dpr, 0, TAU);
+      c.strokeStyle = 'rgba(255,211,90,' + (1 - g) + ')'; c.lineWidth = 3 * dpr; c.stroke();
+    }
+    c.font = '800 ' + Math.round(13 * dpr) + 'px ' + POLICE;
+    const w = c.measureText('TOI').width + 14 * dpr, h = 22 * dpr, by = y - 48 * dpr;
+    c.beginPath(); if (c.roundRect) c.roundRect(x - w / 2, by, w, h, 6 * dpr); else c.rect(x - w / 2, by, w, h);
+    c.fillStyle = '#ffd35a'; c.fill();
+    c.beginPath(); c.moveTo(x - 6 * dpr, by + h); c.lineTo(x, by + h + 7 * dpr); c.lineTo(x + 6 * dpr, by + h); c.fill();
+    c.fillStyle = '#10202f'; c.fillText('TOI', x, by + h / 2 + dpr);
+  }
   // capitales : une étoile (la tienne toujours, les autres quand on zoome)
   for (const r of G.j) {
     if (!r.vivant || r.capitale < 0 || G.own[r.capitale] !== r.id || (!r.humain && cam.s < 1.6 * dpr)) continue;
@@ -1954,7 +1973,7 @@ function dessiner(horloge) {
       for (const a of r.attaques) {
         if (a.fx === undefined || G.temps - a.vu > 2.5) continue;
         const contreMoi = a.cible === 0, aMoi = r.humain;
-        if (!aMoi && !contreMoi && !proche) continue;
+        if (!aMoi && !contreMoi && (!proche || a.cible < 0)) continue;
         const [x, y] = versEcran(a.fx + 0.5, a.fy + 0.5);
         if (!visible(x, y, 60)) continue;
         const puls = 0.5 + 0.5 * Math.sin(horloge * 6 + r.id);
@@ -2090,6 +2109,7 @@ function construireBarre() {
     }));
   });
   html('btnCentrer', svg('centrer'));
+  html('btnMaison', svg('maison'));
   html('btnQuitter', svg('quitter'));
 }
 function choisirMode(type) {
@@ -2173,8 +2193,9 @@ function majInterface() {
     ])));
   }
   const m = MISSIONS[G.mission], montrerMission = jeu && moi.vivant && moi.place && (!G.fini || G.libre);
-  $('mission').hidden = !montrerMission;
-  if (montrerMission) {
+  const zoneMission = $('mission');
+  if (zoneMission) zoneMission.hidden = !montrerMission;
+  if (montrerMission && zoneMission) {
     if (m) {
       const v = Math.min(m.but, m.val(moi));
       ecrire('mNum', 'Mission ' + (G.mission + 1) + '/' + MISSIONS.length);
@@ -2433,7 +2454,8 @@ document.addEventListener('keydown', (e) => {
   if (t === 'q' || t === 'e') { changerRatio(G.ratio + (t === 'e' ? 0.1 : -0.1)); return; }
   if (t === 'b' && G.survol >= 0 && G.phase === 'jeu') { attaquerCase(G.survol, true); return; }
   if (t === 'v') { changerVitesse(); return; }
-  if (t === 'c') { recentrer(); return; }
+  if (t === 'c') { recentrer(); voirMoiJusque = horloge + 4; return; }
+  if (t === 'h') { allerChezMoi(); return; }
   const pas = 80 * dpr;
   if (t === 'ArrowLeft' || t === 'a') { cam.ox += pas; bornerCamera(); }
   if (t === 'ArrowRight' || t === 'd') { cam.ox -= pas; bornerCamera(); }
@@ -2455,6 +2477,19 @@ $('btnPause').addEventListener('click', basculerPause);
 $('btnVitesse').addEventListener('click', changerVitesse);
 $('btnSon').addEventListener('click', basculerSon);
 $('btnCentrer').addEventListener('click', recentrer);
+$('btnMaison').addEventListener('click', allerChezMoi);
+// Bouton maison (touche H) : la caméra revient sur ta nation
+function allerChezMoi() {
+  if (!G || G.demo) return;
+  const moi = G.j[0];
+  if (!moi.place || !moi.vivant) { annonce(G.phase === 'depart' ? 'Clique d’abord sur la carte pour poser ta capitale.' : 'Ta nation n’existe plus.', 'mal'); return; }
+  const e = G.etiquettes[0], k = moi.capitale >= 0 && G.own[moi.capitale] === 0 ? moi.capitale : e ? e.k : -1;
+  if (k < 0) return;
+  cam.s = Math.max(cam.min * 3, Math.min(cam.s, cam.min * 8));
+  viserCase(k);
+  voirMoiJusque = horloge + 4;
+  Son.jouer('clic');
+}
 $('btnPret').addEventListener('click', () => { Son.init(); commencer(); });
 $('btnRejouer').addEventListener('click', () => lancer());
 $('btnMenu').addEventListener('click', ouvrirMenu);
@@ -2557,6 +2592,7 @@ $('nom').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.prevent
 
 // ==================== BOUCLE ====================
 let dernier = performance.now(), reserve = 0, horloge = 0, dernierHud = 0, dernierEtiq = 0;
+let voirMoiJusque = 0;
 function boucle(t) {
   const dt = Math.min(0.25, (t - dernier) / 1000);
   dernier = t;
@@ -2565,7 +2601,9 @@ function boucle(t) {
     reserve += dt * (G.phase === 'jeu' ? G.vitesse : 1);
     let n = 0;
     const debut = performance.now();
-    while (reserve >= PAS && n++ < 10 && performance.now() - debut < 30) { miseAJour(PAS); reserve -= PAS; }
+    try {
+      while (reserve >= PAS && n++ < 10 && performance.now() - debut < 30) { miseAJour(PAS); reserve -= PAS; }
+    } catch (e) { reserve = 0; signalerErreur(e); }
     if (reserve > PAS * 10) reserve = PAS * 10;
   } else reserve = 0;
   if (G) {
@@ -2573,10 +2611,17 @@ function boucle(t) {
     if (G.effets.length) G.effets = G.effets.filter((f) => f.vie > 0);
     if (t - dernierEtiq > 700) { dernierEtiq = t; calculerEtiquettes(); }
   }
-  ajusterCanvas();
-  dessiner(horloge);
-  if (t - dernierHud > 150) { dernierHud = t; majInterface(); }
+  try { ajusterCanvas(); dessiner(horloge); } catch (e) { signalerErreur(e); }
+  if (t - dernierHud > 150) { dernierHud = t; try { majInterface(); } catch (e) { signalerErreur(e); } }
   requestAnimationFrame(boucle);
+}
+// Si quelque chose plante, le jeu continue de tourner (et l'erreur est notée une seule fois dans la console)
+const erreursVues = new Set();
+function signalerErreur(e) {
+  const cle = String(e && e.message);
+  if (erreursVues.has(cle)) return;
+  erreursVues.add(cle);
+  console.error('[Front Mondial]', e);
 }
 
 // Hooks de test (sans effet sur la partie)
