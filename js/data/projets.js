@@ -445,7 +445,7 @@ chiffres: [
 { auto: "lignes", lbl: "lignes de code" }
 ],
 jeu: {
-src: "../front-mondial/index.html?v=4",
+src: "../front-mondial/index.html?v=5",
 ratio: 1.6,
 commandes: [
 { t: ["Clic"], a: "s'étendre / attaquer" },
@@ -465,6 +465,7 @@ etapes: [
 { titre: "Économie et bâtiments", texte: "Les troupes poussent toutes seules, plus vite quand on est loin du maximum. Villes, ports, bases, centres de données, silos et défenses antimissile coûtent de plus en plus cher (avec un plafond). Les ports envoient des navires de commerce qui rapportent de l'or aux deux pays." },
 { titre: "La mer", texte: "Les bateaux de transport partent de la côte la plus proche, les navires de commerce relient les ports d'une même mer, et les navires de guerre patrouillent et coulent les bateaux ennemis. Leurs routes sont calculées avec l'algorithme A* sur les cases d'eau, avec un tas binaire et un cache des routes." },
 { titre: "La diplomatie", texte: "Chaque pays a des sympathies de départ envers les autres. Les attaques, les bombes et les trahisons font baisser ces relations, les alliances et les dons les font monter. Les pays proposent et acceptent des alliances, et peuvent trahir en difficulté Difficile." },
+{ titre: "Fronts, émojis et fin de partie", texte: "Chaque attaque affiche sur la carte une étiquette avec ses troupes, là où le front avance (les tiennes, celles contre toi, et toutes quand on zoome). Comme dans OpenFront, les pays réagissent avec des émojis (colère quand on les attaque, poignée de main pour une alliance, poignard quand ils trahissent), et on peut leur en envoyer pour changer un peu ce qu'ils pensent de nous. Après 4 minutes, l'ordinateur devient de plus en plus offensif pour que la partie ne s'enlise pas, et l'écran de fin trace la courbe de ta part des terres face au pays en tête." },
 { titre: "Le rendu", texte: "La carte est une image de la taille de la grille : seules les cases qui changent sont repeintes. Les noms sont placés au point le plus éloigné des frontières de chaque pays (une carte des distances recalculée chaque seconde), et leur taille suit la place disponible, comme dans OpenFront." }
 ],
 extraits: [

@@ -42,7 +42,8 @@ const ICONES = {
   son: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11',
   muet: 'M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6',
   centrer: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
-  quitter: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9'
+  quitter: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
+  emoji: 'M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18M8.5 14.5c1 1.4 2.2 2.1 3.5 2.1s2.5-.7 3.5-2.1M9 9.5h.01M15 9.5h.01'
 };
 const CHEMINS = {};
 const chemin = (n) => CHEMINS[n] || (CHEMINS[n] = new Path2D(ICONES[n]));
@@ -303,7 +304,8 @@ function nouvellePartie(opts) {
     dBord: new Float32Array(N), etiquettes: [],
     marque: new Int32Array(N), tampon: 1, compteur: new Uint8Array(N), prec: new Int32Array(N),
     alliances: new Map(), demandes: [], irrListe: [], chronos: { etiq: 0, enclaves: 2, relations: 0, fin: 0 },
-    stats: { conquises: 0, vaincus: 0, bateaux: 0, bombes: 0, commerce: 0 }, dernierAvert: {}
+    stats: { conquises: 0, vaincus: 0, bateaux: 0, bombes: 0, commerce: 0, pic: 0 }, dernierAvert: {},
+    emojis: [], histo: [], chronoHisto: 0
   };
   const P = 1 + d.nations + d.micros;
   G.rel = new Float32Array(P * P);
@@ -345,7 +347,7 @@ function ajouterJoueur(nom, couleur, type) {
     vivant: true, place: false, capitale: -1, origine: -1,
     nb: { ville: 0, port: 0, base: 0, data: 0, silo: 0, sam: 0, navire: 0, transport: 0 },
     reflexion: 0.5 + G.rnd() * 2, caractere: 0.7 + G.rnd() * 0.6, traitreJusque: -1, mortA: -1, tueur: -1,
-    derniereDemande: {}
+    derniereDemande: {}, dernierEmoji: -99, dernierMot: -99
   };
   G.j.push(r);
   return r;
@@ -526,7 +528,7 @@ function allier(a, b) {
     r.attaques = r.attaques.filter((t) => { if (t.cible === y) { r.troupes += t.troupes; return false; } return true; });
   }
   const A = G.j[a], B = G.j[b];
-  if (A.humain || B.humain) { annonce('Alliance avec ' + (A.humain ? B : A).nom + ' pour 5 minutes.', 'bon'); Son.jouer('alliance'); }
+  if (A.humain || B.humain) { annonce('Alliance avec ' + (A.humain ? B : A).nom + ' pour 5 minutes.', 'bon'); Son.jouer('alliance'); emoji(A.humain ? b : a, '🤝', 0, true); }
   else if ((rang(A) < 4 && rang(B) < 8) || voisinDe(G.j[0], a) || voisinDe(G.j[0], b)) annonce(A.nom + ' et ' + B.nom + ' signent une alliance.', 'info');
 }
 function rompre(a, b, silencieux) {
@@ -536,7 +538,8 @@ function rompre(a, b, silencieux) {
   for (const r of G.j) if (!r.humain && r.id !== a) changerRel(r.id, a, r.id === b ? -70 : -20);
   if (!silencieux) {
     if (A.humain) annonce('Tu romps ton alliance avec ' + G.j[b].nom + '. Les autres pays te traitent de traître (défense réduite pendant 45 s).', 'mal');
-    else if (G.j[b].humain) { annonce(A.nom + ' rompt votre alliance ! Méfie-toi d’une attaque.', 'mal', true); Son.jouer('alerte'); }
+    else if (G.j[b].humain) { annonce(A.nom + ' rompt votre alliance ! Méfie-toi d’une attaque.', 'mal', true); Son.jouer('alerte'); emoji(a, '🗡️', 0, true); }
+    if (A.humain) emoji(b, hasardDe(['😱', '😡', '💔']), 0.6, true);
   }
 }
 // Un pays de l'ordinateur accepte-t-il l'alliance proposée par « a » ?
@@ -568,7 +571,7 @@ function traiterDemandes() {
     if (G.temps < d.t) return true;
     const ok = accepte(d.a, d.de);
     if (ok) allier(d.de, d.a);
-    else if (G.j[d.de].humain) { annonce(G.j[d.a].nom + ' refuse ton alliance.', 'mal'); changerRel(d.a, d.de, -3); }
+    else if (G.j[d.de].humain) { annonce(G.j[d.a].nom + ' refuse ton alliance.', 'mal'); changerRel(d.a, d.de, -3); emoji(d.a, hasardDe(['🙅', '👎', '🤨']), 0, true); }
     return false;
   });
 }
@@ -593,6 +596,32 @@ function majRelations(dt) {
   }
 }
 
+// ==================== ÉMOJIS (comme dans OpenFront) ====================
+// Une bulle s'affiche au-dessus du nom d'un pays pendant quelques secondes
+const EMOJIS_JOUEUR = [['👍', 'Pouce', 3], ['❤️', 'Cœur', 5], ['🤝', 'Paix', 4], ['😂', 'Rire', 0], ['😡', 'Colère', -6], ['💀', 'Menace', -8]];
+const hasardDe = (l) => l[Math.floor(G.rnd() * l.length)];
+function emoji(id, txt, delai, force) {
+  const r = G.j[id];
+  if (!r || !r.vivant || G.demo) return;
+  if (!force && G.temps - r.dernierEmoji < 5) return;
+  r.dernierEmoji = G.temps;
+  G.emojis = G.emojis.filter((e) => e.id !== id || e.debut > G.temps + (delai || 0));
+  G.emojis.push({ id, txt, debut: G.temps + (delai || 0), fin: G.temps + (delai || 0) + 4 });
+}
+// Le joueur envoie un émoji à un pays : ça change un peu ce qu'il pense de toi, et il répond
+function envoyerEmoji(p, i) {
+  const r = G.j[p], [txt, , effetRel] = EMOJIS_JOUEUR[i];
+  emoji(0, txt, 0, true);
+  if (G.temps - r.dernierMot < 4) return;
+  r.dernierMot = G.temps;
+  if (effetRel) changerRel(p, 0, effetRel);
+  const v = rel(p, 0);
+  const reponse = effetRel < 0 ? (v < -40 ? hasardDe(['🤬', '💀', '😈']) : hasardDe(['😒', '🙄', '😤']))
+    : effetRel > 0 ? (v > 25 ? hasardDe(['❤️', '😊', '🤝']) : v < -30 ? hasardDe(['🙄', '😒']) : hasardDe(['👍', '🙂', '🤔']))
+      : hasardDe(['😂', '🤣', '😅', '🤨']);
+  emoji(p, reponse, 1.2, true);
+}
+
 // ==================== LES ATTAQUES ====================
 function lancerAttaque(r, cible, troupes, gratuit) {
   if (!r.vivant || cible === r.id || troupes < 1) return false;
@@ -611,6 +640,8 @@ function lancerAttaque(r, cible, troupes, gratuit) {
     }
     marquerConflit(r.id, cible);
     changerRel(cible, r.id, -22);
+    if (c.humain) emoji(r.id, hasardDe(['😈', '⚔️', '😤', '💪']));
+    else if (r.humain) emoji(cible, hasardDe(['😡', '😠', '🤬', '😱']));
     for (const o of G.j) if (o.id !== cible && allies(o.id, cible)) changerRel(o.id, r.id, -8);
     if (c.humain && !G.demo && troupes > 0 && G.temps - (G.dernierAvert[r.id] || -99) > 25) {
       G.dernierAvert[r.id] = G.temps;
@@ -687,6 +718,7 @@ function avancerAttaques() {
       // plus l'armée attaquante est grosse face au défenseur, moins chaque case lui coûte (×0,8 à ×1,3)
       const rapport = cible ? 0.8 + 0.25 * (borne(cible.troupes / Math.max(1, a.troupes), 0.6, 2.6) - 0.6) : 1;
       const n = liste.length, debut = Math.floor(G.rnd() * n);
+      let fx = 0, fy = 0, fn = 0;
       for (let i = 0; i < n; i++) {
         const k = liste[(debut + i) % n], t = ter[k];
         if (own[k] !== a.cible) continue;
@@ -699,9 +731,19 @@ function avancerAttaques() {
         a.troupes -= cout;
         if (cible) cible.troupes = Math.max(0, cible.troupes - Math.min(cible.troupes, dens * 1.05 + 0.5));
         donnerCase(k, r.id);
+        fx += k % L; fy += (k / L) | 0; fn++;
         if (r.humain) G.stats.conquises++;
         if (!r.vivant || (cible && !cible.vivant)) break;
-        if (cible && cible.cases <= PETIT_PAYS && a.troupes > cible.troupes * 1.2) { a.troupes -= cible.troupes; capituler(cible, r); a.fini = true; break; }
+        // un pays minuscule face à une armée bien plus forte se rend (le joueur, lui, se bat jusqu'au bout)
+        const seuil = !cible || cible.humain ? PETIT_PAYS : Math.max(PETIT_PAYS, r.cases * 0.03);
+        if (cible && cible.cases <= seuil && a.troupes > cible.troupes * 1.2) { a.troupes -= cible.troupes; capituler(cible, r); a.fini = true; break; }
+      }
+      // le « front » : là où l'armée avance en ce moment (sert à afficher l'attaque sur la carte)
+      if (fn) {
+        const px = fx / fn, py = fy / fn;
+        if (a.fx === undefined || (px - a.fx) ** 2 + (py - a.fy) ** 2 > 900) { a.fx = px; a.fy = py; }
+        else { a.fx += (px - a.fx) * 0.2; a.fy += (py - a.fy) * 0.2; }
+        a.vu = G.temps;
       }
     }
     if (r.attaques.some((a) => a.fini || a.troupes < 1)) {
@@ -736,7 +778,14 @@ function eliminer(r, parId) {
   if (G.demo) return;
   if (par && par.humain) { G.stats.vaincus++; Son.jouer('victoireCourte'); }
   if (r.humain) { annonce('Ta nation est tombée…', 'mal'); finPartie(false); }
-  else annonce(r.nom + ' a été rayé de la carte' + (par ? ' par ' + par.nom : '') + '.', par && par.humain ? 'bon' : 'info', !(par && par.humain));
+  else {
+    // on ne raconte que ce qui compte pour le joueur : ses voisins, ses alliés, les grandes puissances
+    const moi = G.j[0], proche = par && moi.vivant && (voisinDe(moi, par.id) || allies(0, par.id));
+    if (par && par.humain) annonce(r.nom + ' a été rayé de la carte par toi !', 'bon');
+    else if (proche || allies(0, r.id) || (r.type === 'nation' && (!par || rang(par) < 3 || !moi.vivant))) {
+      annonce(r.nom + ' a été rayé de la carte' + (par ? ' par ' + par.nom : '') + '.', 'info', !!proche);
+    }
+  }
 }
 
 // ==================== LA MER ====================
@@ -1105,7 +1154,9 @@ function exploser(u) {
     if (!r.vivant) continue;
     r.troupes *= 1 - Math.min(0.85, n / Math.max(1, avant.get(p)) * 1.6);
     if (p !== u.j) changerRel(p, u.j, -100);
+    if (p !== u.j && (G.j[u.j].humain || r.humain)) emoji(p, hasardDe(['😱', '☢️', '🤬']), 0.4, true);
   }
+  if (pertes.has(0) && u.j !== 0) emoji(u.j, '☢️', 0, true);
   for (const v of G.unites) if (!v.mort && v.type !== 'bombe' && dist2(caseUnite(v), cy * L + cx) <= R * R) {
     v.mort = true;
     if (v.type === 'transport') G.j[v.j].nb.transport--;
@@ -1256,6 +1307,8 @@ function bombeIA(r) {
 
 function penserBot(r) {
   const d = G.diff, max = r.max, t = r.troupes, contacts = contactsDe(r);
+  // après 4 minutes, les pays deviennent de plus en plus offensifs : la partie ne s'enlise pas
+  const furie = 1 + Math.min(0.8, Math.max(0, G.temps - 240) / 600);
   const enCours = (c) => r.attaques.some((a) => a.cible === c);
   if (r.type === 'nation') { construireIA(r, contacts); bombeIA(r); }
   else if (r.or > prixDe(r, 'ville') && r.cases > 60 && G.rnd() < 0.3) { const k = trouverCase(r, (c) => G.dBord[c] >= 2 && libreDeBatiments(c)); if (k >= 0) batir(r, 'ville', k); }
@@ -1290,9 +1343,9 @@ function penserBot(r) {
       - (e.humain ? d.repit : 0) + G.rnd() * 0.5;
     if (v > note) { note = v; meilleur = e; }
   }
-  const pret = t > max * (0.62 - 0.14 * d.agress * r.caractere) || t > max * 0.95;
-  if (meilleur && pret && !enTreve() && note > 1.25 / (d.agress * r.caractere) && !enCours(meilleur.id)) {
-    lancerAttaque(r, meilleur.id, t * (0.3 + 0.12 * d.agress + G.rnd() * 0.12));
+  const pret = t > max * Math.max(0.35, 0.62 - 0.14 * d.agress * r.caractere * furie) || t > max * 0.95;
+  if (meilleur && pret && !enTreve() && note > 1.25 / (d.agress * r.caractere * furie) && !enCours(meilleur.id)) {
+    lancerAttaque(r, meilleur.id, t * Math.min(0.6, 0.3 + 0.12 * d.agress * furie + G.rnd() * 0.12));
     return;
   }
   // 3. plus de place : traverser la mer
@@ -1374,6 +1427,15 @@ function miseAJour(dt) {
   const T7 = PR ? performance.now() : 0;
   if (PR) { PR.unites = (PR.unites || 0) + T4 - T3; PR.com = (PR.com || 0) + T5 - T4; PR.rel = (PR.rel || 0) + T6 - T5; PR.encl = (PR.encl || 0) + T7 - T6; }
   if ((ch.fin -= dt) <= 0) { ch.fin = 1; verifierFin(); }
+  if ((G.chronoHisto -= dt) <= 0 && !G.demo) {
+    G.chronoHisto = 5;
+    let chef = 0;
+    for (const r of G.j) if (r.vivant && !r.humain && r.cases > chef) chef = r.cases;
+    const moi = G.j[0].vivant ? G.j[0].cases : 0;
+    G.histo.push([moi / G.carte.terres, chef / G.carte.terres]);
+    G.stats.pic = Math.max(G.stats.pic, moi / G.carte.terres);
+  }
+  if (G.emojis.length && G.emojis[0].fin < G.temps) G.emojis = G.emojis.filter((e) => e.fin >= G.temps);
 }
 function radiations() {
   if (!G.irrListe.length) return;
@@ -1401,12 +1463,13 @@ function annonce(txt, genre, flash, actions, dureeVie) {
     e.append(el('div', { classe: 'actions' }, actions.map((a) => el('button', { type: 'button', classe: a.oui ? 'oui' : '', texte: a.texte, onclick: () => { a.fn(); e.remove(); Son.jouer('clic'); } }))));
   }
   zone.prepend(e);
-  while (zone.children.length > 7) zone.lastChild.remove();
-  setTimeout(() => e.remove(), (dureeVie || (actions ? 20 : 10)) * 1000);
+  while (zone.children.length > 5) zone.lastChild.remove();
+  setTimeout(() => e.remove(), (dureeVie || (actions ? 20 : 8)) * 1000);
   return e;
 }
 function demandeAlliance(de) {
   const r = G.j[de];
+  emoji(de, '🙏', 0, true);
   annonce(r.nom + ' te propose une alliance.', 'info', false, [
     { texte: 'Accepter', oui: true, fn: () => { if (r.vivant && G.j[0].vivant) allier(0, de); } },
     { texte: 'Refuser', fn: () => changerRel(de, 0, -10) }
@@ -1433,13 +1496,45 @@ function finPartie(victoire, chef) {
     ? moi.nom + ' domine ' + G.carte.nom.replace(/^L[ae’]\s?/, (s) => s.toLowerCase()) + '.'
     : chef ? chef.nom + ' a pris le contrôle de ' + pct(chef.cases / G.carte.terres) + ' des terres.'
       : (moi.tueur >= 0 ? 'Conquise par ' + G.j[moi.tueur].nom + '. ' : '') + 'Astuce : grandis vite pendant la trêve, garde des troupes en réserve et pose des bases militaires aux frontières.';
+  G.stats.pic = Math.max(G.stats.pic, part);
+  G.histo.push([moi.vivant ? part : 0, Math.max(0, ...G.j.filter((r) => r.vivant && !r.humain).map((r) => r.cases / G.carte.terres))]);
   $('finStats').replaceChildren(...[
-    [pct(part), 'des terres'], [String(G.stats.vaincus), 'nations vaincues'], [duree(G.temps), 'de partie'], [fmt(G.stats.commerce), 'or du commerce']
+    [pct(part), 'des terres'], [pct(G.stats.pic), 'au plus haut'], [moi.vivant ? rangTxt(moi) : '—', 'au classement'],
+    [String(G.stats.vaincus), 'nations vaincues'], [duree(G.temps), 'de partie'], [fmt(G.stats.commerce), 'or du commerce']
   ].map(([v, l]) => el('div', { classe: 'stat' }, [el('b', { texte: v }), el('span', { texte: l })])));
+  dessinerCourbe(moi);
   $('btnObserver').textContent = victoire ? 'Continuer à jouer' : 'Observer la suite';
   $('fin').hidden = false;
   $('btnRejouer').focus();
   Son.jouer(victoire ? 'victoire' : 'defaite');
+}
+
+// Courbe de la partie : ta part des terres (ta couleur) face au pays en tête (gris)
+function dessinerCourbe(moi) {
+  const cv2 = $('finCourbe'), h = G.histo;
+  if (!cv2 || h.length < 2) { if (cv2) cv2.hidden = true; return; }
+  cv2.hidden = false;
+  const pastilleToi = document.querySelector('.legende-courbe .toi');
+  if (pastilleToi) pastilleToi.style.background = moi.couleur;
+  const r = Math.min(2, window.devicePixelRatio || 1), W = cv2.clientWidth || 560, H = 120;
+  cv2.width = W * r; cv2.height = H * r;
+  const g = cv2.getContext('2d');
+  g.scale(r, r);
+  const haut = Math.max(0.25, ...h.map((v) => Math.max(v[0], v[1]))) * 1.1, m = 8;
+  const X = (i) => m + i / (h.length - 1) * (W - 2 * m), Y = (v) => H - m - v / haut * (H - 2 * m);
+  g.font = '700 11px ' + POLICE; g.fillStyle = 'rgba(200,215,230,.6)';
+  for (const v of [0.25, 0.5, 0.8]) {
+    if (v > haut) continue;
+    g.beginPath(); g.moveTo(m, Y(v)); g.lineTo(W - m, Y(v));
+    g.strokeStyle = v === 0.8 ? 'rgba(255,207,74,.5)' : 'rgba(255,255,255,.08)'; g.setLineDash(v === 0.8 ? [5, 4] : []); g.lineWidth = 1; g.stroke(); g.setLineDash([]);
+    g.fillText(Math.round(v * 100) + ' %', m + 2, Y(v) - 4);
+  }
+  const ligne = (idx, coul, larg) => {
+    g.beginPath(); h.forEach((v, i) => (i ? g.lineTo(X(i), Y(v[idx])) : g.moveTo(X(i), Y(v[idx]))));
+    g.strokeStyle = coul; g.lineWidth = larg; g.lineJoin = 'round'; g.stroke();
+  };
+  ligne(1, 'rgba(170,180,195,.75)', 2);
+  ligne(0, moi.couleur, 3);
 }
 
 // ==================== LE DESSIN ====================
@@ -1646,7 +1741,8 @@ function dessiner(horloge) {
   for (const [k, b] of G.bat) {
     const p = G.own[k];
     if (p < 0) continue;
-    if (!montrerTout && b.type !== 'silo' && b.type !== 'sam') continue;
+    // vue d'ensemble : seulement tes bâtiments et les silos de tes ennemis
+    if (!montrerTout && p !== 0 && !(b.type === 'silo' && hostile(p, 0))) continue;
     const [x, y] = versEcran(k % G.L + 0.5, ((k / G.L) | 0) + 0.5);
     if (!visible(x, y, 40)) continue;
     const img = pastille(b.type, G.j[p].rgb, montrerTout ? tB : tB * 0.8);
@@ -1763,6 +1859,54 @@ function dessiner(horloge) {
     if (traitre(r) && fs > 12 * dpr) {
       c.font = '800 ' + Math.round(f2 * 0.7) + 'px ' + POLICE;
       c.fillStyle = '#ff7a7e'; c.fillText('TRAÎTRE', x, y + fs * 1.22);
+    }
+  }
+  // fronts d'attaque : une étiquette là où l'armée avance (les tiennes, celles contre toi, et toutes quand on zoome)
+  if (!G.demo && G.phase === 'jeu') {
+    const proche = cam.s >= 1.6 * dpr, fsF = Math.round(13 * dpr);
+    c.font = '800 ' + fsF + 'px ' + POLICE;
+    for (const r of G.j) {
+      if (!r.vivant) continue;
+      for (const a of r.attaques) {
+        if (a.fx === undefined || G.temps - a.vu > 2.5) continue;
+        const contreMoi = a.cible === 0, aMoi = r.humain;
+        if (!aMoi && !contreMoi && !proche) continue;
+        const [x, y] = versEcran(a.fx + 0.5, a.fy + 0.5);
+        if (!visible(x, y, 60)) continue;
+        const puls = 0.5 + 0.5 * Math.sin(horloge * 6 + r.id);
+        c.beginPath(); c.arc(x, y, (7 + puls * 7) * dpr, 0, TAU);
+        c.strokeStyle = contreMoi ? 'rgba(255,90,95,' + (0.9 - puls * 0.6) + ')' : rgba(r.clairRgb, 0.9 - puls * 0.6);
+        c.lineWidth = 2.5 * dpr; c.stroke();
+        const txt = (a.cible < 0 ? '+ ' : '⚔ ') + court(a.troupes);
+        const w = c.measureText(txt).width + 12 * dpr, h = fsF + 8 * dpr, bx = x - w / 2, by = y - h - 12 * dpr;
+        c.beginPath();
+        if (c.roundRect) c.roundRect(bx, by, w, h, 6 * dpr); else c.rect(bx, by, w, h);
+        c.fillStyle = rgba(r.bordRgb, 0.92); c.fill();
+        c.lineWidth = 1.5 * dpr; c.strokeStyle = contreMoi ? '#ff5a5f' : aMoi ? '#ffffff' : rgba(r.clairRgb, 0.8); c.stroke();
+        c.fillStyle = '#fff'; c.fillText(txt, x, by + h / 2 + dpr);
+      }
+    }
+  }
+  // émojis des pays
+  if (G.emojis.length) {
+    for (const e of G.emojis) {
+      if (G.temps < e.debut || G.temps > e.fin) continue;
+      const r = G.j[e.id], et = G.etiquettes[e.id];
+      if (!r.vivant || !et) continue;
+      const age = G.temps - e.debut, a = Math.min(1, age * 4, (e.fin - G.temps) * 2);
+      const [x, y0] = versEcran(et.k % G.L + 0.5, ((et.k / G.L) | 0) + 0.5);
+      const rayon = et.d * cam.s, fs = Math.min(rayon * 0.75, rayon * 3.2 / Math.max(4, r.nom.length * 0.56), 46 * dpr);
+      const y = y0 - Math.max(fs, 10 * dpr) - 22 * dpr - Math.min(1, age * 3) * 6 * dpr;
+      if (!visible(x, y, 60)) continue;
+      const t = 30 * dpr;
+      c.globalAlpha = a;
+      c.beginPath(); c.arc(x, y, t * 0.68, 0, TAU);
+      c.fillStyle = 'rgba(14,26,40,.92)'; c.fill();
+      c.lineWidth = 2 * dpr; c.strokeStyle = rgba(r.clairRgb, 1); c.stroke();
+      c.beginPath(); c.moveTo(x - 5 * dpr, y + t * 0.6); c.lineTo(x, y + t * 0.95); c.lineTo(x + 5 * dpr, y + t * 0.6); c.fillStyle = rgba(r.clairRgb, 1); c.fill();
+      c.font = Math.round(t * 0.72) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+      c.fillStyle = '#fff'; c.fillText(e.txt, x, y + dpr * 1.5);
+      c.globalAlpha = 1;
     }
   }
   // aides au survol
@@ -1898,7 +2042,7 @@ function majInterface() {
   ecrire('hCroit', (cr >= 0 ? '+' : '') + court(cr) + '/s');
   ecrire('hOr', fmt(moi.or) + ' or');
   ecrire('hOrSec', moi.vivant && moi.place ? '+' + Math.round(revenu(moi)) + '/s' : '');
-  ecrire('hTerres', pct(moi.cases / G.carte.terres) + ' des terres');
+  ecrire('hTerres', pct(moi.cases / G.carte.terres) + ' / ' + Math.round(VICTOIRE * 100) + ' % des terres');
   ecrire('ratioTxt', Math.round(G.ratio * 100) + ' % · ' + court(moi.troupes * G.ratio));
   for (const type of ORDRE) {
     const o = OBJETS[type], prix = prixDe(moi, type), b = $('b_' + type);
@@ -2055,6 +2199,9 @@ function ouvrirRadial(k, px, py, sousMenu) {
       actions.push({ ico: t, txt: OBJETS[t].court || OBJETS[t].nom, prix: prixDe(moi, t), off: !!err, titre: err || OBJETS[t].info, fn: faire(() => { if (signaler(batir(moi, t, k))) annonce(OBJETS[t].nom + ' construit' + (t === 'ville' || t === 'base' ? 'e' : '') + '.', 'bon'); }) });
     }
     actions.push({ ico: 'retour', txt: 'Retour', fn: () => ouvrirRadial(k, px, py) });
+  } else if (sousMenu === 'emoji' && r) {
+    EMOJIS_JOUEUR.forEach(([txt, nom], i) => actions.push({ emoji: txt, txt: nom, fn: faire(() => { envoyerEmoji(p, i); Son.jouer('clic'); }) }));
+    actions.push({ ico: 'retour', txt: 'Retour', fn: () => ouvrirRadial(k, px, py) });
   } else {
     if (terre && p === 0) {
       actions.push({ ico: 'construire', txt: 'Construire', fn: () => ouvrirRadial(k, px, py, 'construire') });
@@ -2073,6 +2220,7 @@ function ouvrirRadial(k, px, py, sousMenu) {
           actions.push({ ico: 'or', txt: 'Or', titre: 'Donner 25 % de ton or', off: moi.or < 100, fn: faire(() => { const t = moi.or * 0.25; moi.or -= t; r.or += t; changerRel(p, 0, Math.min(30, t / 100)); annonce('Tu donnes ' + fmt(t) + ' or à ' + r.nom + '.', 'or'); Son.jouer('clic'); }) });
           actions.push({ ico: 'rompre', txt: 'Rompre', rouge: true, fn: faire(() => rompre(0, p)) });
         } else actions.push({ ico: 'alliance', txt: 'Alliance', fn: faire(() => { const e = proposer(0, p); if (signaler(e, 'clic')) annonce('Tu proposes une alliance à ' + r.nom + '…', 'info'); }) });
+        actions.push({ ico: 'emoji', txt: 'Émoji', titre: 'Envoyer un émoji à ' + r.nom, fn: () => ouvrirRadial(k, px, py, 'emoji') });
       }
       if (G.opts.bombes && moi.nb.silo) for (const a of ['bombeA', 'bombeH']) {
         actions.push({ ico: a, txt: OBJETS[a].nom, prix: OBJETS[a].prix, rouge: true, off: moi.or < OBJETS[a].prix || enTreve() || (p >= 0 && allies(0, p)), fn: faire(() => signaler(lancerBombe(moi, a, k))) });
@@ -2088,7 +2236,7 @@ function ouvrirRadial(k, px, py, sousMenu) {
   zone.append(el('button', { type: 'button', classe: 'centre', 'aria-label': 'Fermer', onclick: fermer }, [el('b', { texte: titre }), el('small', { texte: r ? court(r.troupes) + ' troupes' : terre ? nomTerrain(G.ter[k]) : 'Fermer' })]));
   actions.forEach((a, i) => {
     const ang = -Math.PI / 2 + i / actions.length * TAU;
-    const b = el('button', { type: 'button', classe: 'rayon' + (a.rouge ? ' rouge' : ''), title: a.titre || a.txt, style: 'left:' + Math.cos(ang) * R + 'px;top:' + Math.sin(ang) * R + 'px;animation-delay:' + i * 20 + 'ms', html: svg(a.ico) + '<span>' + a.txt + '</span>' + (a.prix ? '<small>' + court(a.prix) + '</small>' : ''), onclick: a.fn });
+    const b = el('button', { type: 'button', classe: 'rayon' + (a.rouge ? ' rouge' : ''), title: a.titre || a.txt, style: 'left:' + Math.cos(ang) * R + 'px;top:' + Math.sin(ang) * R + 'px;animation-delay:' + i * 20 + 'ms', html: (a.emoji ? '<b class="emo">' + a.emoji + '</b>' : svg(a.ico)) + '<span>' + a.txt + '</span>' + (a.prix ? '<small>' + court(a.prix) + '</small>' : ''), onclick: a.fn });
     if (a.off) b.disabled = true;
     zone.append(b);
   });
