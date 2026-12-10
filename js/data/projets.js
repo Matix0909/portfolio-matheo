@@ -498,6 +498,60 @@ documents: [
 { nom: "Télécharger jeu.js", lien: "../front-mondial/jeu.js" }
 ],
 images: []
-}
+},
+  {
+    id: "pokedex",
+    titre: "Pokédex",
+    domaine: "web",
+    visuel: "pokedex",
+    statut: "Terminé",
+    annee: "2026",
+    contexte: "Projet perso",
+    duree: "",
+    role: "Seul",
+    resume: "Un Pokédex en forme de console de poche rétro : tous les Pokémon, avec recherche par nom (français ou anglais) ou par numéro, filtres par type, région et légendaires, tris par statistiques, et une fiche détaillée (stats, faiblesses, évolutions, cri, version chromatique). Les données viennent en direct de PokeAPI.",
+    stack: ["JavaScript", "HTML / CSS", "API REST", "GraphQL", "PokeAPI"],
+    image: "",
+    vedette: false,
+    objectif: "Construire une vraie application web qui consomme une API publique : charger plus de mille fiches rapidement, les garder en cache, les filtrer et les trier instantanément, et rester utilisable au clavier, à la souris et sur téléphone.",
+    chiffres: [
+      { val: "1 000+", lbl: "Pokémon" },
+      { val: "18", lbl: "types filtrables" },
+      { val: "9", lbl: "régions" },
+      { auto: "lignes", lbl: "lignes de code" }
+    ],
+    jeu: {
+      src: "../pokedex/index.html?v=1",
+      ratio: 1.3,
+      titre: "Essayer",
+      bouton: "Allumer le Pokédex",
+      sous: "Il s'utilise ici, directement dans la page",
+      badge: "Interactif",
+      lien: "Essayer et voir le code",
+      action: "Essayer maintenant",
+      commandes: [
+        { t: ["Clic"], a: "ouvrir une fiche" },
+        { t: ["←", "↑", "→", "↓"], a: "passer d'un Pokémon à l'autre" },
+        { t: ["/"], a: "rechercher" },
+        { t: ["R"], a: "au hasard" },
+        { t: ["S"], a: "version chromatique" },
+        { t: ["C"], a: "écouter son cri" }
+      ],
+      mobile: "Sur téléphone : touche un Pokémon pour ouvrir sa fiche, puis « Liste » pour revenir."
+    },
+    etapes: [
+      { titre: "Une seule requête", texte: "Toutes les fiches (noms français, types, statistiques, descriptions, évolutions) arrivent en une seule requête GraphQL vers PokeAPI, au lieu de plus de mille requêtes classiques. Le résultat est gardé une semaine dans le navigateur." },
+      { titre: "Un plan B", texte: "Si GraphQL ne répond pas, la page passe sur l'API REST : 18 requêtes (une par type) et 9 (une par région) suffisent pour la liste et les filtres, et le reste de chaque fiche est chargé seulement quand on l'ouvre." },
+      { titre: "Recherche et filtres", texte: "La recherche ignore les accents et accepte le nom français, le nom anglais ou le numéro. On combine jusqu'à deux types, une région, les légendaires et un tri (numéro, nom, total des stats, PV, attaque, vitesse, poids, taille)." },
+      { titre: "La fiche", texte: "Barres de statistiques colorées, faiblesses, résistances et immunités calculées à partir de la table des types, chaîne d'évolution cliquable, cri du Pokémon et version chromatique sur les boutons A et B de la console." }
+    ],
+    code: [
+      { nom: "pokedex.js", src: "../pokedex/pokedex.js", langage: "js" },
+      { nom: "index.html", src: "../pokedex/index.html", langage: "html" }
+    ],
+    extraits: [
+      { titre: "Faiblesses et résistances", fichier: "pokedex.js", cherche: "function defense(types) {", texte: "Pour chaque type d'attaque, on multiplie les coefficients de la table contre chacun des types du Pokémon : ×4, ×2, ×½, ×¼ ou ×0." }
+    ]
+  }
 ];
 /* ======================= FIN DES PROJETS ============================= */

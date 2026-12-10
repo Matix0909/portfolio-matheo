@@ -12,6 +12,7 @@
     bdd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>',
     securite: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>',
     autre: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>',
+    web: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg>',
     jeu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59l-.7 6.2A3 3 0 0 0 7.12 17.2L9 15h6l1.88 2.2a3 3 0 0 0 5.12-2.41l-.7-6.2A4 4 0 0 0 17.32 5Z"/></svg>'
   };
   var DOM = {
@@ -21,6 +22,7 @@
     securite: { nom: 'Sécurité', c: '224,166,73' },
     bdd: { nom: 'Base de données', c: '244,114,182' },
     jeu: { nom: 'Jeu vidéo', c: '56,214,232' },
+    web: { nom: 'Appli web', c: '239,83,80' },
     autre: { nom: 'Autre', c: '148,163,184' }
   };
   var DOC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>';
@@ -160,6 +162,33 @@ saut: function (p) {
       return '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
         '<image href="../front-mondial/apercu.jpg?v=1" x="0" y="0" width="400" height="200" preserveAspectRatio="xMidYMid slice"/></svg>';
     },
+    pokedex: function (p) {
+      // une console de poche rouge avec son écran LCD, et la liste en cartes à droite
+      var k = 'v' + (++uid), cartes = '', coul = ['#5fb33f', '#ee7d34', '#5b8ef0', '#e8c01e', '#f0507e', '#6a3cf0', '#5fc9c6', '#a040a0', '#c9a64e'];
+      for (var i = 0; i < 9; i++) {
+        var x = 228 + (i % 3) * 52, y = 34 + Math.floor(i / 3) * 52;
+        cartes += '<rect x="' + x + '" y="' + y + '" width="46" height="46" rx="6" fill="#18212d"' + (i === 4 ? ' stroke="#7dff9b" stroke-width="2"' : '') + '/>' +
+          '<circle cx="' + (x + 23) + '" cy="' + (y + 19) + '" r="10" fill="' + coul[i] + '" opacity=".85"/><rect x="' + (x + 9) + '" y="' + (y + 34) + '" width="28" height="4" rx="2" fill="#93a2b4" opacity=".7"/>';
+      }
+      return '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
+        '<radialGradient id="' + k + 'f" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#3a1722"/><stop offset="1" stop-color="#0b0d12"/></radialGradient>' +
+        '<linearGradient id="' + k + 'c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d5e"/><stop offset=".3" stop-color="#d7263d"/><stop offset="1" stop-color="#a5172b"/></linearGradient>' +
+        '</defs><rect width="400" height="200" fill="url(#' + k + 'f)"/>' +
+        '<rect x="22" y="14" width="370" height="180" rx="18" fill="url(#' + k + 'c)" stroke="#5c0b16" stroke-width="3"/>' +
+        '<line x1="207" y1="16" x2="207" y2="192" stroke="#5c0b16" stroke-width="5"/>' +
+        '<circle cx="42" cy="32" r="6" fill="#36e07a" stroke="#5c0b16" stroke-width="2"/>' +
+        '<rect x="36" y="46" width="158" height="96" rx="8" fill="#c9ced6" stroke="#5c0b16" stroke-width="2.5"/>' +
+        '<rect x="48" y="56" width="134" height="76" rx="4" fill="#9bbc0f" stroke="#4a5a12" stroke-width="2"/>' +
+        '<path d="M48 70h134M48 84h134M48 98h134M48 112h134" stroke="#0f380f" stroke-opacity=".07"/>' +
+        '<text x="54" y="68" font-family="monospace" font-size="8" font-weight="700" fill="#0f380f">N°0???</text>' +
+        '<rect x="148" y="61" width="28" height="9" rx="2" fill="#0f380f"/>' +
+        '<circle cx="115" cy="96" r="20" fill="#306230"/><text x="115" y="103" text-anchor="middle" font-family="monospace" font-size="20" font-weight="700" fill="#9bbc0f">?</text>' +
+        '<g transform="translate(52 154)"><rect x="12" y="0" width="12" height="36" rx="2" fill="#22262d"/><rect x="0" y="12" width="36" height="12" rx="2" fill="#22262d"/></g>' +
+        '<rect x="100" y="152" width="52" height="30" rx="4" fill="#1e3b26" stroke="#5c0b16" stroke-width="2"/><path d="M107 162h30M107 171h22" stroke="#7dff9b" stroke-width="3" stroke-linecap="round" opacity=".8"/>' +
+        '<circle cx="168" cy="172" r="9" fill="#48d27a" stroke="#5c0b16" stroke-width="2"/><circle cx="186" cy="162" r="9" fill="#4b5fd8" stroke="#5c0b16" stroke-width="2"/>' +
+        '<rect x="220" y="24" width="160" height="162" rx="10" fill="#10161f" stroke="#5c0b16" stroke-width="2.5"/>' +
+        cartes + '<rect x="228" y="190" width="0" height="0"/></svg>';
+    },
     esquive: function (p) {
       var r = seed(p.id), k = 'v' + (++uid);
       function roche(cx, cy, rr, d) {
@@ -208,7 +237,7 @@ saut: function (p) {
     var visuel = p.visuel && VISUELS[p.visuel];
     return '<div class="cover' + (visuel ? ' cover-jeu' : '') + '">' + (has(p.image) ? '<img src="' + p.image + '" alt="" loading="lazy">' : visuel ? visuel(p) : art(p)) +
       '<span class="status' + (p.statut === 'En cours' ? ' wip' : '') + '">' + (p.statut || 'Terminé') + '</span>' +
-      (p.jeu ? '<span class="jouable">' + PLAY + 'Jouable</span>' : '') +
+      (p.jeu ? '<span class="jouable">' + PLAY + (p.jeu.badge || 'Jouable') + '</span>' : '') +
       '<span class="icon">' + (ICONS[p.domaine] || ICONS.autre) + '</span></div>';
   }
   function stack(p) { return has(p.stack) ? '<ul class="stack">' + p.stack.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' : ''; }
@@ -244,7 +273,7 @@ saut: function (p) {
       return '<a class="card' + (big ? ' big' : '') + (p.jeu ? ' jeu' : '') + '" href="#' + p.id + '" style="--c:' + d.c + ';animation-delay:' + (i * 70) + 'ms">' +
         cover(p) + '<div class="card-body"><span class="kicker">' + d.nom + (has(p.annee) ? ' · ' + p.annee : '') + '</span>' +
         '<h2>' + p.titre + '</h2><p>' + (p.resume || '') + '</p>' + stack(p) +
-        '<span class="more">' + (p.jeu ? 'Jouer et voir le code' : 'Voir le projet') + ' <span>→</span></span></div></a>';
+        '<span class="more">' + (p.jeu ? (p.jeu.lien || 'Jouer et voir le code') : 'Voir le projet') + ' <span>→</span></span></div></a>';
     }).join('');
   }
 
@@ -347,12 +376,12 @@ saut: function (p) {
   function blocJeu(p, d) {
     var j = p.jeu, visuel = p.visuel && VISUELS[p.visuel];
     return '<section class="panel jeu-panel" id="jeu" style="--c:' + d.c + '">' +
-      '<div class="bloc-tete"><h2>Jouer</h2><div class="outils">' +
+      '<div class="bloc-tete"><h2>' + (j.titre || 'Jouer') + '</h2><div class="outils">' +
       '<button class="outil" id="jeuPlein" type="button">' + PLEIN + 'Plein écran</button>' +
       '<a class="outil" href="' + j.src + '" target="_blank" rel="noopener">' + EXT + 'Nouvel onglet</a></div></div>' +
       '<div class="jeu-cadre" id="jeuCadre"><button class="jeu-lancer" id="jeuLancer" type="button">' + (visuel ? visuel(p) : '') +
-      '<span class="voile"></span><span class="rond">' + PLAY + '</span><span class="t">Lancer le jeu</span>' +
-      '<span class="s">Il se joue ici, directement dans la page</span></button></div>' +
+      '<span class="voile"></span><span class="rond">' + PLAY + '</span><span class="t">' + (j.bouton || 'Lancer le jeu') + '</span>' +
+      '<span class="s">' + (j.sous || 'Il se joue ici, directement dans la page') + '</span></button></div>' +
       (has(j.commandes) ? '<div class="commandes">' + j.commandes.map(function (c) {
         return '<span class="cmd">' + c.t.map(function (k) { return '<kbd>' + esc(k) + '</kbd>'; }).join('') + '<em>' + c.a + '</em></span>';
       }).join('') + '</div>' : '') +
@@ -582,7 +611,7 @@ saut: function (p) {
     if (has(p.documents)) side += '<div class="panel"><h2>Documents</h2><ul class="docs">' + p.documents.map(function (x) { var dl = /^Télécharger /.test(x.nom) ? ' download="' + x.lien.split('/').pop() + '"' : ' target="_blank" rel="noopener"'; return '<li><a href="' + x.lien + '"' + dl + '>' + DOC + x.nom + '</a></li>'; }).join('') + '</ul></div>';
 
     var actions = (p.jeu || has(p.code)) ? '<div class="d-actions">' +
-      (p.jeu ? '<button class="d-btn principal" type="button" data-cible="jeu">' + PLAY + 'Jouer maintenant</button>' : '') +
+      (p.jeu ? '<button class="d-btn principal" type="button" data-cible="jeu">' + PLAY + (p.jeu.action || 'Jouer maintenant') + '</button>' : '') +
       (has(p.code) ? '<button class="d-btn" type="button" data-cible="code">' + CODE + 'Voir le code</button>' : '') + '</div>' : '';
     var chiffres = has(p.chiffres) ? '<div class="chiffres" style="--c:' + d.c + '">' + p.chiffres.map(function (c) {
       return '<div><span class="num"' + (c.auto ? ' data-auto="' + c.auto + '"' : '') + '>' + (c.auto ? '…' : esc(c.val)) + '</span><span class="lbl">' + c.lbl + '</span></div>';

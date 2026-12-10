@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://raw.githubusercontent.com; media-src https://raw.githubusercontent.com; connect-src https://graphql.pokeapi.co https://pokeapi.co; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Pokédex — Mathéo Guéant</title>
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Barlow:wght@500;600;700;800&display=swap">
+<style>
+/* Une console de poche rétro : coque rouge, écran LCD vert à gauche, liste et filtres sur un écran à droite */
+:root {
+  --coque: #d7263d; --coque2: #a5172b; --coque3: #ff4d5e; --bord: #5c0b16;
+  --cadre: #d9dde3; --cadre2: #9aa2ad;
+  --lcd: #9bbc0f; --lcd2: #8bac0f; --lcd-encre: #0f380f; --lcd-moyen: #306230;
+  --ecran: #10161f; --ecran2: #18212d; --texte: #eef2f6; --doux: #93a2b4; --trait: rgba(255,255,255,.1);
+  --pixel: "Press Start 2P", ui-monospace, monospace; --vt: "VT323", ui-monospace, monospace; --corps: "Barlow", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; min-height: 100%; }
+body { background: radial-gradient(ellipse at 50% 0%, #2a1520, #0b0d12 60%); color: var(--texte); font: 600 15px/1.4 var(--corps); padding: 18px 14px 30px; }
+[hidden] { display: none !important; }
+button, input, select { font: inherit; color: inherit; }
+a { color: inherit; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+.haut { max-width: 1240px; margin: 0 auto 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.haut a { text-decoration: none; color: var(--doux); font-weight: 700; font-size: 14px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--trait); }
+.haut a:hover, .haut a:focus-visible { color: var(--texte); border-color: rgba(255,255,255,.25); outline: none; }
+
+/* ---- La console ---- */
+.console { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(330px, 440px) minmax(0, 1fr); gap: 0;
+  background: linear-gradient(160deg, var(--coque3), var(--coque) 22%, var(--coque2)); border: 3px solid var(--bord); border-radius: 26px;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,.25), inset 0 -6px 0 rgba(0,0,0,.25), 0 30px 70px rgba(0,0,0,.55); overflow: hidden; }
+.moitie { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.gauche { border-right: 6px solid var(--bord); box-shadow: inset -3px 0 0 rgba(255,255,255,.12); }
+.bandeau { display: flex; align-items: center; gap: 10px; }
+.led { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 12%, #36e07a 30%, #0d7a3a); border: 2px solid var(--bord); box-shadow: 0 0 10px #36e07a; animation: led 2.4s infinite; }
+.led.charge { background: radial-gradient(circle at 35% 35%, #fff 0 12%, #ffcf3a 30%, #b17d00); box-shadow: 0 0 10px #ffcf3a; animation: led .5s infinite; }
+@keyframes led { 50% { opacity: .55; } }
+.bandeau h1 { margin: 0; font: 400 15px var(--pixel); letter-spacing: .04em; color: #fff; text-shadow: 2px 2px 0 var(--bord); }
+.bandeau small { margin-left: auto; font: 400 9px var(--pixel); color: rgba(255,255,255,.75); }
+.grille-hp { display: grid; grid-template-columns: repeat(4, 5px); gap: 4px; margin-left: 8px; }
+.grille-hp i { width: 5px; height: 5px; border-radius: 50%; background: var(--bord); }
+
+/* ---- Écran LCD ---- */
+.cadre { background: linear-gradient(180deg, var(--cadre), var(--cadre2)); border-radius: 12px 12px 12px 34px; padding: 14px 16px 10px; border: 3px solid var(--bord); box-shadow: inset 0 2px 0 #fff; }
+.cadre .pastilles { display: flex; justify-content: center; gap: 10px; margin-bottom: 8px; }
+.cadre .pastilles i { width: 7px; height: 7px; border-radius: 50%; background: #c51d31; }
+.lcd { position: relative; aspect-ratio: 4 / 3; border-radius: 6px; background: var(--lcd); border: 3px solid #4a5a12; overflow: hidden; color: var(--lcd-encre); }
+.lcd::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(15,56,15,.08) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.25), transparent 55%); }
+.lcd .num { position: absolute; left: 10px; top: 8px; font: 400 12px var(--pixel); }
+.lcd .types { position: absolute; right: 8px; top: 7px; display: flex; gap: 4px; }
+.lcd .types span { font: 400 8px var(--pixel); background: var(--lcd-encre); color: var(--lcd); padding: 4px 5px; border-radius: 3px; }
+.lcd img { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); width: 68%; height: 68%; object-fit: contain; image-rendering: auto; filter: drop-shadow(3px 4px 0 rgba(15,56,15,.35)); }
+.lcd img.pixel { image-rendering: pixelated; }
+.lcd .nom { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font: 400 11px var(--pixel); }
+.lcd .msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 14px; font: 400 10px/1.6 var(--pixel); }
+.lcd .barre { width: 70%; height: 10px; border: 2px solid var(--lcd-encre); }
+.lcd .barre span { display: block; height: 100%; width: 0; background: var(--lcd-encre); transition: width .3s; }
+.lcd .chroma { position: absolute; left: 10px; bottom: 26px; font: 400 8px var(--pixel); }
+.cadre .bas-cadre { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.cadre .bas-cadre .rouge { width: 16px; height: 16px; border-radius: 50%; background: #c51d31; border: 2px solid var(--bord); }
+.haut-parleur { display: grid; gap: 4px; }
+.haut-parleur i { display: block; width: 34px; height: 3px; border-radius: 2px; background: #5b636e; }
+
+/* ---- Commandes ---- */
+.commandes { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; }
+.croix { position: relative; width: 108px; height: 108px; }
+.croix button { position: absolute; width: 36px; height: 36px; background: #22262d; border: 2px solid #0b0d10; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #6b7480; }
+.croix button:active, .croix button:focus-visible { background: #343a44; outline: none; color: #fff; }
+.croix .h { left: 36px; top: 0; border-radius: 6px 6px 0 0; border-bottom: none; }
+.croix .b { left: 36px; top: 72px; border-radius: 0 0 6px 6px; border-top: none; }
+.croix .g { left: 0; top: 36px; border-radius: 6px 0 0 6px; border-right: none; }
+.croix .d { left: 72px; top: 36px; border-radius: 0 6px 6px 0; border-left: none; }
+.croix .c { position: absolute; left: 36px; top: 36px; width: 36px; height: 36px; background: #22262d; }
+.croix svg { width: 14px; height: 14px; fill: currentColor; }
+.mini-lcd { background: #1e3b26; border: 3px solid var(--bord); border-radius: 8px; padding: 8px 10px; font: 400 19px/1.05 var(--vt); color: #7dff9b; min-height: 64px; overflow-wrap: anywhere; text-shadow: 0 0 6px rgba(125,255,155,.5); }
+.mini-lcd b { font-weight: 400; color: #c9ffd5; }
+.ab { display: flex; gap: 10px; align-items: center; transform: rotate(-18deg); }
+.ab button { width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--bord); cursor: pointer; background: radial-gradient(circle at 35% 30%, #4b5fd8, #24338f); color: #fff; font: 400 10px var(--pixel); box-shadow: 0 4px 0 #111a55; }
+.ab button.vert { background: radial-gradient(circle at 35% 30%, #48d27a, #1d7d42); box-shadow: 0 4px 0 #0f4524; }
+.ab button:active { transform: translateY(3px); box-shadow: none; }
+.ab button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.legende-ab { display: flex; justify-content: flex-end; gap: 10px; font: 400 8px var(--pixel); color: rgba(255,255,255,.8); margin-top: -6px; }
+
+/* ---- Fiche ---- */
+.fiche { background: var(--ecran); border: 3px solid var(--bord); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; min-height: 200px; }
+.fiche h2 { margin: 0; font: 800 26px/1 var(--corps); display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.fiche h2 small { font: 700 14px var(--corps); color: var(--doux); }
+.fiche .genre { margin: -6px 0 0; color: var(--doux); font-size: 14px; }
+.fiche .texte { margin: 0; font: 500 15px/1.45 var(--corps); color: #d3dbe5; background: var(--ecran2); border-radius: 8px; padding: 9px 11px; border-left: 3px solid var(--coque); }
+.fiche h3 { margin: 2px 0 0; font: 400 9px var(--pixel); color: var(--doux); letter-spacing: .05em; }
+.infos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.infos div { background: var(--ecran2); border-radius: 8px; padding: 6px 8px; text-align: center; }
+.infos b { display: block; font: 800 17px var(--corps); } .infos span { font-size: 12px; color: var(--doux); }
+.stat { display: grid; grid-template-columns: 74px 34px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 13px; }
+.stat span { color: var(--doux); } .stat b { text-align: right; font-variant-numeric: tabular-nums; }
+.stat .jauge { height: 10px; border-radius: 5px; background: rgba(255,255,255,.07); overflow: hidden; }
+.stat .jauge i { display: block; height: 100%; border-radius: 5px; transition: width .5s ease; }
+.stat.total b { color: #fff; }
+.types-def { display: flex; flex-wrap: wrap; gap: 5px; }
+.type { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; font: 800 12px var(--corps); color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.45); white-space: nowrap; }
+.type small { font: 800 11px var(--corps); background: rgba(0,0,0,.28); border-radius: 999px; padding: 0 5px; }
+.evos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.evos .fleche { color: var(--doux); font-weight: 800; }
+.evos .etape { display: flex; flex-direction: column; gap: 4px; }
+.evo { display: flex; align-items: center; gap: 6px; background: var(--ecran2); border: 1px solid var(--trait); border-radius: 9px; padding: 3px 9px 3px 3px; cursor: pointer; font-weight: 700; font-size: 13px; }
+.evo img { width: 40px; height: 40px; image-rendering: pixelated; }
+.evo.actuel { border-color: var(--coque3); background: rgba(215,38,61,.2); }
+.evo:hover, .evo:focus-visible { border-color: rgba(255,255,255,.35); outline: none; }
+.vide { color: var(--doux); font-size: 13px; }
+.fermer-fiche { display: none; }
+
+/* ---- Partie droite : recherche, filtres, liste ---- */
+.droite .ecran { background: var(--ecran); border: 3px solid var(--bord); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+.recherche { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+.recherche input[type=search] { background: #1e3b26; border: 2px solid #0e1f13; border-radius: 8px; padding: 6px 12px; font: 400 24px var(--vt); color: #7dff9b; min-height: 44px; }
+.recherche input::placeholder { color: #4f9a62; }
+.recherche input:focus-visible, select:focus-visible { outline: 2px solid #7dff9b; outline-offset: 1px; }
+select { background: var(--ecran2); border: 1px solid rgba(255,255,255,.18); border-radius: 8px; padding: 6px 10px; min-height: 44px; font-weight: 700; font-size: 14px; cursor: pointer; }
+.puces { display: flex; flex-wrap: wrap; gap: 5px; }
+.puces button { border: 2px solid transparent; cursor: pointer; opacity: .55; transition: opacity .15s, transform .15s; min-height: 28px; }
+.puces button:hover { opacity: .85; }
+.puces button[aria-pressed="true"] { opacity: 1; border-color: #fff; transform: translateY(-1px); }
+.puces button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.ligne-info { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--doux); }
+.ligne-info label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.ligne-info input { accent-color: var(--coque3); width: 17px; height: 17px; }
+.ligne-info button { background: none; border: 1px solid var(--trait); border-radius: 7px; padding: 3px 9px; cursor: pointer; color: var(--doux); font-weight: 700; font-size: 13px; }
+.ligne-info button:hover { color: var(--texte); }
+#liste { list-style: none; margin: 0; padding: 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; overflow-y: auto; max-height: calc(100vh - 290px); min-height: 360px; align-content: start; scrollbar-color: #3a4656 transparent; }
+.carte { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 6px 8px; border-radius: 11px; cursor: pointer; background: var(--ecran2); border: 2px solid transparent; text-align: center; transition: transform .12s, border-color .12s; }
+.carte:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.2); }
+.carte.choisie { border-color: #7dff9b; box-shadow: 0 0 0 2px rgba(125,255,155,.25), 0 0 18px rgba(125,255,155,.18); }
+.carte:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.carte .n { position: absolute; left: 7px; top: 5px; font: 400 8px var(--pixel); color: var(--doux); }
+.carte img { width: 84px; height: 84px; image-rendering: pixelated; }
+.carte b { font-size: 13.5px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.carte .mini { display: flex; gap: 3px; }
+.carte .mini i { width: 22px; height: 6px; border-radius: 3px; }
+.carte .etoile { position: absolute; right: 7px; top: 4px; font-size: 12px; color: #ffcf4a; }
+.rien { grid-column: 1 / -1; text-align: center; padding: 40px 10px; color: var(--doux); font: 400 22px var(--vt); }
+.erreur { background: #3a1018; border: 1px solid #ff5a5f; border-radius: 10px; padding: 12px; font-size: 14px; }
+.erreur button { margin-top: 8px; background: var(--coque); border: none; border-radius: 8px; padding: 7px 14px; font-weight: 800; cursor: pointer; }
+.pied { max-width: 1240px; margin: 14px auto 0; text-align: center; color: #6c7787; font-size: 12px; font-weight: 500; }
+.pied a { color: #8d98a8; }
+.charniere { display: none; }
+
+@media (max-width: 860px) {
+  body { padding: 10px 8px 24px; }
+  .console { grid-template-columns: 1fr; border-radius: 20px; }
+  .gauche { border-right: none; border-bottom: 6px solid var(--bord); }
+  /* sur téléphone, la fiche s'ouvre par-dessus la liste */
+  .gauche { position: fixed; inset: 0; z-index: 20; overflow-y: auto; background: linear-gradient(160deg, var(--coque3), var(--coque) 22%, var(--coque2)); transform: translateY(105%); transition: transform .28s ease; border: none; }
+  .gauche.ouverte { transform: none; }
+  .fermer-fiche { display: inline-flex; margin-left: auto; background: var(--bord); border: none; border-radius: 9px; color: #fff; font-weight: 800; padding: 6px 12px; cursor: pointer; min-height: 36px; align-items: center; }
+  .bandeau small { display: none; }
+  #liste { max-height: none; min-height: 0; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+  .carte img { width: 72px; height: 72px; }
+  .recherche { grid-template-columns: 1fr 1fr; } .recherche input[type=search] { grid-column: 1 / -1; }
+}
+</style>
+</head>
+<body>
+<div class="haut">
+  <a href="../projets/">← Mes projets</a>
+  <a href="https://pokeapi.co/" target="_blank" rel="noopener">Données : PokeAPI</a>
+</div>
+
+<main class="console" aria-label="Pokédex">
+  <!-- Partie gauche : écran, commandes, fiche -->
+  <section class="moitie gauche" id="gauche" aria-label="Fiche du Pokémon">
+    <div class="bandeau">
+      <span class="led charge" id="led"></span>
+      <h1>POKÉDEX</h1>
+      <span class="grille-hp" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <small>MODÈLE MG-26</small>
+      <button class="fermer-fiche" type="button" id="fermerFiche">✕ Liste</button>
+    </div>
+    <div class="cadre">
+      <div class="pastilles" aria-hidden="true"><i></i><i></i></div>
+      <div class="lcd" id="lcd" aria-live="polite">
+        <div class="msg" id="lcdMsg">ALLUMAGE…<div class="barre"><span id="lcdBarre"></span></div></div>
+        <span class="num" id="lcdNum" hidden></span>
+        <span class="types" id="lcdTypes"></span>
+        <img id="lcdImg" alt="" hidden>
+        <span class="chroma" id="lcdChroma" hidden>★ CHROMATIQUE</span>
+        <span class="nom" id="lcdNom"></span>
+      </div>
+      <div class="bas-cadre"><span class="rouge" aria-hidden="true"></span><span class="haut-parleur" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+    </div>
+    <div class="commandes">
+      <div class="croix" aria-label="Croix directionnelle">
+        <span class="c" aria-hidden="true"></span>
+        <button class="h" type="button" data-dir="haut" aria-label="Pokémon du dessus"><svg viewBox="0 0 10 10"><path d="M5 2 9 8H1z"/></svg></button>
+        <button class="b" type="button" data-dir="bas" aria-label="Pokémon du dessous"><svg viewBox="0 0 10 10"><path d="M5 8 1 2h8z"/></svg></button>
+        <button class="g" type="button" data-dir="gauche" aria-label="Pokémon précédent"><svg viewBox="0 0 10 10"><path d="M2 5 8 1v8z"/></svg></button>
+        <button class="d" type="button" data-dir="droite" aria-label="Pokémon suivant"><svg viewBox="0 0 10 10"><path d="M8 5 2 9V1z"/></svg></button>
+      </div>
+      <div class="mini-lcd" id="miniLcd">—</div>
+      <div>
+        <div class="ab">
+          <button type="button" id="btnB" class="vert" title="Version chromatique (touche S)" aria-label="Version chromatique">B</button>
+          <button type="button" id="btnA" title="Écouter son cri (touche C)" aria-label="Écouter son cri">A</button>
+        </div>
+      </div>
+    </div>
+    <div class="legende-ab"><span>B : CHROMA</span><span>A : CRI</span></div>
+    <article class="fiche" id="fiche"><p class="vide">Choisis un Pokémon dans la liste.</p></article>
+  </section>
+
+  <!-- Partie droite : recherche, filtres, liste -->
+  <section class="moitie droite" aria-label="Liste des Pokémon">
+    <div class="ecran">
+      <div class="recherche">
+        <input type="search" id="recherche" placeholder="Nom ou numéro…" autocomplete="off" spellcheck="false" aria-label="Rechercher un Pokémon par nom ou numéro">
+        <select id="gen" aria-label="Génération"><option value="0">Toutes les régions</option></select>
+        <select id="tri" aria-label="Trier par">
+          <option value="num">N° croissant</option>
+          <option value="num-">N° décroissant</option>
+          <option value="nom">Nom A → Z</option>
+          <option value="total" data-stats>Plus forts (total)</option>
+          <option value="hp" data-stats>Plus de PV</option>
+          <option value="attack" data-stats>Plus d’attaque</option>
+          <option value="defense" data-stats>Plus de défense</option>
+          <option value="speed" data-stats>Plus rapides</option>
+          <option value="poids" data-stats>Plus lourds</option>
+          <option value="taille" data-stats>Plus grands</option>
+        </select>
+      </div>
+      <div class="puces" id="puces" aria-label="Filtrer par type (2 au maximum)"></div>
+      <div class="ligne-info">
+        <span id="compte">Chargement…</span>
+        <span>
+          <label><input type="checkbox" id="legend"> Légendaires et fabuleux</label>
+          <button type="button" id="hasard" title="Un Pokémon au hasard (touche R)">🎲 Au hasard</button>
+          <button type="button" id="raz">Effacer les filtres</button>
+        </span>
+      </div>
+      <ol id="liste" aria-label="Pokémon"></ol>
+    </div>
+  </section>
+</main>
+
+<p class="pied">Projet de fan non officiel, réalisé par Mathéo Guéant. Pokémon et les noms des Pokémon sont des marques de Nintendo, Creatures et Game Freak. Données, images et cris : <a href="https://pokeapi.co/" target="_blank" rel="noopener">PokeAPI</a>.<br>Raccourcis : flèches pour se déplacer, / pour chercher, R au hasard, S chromatique, C le cri.</p>
+
+<script src="pokedex.js?v=1"></script>
+</body>
+</html>
