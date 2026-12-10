@@ -195,9 +195,9 @@ function chanfrein(L, H, source) {
 // Couleurs de la carte : des dégradés doux selon l'altitude et le climat, un relief ombré, un peu de grain
 const hexs = (l) => l.map(hexEnRgb);
 // [altitude, couleur] du plus bas au plus haut
-const DEG_TEMPERE = [[0, '#5e9c4f'], [0.3, '#76a754'], [0.55, '#9aa863'], [0.72, '#a39472'], [0.86, '#8e877d'], [1, '#b7b3ad']];
-const DEG_TROPICAL = [[0, '#3f8c41'], [0.35, '#4f8e3e'], [0.6, '#7d9152'], [0.78, '#94866b'], [1, '#a9a39a']];
-const DEG_BOREAL = [[0, '#4f7d57'], [0.35, '#5f8558'], [0.6, '#7e8a68'], [0.8, '#8d8a82'], [1, '#b9b8b4']];
+const DEG_TEMPERE = [[0, '#5e9c4f'], [0.3, '#76a754'], [0.55, '#9aa863'], [0.72, '#a39472'], [0.86, '#877d70'], [1, '#9c958b']];
+const DEG_TROPICAL = [[0, '#3f8c41'], [0.35, '#4f8e3e'], [0.6, '#7d9152'], [0.78, '#8c7d64'], [1, '#978f84']];
+const DEG_BOREAL = [[0, '#4f7d57'], [0.35, '#5f8558'], [0.6, '#7e8a68'], [0.8, '#827d72'], [1, '#9d9a93']];
 const DEG_DESERT = [[0, '#e8d29d'], [0.3, '#ddbd82'], [0.55, '#cba06a'], [0.78, '#a9805c'], [1, '#9c8678']];
 const DEG_TOUNDRA = [[0, '#98a585'], [0.4, '#a3a48c'], [0.7, '#aaa79b'], [1, '#cfd1cf']];
 const DEG_GLACE = [[0, '#eef3f8'], [0.5, '#e3eaf3'], [1, '#d2deeb']];
@@ -298,8 +298,22 @@ function preparerCarte(id) {
     alt0[k] = rl === 0 ? 0.12 : rl === 1 ? 0.5 : 1;
     if (cl === 1) wDes[k] = 1; else if (cl === 2) wFroid[k] = 1; else if (cl === 3) wGlace[k] = 1;
   }
-  const alt = flou(flou(alt0, L, H, 2), L, H, 2);
-  const fDes = flou(wDes, L, H, 3), fFroid = flou(wFroid, L, H, 3), fGlace = flou(wGlace, L, H, 2);
+  // relief net : l'altitude n'est presque plus floutée, et les montagnes reçoivent des crêtes (bruit « en arêtes »)
+  // au lieu d'une grosse traînée grise
+  const altB = flou(alt0, L, H, 1);
+  const alt = new Float32Array(N);
+  for (let k = 0; k < N; k++) {
+    const c = ter[k];
+    if (!c) continue;
+    const x = k % L, y = (k - x) / L, rl = relief(c);
+    let h = alt0[k] * 0.6 + altB[k] * 0.4;
+    if (rl === 2) {
+      const a1 = 1 - Math.abs(bruit(x / 3.4, y / 3.4, 11) * 2 - 1), a2 = 1 - Math.abs(bruit(x / 1.5, y / 1.5, 13) * 2 - 1);
+      h += (a1 * 0.7 + a2 * 0.3 - 0.55) * 0.4;
+    } else if (rl === 1) h += (bruit(x / 2.6, y / 2.6, 17) - 0.5) * 0.22;
+    alt[k] = h;
+  }
+  const fDes = flou(wDes, L, H, 2), fFroid = flou(wFroid, L, H, 2), fGlace = flou(wGlace, L, H, 1);
   const tmp = [0, 0, 0], acc = [0, 0, 0];
   for (let y = 0; y < H; y++) {
     const lat = Math.abs(src.lats ? src.lats[Math.min(src.lats.length - 1, y >> 3)] : lat0 - (y + 0.5) / H * (lat0 - lat1));
@@ -318,7 +332,7 @@ function preparerCarte(id) {
         const v = 1 + (grain - 0.5) * 0.08;
         r *= v; g *= v; b *= v;
       } else {
-        const a = alt[k] + (grain - 0.5) * 0.12;
+        const a = borne(alt[k] + (grain - 0.5) * 0.08, 0, 1.15);
         // climat tempéré, qui devient tropical près de l'équateur et boréal vers les pôles
         couleurDeg(DEGS[0], a, acc);
         if (trop > 0) { couleurDeg(DEGS[1], a, tmp); for (let i = 0; i < 3; i++) acc[i] += (tmp[i] - acc[i]) * trop; }
@@ -329,14 +343,14 @@ function preparerCarte(id) {
         if (wg > 0) { couleurDeg(DEGS[5], a, tmp); for (let i = 0; i < 3; i++) acc[i] += (tmp[i] - acc[i]) * Math.min(1, wg * 1.3); }
         r = acc[0]; g = acc[1]; b = acc[2];
         // neiges éternelles sur les plus hauts sommets (hors tropiques)
-        const neige = borne((a - 0.9) / 0.14, 0, 0.85) * borne((lat - 34) / 16, 0, 1);
+        const neige = relief(c) === 2 ? borne((a - 1.0) / 0.1, 0, 0.8) * borne((lat - 38) / 14, 0, 1) : 0;
         if (neige > 0) { r += (NEIGE[0] - r) * neige; g += (NEIGE[1] - g) * neige; b += (NEIGE[2] - b) * neige; }
         // plages
         if (cote[k] && relief(c) === 0 && climat(c) < 2) { r = r * 0.45 + SABLE[0] * 0.55; g = g * 0.45 + SABLE[1] * 0.55; b = b * 0.45 + SABLE[2] * 0.55; }
         // relief ombré : pente calculée sur l'altitude lissée, lumière venant du nord-ouest
         const ax = (x > 0 ? alt[k - 1] : alt[k]) - (x < L - 1 ? alt[k + 1] : alt[k]);
         const ay = (y > 0 ? alt[k - L] : alt[k]) - (y < H - 1 ? alt[k + L] : alt[k]);
-        const ombre = borne(1 + (ax + ay) * 1.6, 0.72, 1.22) * (1 + (grain - 0.5) * 0.07);
+        const ombre = borne(1 + (ax + ay) * 0.95, 0.78, 1.16) * (1 + (grain - 0.5) * 0.06);
         r *= ombre; g *= ombre; b *= ombre;
       }
       fond[o] = r; fond[o + 1] = g; fond[o + 2] = b; fond[o + 3] = 255;
