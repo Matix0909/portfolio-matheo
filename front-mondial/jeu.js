@@ -177,21 +177,48 @@ function chanfrein(L, H, source) {
   return d;
 }
 
-// Palette pixel art : un nombre fixe de teintes, des transitions en tramage ordonné (Bayer 4×4), pas de dégradés libres
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+// Couleurs de la carte : des dégradés doux selon l'altitude et le climat, un relief ombré, un peu de grain
 const hexs = (l) => l.map(hexEnRgb);
-const PAL_EAU = hexs(['#122a47', '#173a5e', '#1f4d78', '#2a6390', '#3b7ea8']);   // du large vers la côte
-const ECUME = hexEnRgb('#8cc4dc');
-//                 plaine     collines   montagnes
-const PAL_SOL = [
-  hexs(['#5a9a45', '#6e8c3f', '#857d6b']),   // tempéré
-  hexs(['#e2c584', '#cfa762', '#a9845e']),   // désert
-  hexs(['#879b62', '#949270', '#bfc2bd']),   // steppe et toundra
-  hexs(['#eef3f8', '#dde6f0', '#c6d3e3'])    // glace
-];
-const PAL_TROP = hexs(['#3d8a3a', '#527f36', '#7a7460']);
-const PAL_BOR = hexs(['#4d7b4a', '#5d7350', '#8a8a86']);
-const SABLE = hexEnRgb('#d9c68c'), NEIGE = hexEnRgb('#e9eef3');
+// [altitude, couleur] du plus bas au plus haut
+const DEG_TEMPERE = [[0, '#5e9c4f'], [0.3, '#76a754'], [0.55, '#9aa863'], [0.72, '#a39472'], [0.86, '#8e877d'], [1, '#b7b3ad']];
+const DEG_TROPICAL = [[0, '#3f8c41'], [0.35, '#4f8e3e'], [0.6, '#7d9152'], [0.78, '#94866b'], [1, '#a9a39a']];
+const DEG_BOREAL = [[0, '#4f7d57'], [0.35, '#5f8558'], [0.6, '#7e8a68'], [0.8, '#8d8a82'], [1, '#b9b8b4']];
+const DEG_DESERT = [[0, '#e8d29d'], [0.3, '#ddbd82'], [0.55, '#cba06a'], [0.78, '#a9805c'], [1, '#9c8678']];
+const DEG_TOUNDRA = [[0, '#98a585'], [0.4, '#a3a48c'], [0.7, '#aaa79b'], [1, '#cfd1cf']];
+const DEG_GLACE = [[0, '#eef3f8'], [0.5, '#e3eaf3'], [1, '#d2deeb']];
+const preparerDeg = (d) => d.map(([v, c]) => [v, hexEnRgb(c)]);
+const DEGS = [DEG_TEMPERE, DEG_TROPICAL, DEG_BOREAL, DEG_DESERT, DEG_TOUNDRA, DEG_GLACE].map(preparerDeg);
+function couleurDeg(deg, v, out) {
+  let i = 1;
+  while (i < deg.length - 1 && v > deg[i][0]) i++;
+  const [v0, a] = deg[i - 1], [v1, b] = deg[i], t = borne((v - v0) / (v1 - v0), 0, 1);
+  out[0] = a[0] + (b[0] - a[0]) * t; out[1] = a[1] + (b[1] - a[1]) * t; out[2] = a[2] + (b[2] - a[2]) * t;
+  return out;
+}
+const EAU_LARGE = hexEnRgb('#0d2745'), EAU_MOYEN = hexEnRgb('#17406a'), EAU_COTE = hexEnRgb('#2c6f9f'), ECUME = hexEnRgb('#8fcbe3');
+const SABLE = hexEnRgb('#e3d3a3'), NEIGE = hexEnRgb('#f4f7fa');
+// Flou rapide (moyenne glissante horizontale puis verticale)
+function flou(src, L, H, r) {
+  const N = L * H, tmp = new Float32Array(N), out = new Float32Array(N), w = 2 * r + 1;
+  for (let y = 0; y < H; y++) {
+    const o = y * L; let s = 0;
+    for (let x = -r; x <= r; x++) s += src[o + borne(x, 0, L - 1)];
+    for (let x = 0; x < L; x++) { tmp[o + x] = s / w; s += src[o + Math.min(L - 1, x + r + 1)] - src[o + Math.max(0, x - r)]; }
+  }
+  for (let x = 0; x < L; x++) {
+    let s = 0;
+    for (let y = -r; y <= r; y++) s += tmp[borne(y, 0, H - 1) * L + x];
+    for (let y = 0; y < H; y++) { out[y * L + x] = s / w; s += tmp[Math.min(H - 1, y + r + 1) * L + x] - tmp[Math.max(0, y - r) * L + x]; }
+  }
+  return out;
+}
+// Bruit de valeur lissé (pour le grain du sol et de la mer), toujours le même pour une carte
+function bruit(x, y, e) {
+  const h = (i, j) => { let n = (i * 374761393 + j * 668265263 + e * 1442695041) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
 function preparerCarte(id) {
   const src = window.CARTES_BRUTES[id];
   if (src.pret) return src;
@@ -245,43 +272,59 @@ function preparerCarte(id) {
     }
     nbEau++;
   }
-  // couleurs du sol en pixel art : palette fixe, ombrage par paliers, tramage ordonné
+  // couleurs du sol : altitude lissée, climats fondus les uns dans les autres, relief ombré par une lumière du nord-ouest
   const fond = new Uint8ClampedArray(N * 4);
   const lat0 = src.lat[0], lat1 = src.lat[1];
-  const ecl = (c, f) => [c[0] * f, c[1] * f, c[2] * f];
+  const alt0 = new Float32Array(N), wDes = new Float32Array(N), wFroid = new Float32Array(N), wGlace = new Float32Array(N);
+  for (let k = 0; k < N; k++) {
+    const c = ter[k];
+    if (!c) continue;
+    const rl = relief(c), cl = climat(c);
+    alt0[k] = rl === 0 ? 0.12 : rl === 1 ? 0.5 : 1;
+    if (cl === 1) wDes[k] = 1; else if (cl === 2) wFroid[k] = 1; else if (cl === 3) wGlace[k] = 1;
+  }
+  const alt = flou(flou(alt0, L, H, 2), L, H, 2);
+  const fDes = flou(wDes, L, H, 3), fFroid = flou(wFroid, L, H, 3), fGlace = flou(wGlace, L, H, 2);
+  const tmp = [0, 0, 0], acc = [0, 0, 0];
   for (let y = 0; y < H; y++) {
     const lat = Math.abs(src.lats ? src.lats[Math.min(src.lats.length - 1, y >> 3)] : lat0 - (y + 0.5) / H * (lat0 - lat1));
-    const trop = borne((24 - lat) / 12, 0, 1), bor = borne((lat - 46) / 12, 0, 1);
+    const trop = borne((26 - lat) / 14, 0, 1), bor = borne((lat - 44) / 14, 0, 1);
     for (let x = 0; x < L; x++) {
-      const k = y * L + x, c = ter[k], o = k * 4, seuil = BAYER[(y & 3) * 4 + (x & 3)];
-      let col;
+      const k = y * L + x, c = ter[k], o = k * 4;
+      const grain = bruit(x / 6, y / 6, 3) * 0.6 + bruit(x / 1.7, y / 1.7, 7) * 0.4;
+      let r, g, b;
       if (!c) {
+        // la mer : plus claire près des côtes, plus sombre au large, avec de légères vagues
         const d = large[k];
-        if (d <= 1.01) col = ECUME;
-        else {
-          // 5 paliers de profondeur, la limite entre deux paliers est tramée
-          const t = borne(4 - Math.log2(d) * 1.05, 0, 4), i = Math.floor(t);
-          col = PAL_EAU[Math.min(4, (t - i) > seuil ? i + 1 : i)];
-        }
+        const t = 1 - Math.exp(-(d - 1) / 6), t2 = 1 - Math.exp(-(d - 1) / 35);
+        r = EAU_COTE[0] + (EAU_MOYEN[0] - EAU_COTE[0]) * t; g = EAU_COTE[1] + (EAU_MOYEN[1] - EAU_COTE[1]) * t; b = EAU_COTE[2] + (EAU_MOYEN[2] - EAU_COTE[2]) * t;
+        r += (EAU_LARGE[0] - r) * t2; g += (EAU_LARGE[1] - g) * t2; b += (EAU_LARGE[2] - b) * t2;
+        if (d <= 1.01) { r = r * 0.55 + ECUME[0] * 0.45; g = g * 0.55 + ECUME[1] * 0.45; b = b * 0.55 + ECUME[2] * 0.45; }
+        const v = 1 + (grain - 0.5) * 0.08;
+        r *= v; g *= v; b *= v;
       } else {
-        const rel = relief(c), cl = climat(c);
-        col = PAL_SOL[cl][rel];
-        if (cl === 0) { if (trop > seuil) col = PAL_TROP[rel]; else if (bor > seuil) col = PAL_BOR[rel]; }
-        // neiges éternelles : le cœur des massifs (montagne entourée de montagne) sous les latitudes moyennes et hautes
-        if (rel === 2 && cl !== 3 && lat > 34 && x > 1 && x < L - 2 && y > 1 && y < H - 2) {
-          let coeur = true;
-          for (const v of [k - 1, k + 1, k - L, k + L, k - 2, k + 2, k - 2 * L, k + 2 * L]) if (!ter[v] || relief(ter[v]) !== 2) { coeur = false; break; }
-          if (coeur) col = NEIGE;
-        }
-        if (cote[k] && (cl === 0 || cl === 1) && rel === 0) col = SABLE;
-        // ombrage par paliers : versant tourné vers le nord-ouest plus clair, l'autre plus sombre
-        const amont = y > 0 && x > 0 ? ter[k - L - 1] : c;
-        const dr = rel - (amont ? relief(amont) : 0);
-        if (dr > 0) col = ecl(col, 1.12); else if (dr < 0) col = ecl(col, 0.86);
-        // touffes : un pixel plus sombre sur une grille irrégulière pour donner de la matière
-        else if (rel === 0 && cl !== 3 && ((x * 7 + y * 13) % 11) === 0) col = ecl(col, 0.92);
+        const a = alt[k] + (grain - 0.5) * 0.12;
+        // climat tempéré, qui devient tropical près de l'équateur et boréal vers les pôles
+        couleurDeg(DEGS[0], a, acc);
+        if (trop > 0) { couleurDeg(DEGS[1], a, tmp); for (let i = 0; i < 3; i++) acc[i] += (tmp[i] - acc[i]) * trop; }
+        if (bor > 0) { couleurDeg(DEGS[2], a, tmp); for (let i = 0; i < 3; i++) acc[i] += (tmp[i] - acc[i]) * bor; }
+        const wd = fDes[k], wf = fFroid[k], wg = fGlace[k];
+        if (wd > 0) { couleurDeg(DEGS[3], a, tmp); for (let i = 0; i < 3; i++) acc[i] += (tmp[i] - acc[i]) * wd; }
+        if (wf > 0) { couleurDeg(DEGS[4], a, tmp); for (let i = 0; i < 3; i++) acc[i] += (tmp[i] - acc[i]) * wf; }
+        if (wg > 0) { couleurDeg(DEGS[5], a, tmp); for (let i = 0; i < 3; i++) acc[i] += (tmp[i] - acc[i]) * Math.min(1, wg * 1.3); }
+        r = acc[0]; g = acc[1]; b = acc[2];
+        // neiges éternelles sur les plus hauts sommets (hors tropiques)
+        const neige = borne((a - 0.9) / 0.14, 0, 0.85) * borne((lat - 34) / 16, 0, 1);
+        if (neige > 0) { r += (NEIGE[0] - r) * neige; g += (NEIGE[1] - g) * neige; b += (NEIGE[2] - b) * neige; }
+        // plages
+        if (cote[k] && relief(c) === 0 && climat(c) < 2) { r = r * 0.45 + SABLE[0] * 0.55; g = g * 0.45 + SABLE[1] * 0.55; b = b * 0.45 + SABLE[2] * 0.55; }
+        // relief ombré : pente calculée sur l'altitude lissée, lumière venant du nord-ouest
+        const ax = (x > 0 ? alt[k - 1] : alt[k]) - (x < L - 1 ? alt[k + 1] : alt[k]);
+        const ay = (y > 0 ? alt[k - L] : alt[k]) - (y < H - 1 ? alt[k + L] : alt[k]);
+        const ombre = borne(1 + (ax + ay) * 1.6, 0.72, 1.22) * (1 + (grain - 0.5) * 0.07);
+        r *= ombre; g *= ombre; b *= ombre;
       }
-      fond[o] = col[0]; fond[o + 1] = col[1]; fond[o + 2] = col[2]; fond[o + 3] = 255;
+      fond[o] = r; fond[o + 1] = g; fond[o + 2] = b; fond[o + 3] = 255;
     }
   }
   let terres = 0;
@@ -529,7 +572,7 @@ function commencer() {
   const moi = G.j[0];
   if (!moi.place && !G.demo) {
     const k = caseDeDepart(8);
-    if (k >= 0) { fonder(moi, k); viserCase(k, 3); annonce('Ta capitale a été posée pour toi : la voici (repère « TOI »).', 'info'); }
+    if (k >= 0) { fonder(moi, k); viserCase(k, 3); voirMoiJusque = horloge + 4; annonce('Ta capitale a été posée pour toi : la voici (repère « TOI »).', 'info'); }
   }
   if (G.demo) { moi.vivant = false; moi.place = false; }
   G.phase = 'jeu';
@@ -1917,9 +1960,9 @@ function dessiner(horloge) {
     c.beginPath(); c.arc(sx, sy, 4 * dpr, 0, TAU); c.fillStyle = '#fff'; c.fill();
     c.beginPath(); c.arc(sx, sy, 7 * dpr, 0, TAU); c.strokeStyle = '#ff5a5f'; c.lineWidth = 2 * dpr; c.stroke();
   }
-  // repère « TOI » au début de la partie (et 4 s après la touche C) : on voit tout de suite où est sa nation
+  // repère « TOI » pendant le choix du départ, puis 4 s après la touche H (bouton maison) ou C : on voit tout de suite où est sa nation
   const moiJ = G.j[0];
-  if (!G.demo && moiJ.vivant && moiJ.place && moiJ.capitale >= 0 && (G.phase === 'depart' || G.temps < 30 || horloge < voirMoiJusque)) {
+  if (!G.demo && moiJ.vivant && moiJ.place && moiJ.capitale >= 0 && (G.phase === 'depart' || horloge < voirMoiJusque)) {
     const [x, y] = versEcran(moiJ.capitale % G.L + 0.5, ((moiJ.capitale / G.L) | 0) + 0.5);
     const f = (horloge * 0.8) % 1;
     for (const d of [0, 0.5]) {

@@ -445,7 +445,7 @@ chiffres: [
 { auto: "lignes", lbl: "lignes de code" }
 ],
 jeu: {
-src: "../front-mondial/index.html?v=8",
+src: "../front-mondial/index.html?v=9",
 ratio: 1.6,
 commandes: [
 { t: ["Clic"], a: "s'étendre / attaquer" },
@@ -469,7 +469,7 @@ etapes: [
 { titre: "La diplomatie", texte: "Chaque pays a des sympathies de départ envers les autres. Les attaques, les bombes et les trahisons font baisser ces relations, les alliances et les dons les font monter. Les pays proposent et acceptent des alliances, et peuvent trahir en difficulté Difficile." },
 { titre: "Fronts, émojis et fin de partie", texte: "Chaque attaque affiche sur la carte une étiquette avec ses troupes, là où le front avance (les tiennes, celles contre toi, et toutes quand on zoome). Comme dans OpenFront, les pays réagissent avec des émojis (colère quand on les attaque, poignée de main pour une alliance, poignard quand ils trahissent), et on peut leur en envoyer pour changer un peu ce qu'ils pensent de nous. Après 4 minutes, l'ordinateur devient de plus en plus offensif pour que la partie ne s'enlise pas, et l'écran de fin trace la courbe de ta part des terres face au pays en tête." },
 { titre: "Missions, capitales et cibles", texte: "Douze missions guident la partie (construire sa première ville, signer une alliance, rayer une nation, devenir 1er…) et rapportent de l'or. Chaque pays a une capitale marquée d'une étoile : la perdre coûte un quart de ses troupes. On peut aussi désigner une cible à ses alliés, qui l'attaquent en priorité, et les cases qu'on gagne ou qu'on perd scintillent un instant." },
-{ titre: "Le rendu", texte: "La carte est une image de la taille de la grille : seules les cases qui changent sont repeintes. Les noms sont placés au point le plus éloigné des frontières de chaque pays (une carte des distances recalculée chaque seconde), et leur taille suit la place disponible, comme dans OpenFront." }
+{ titre: "Le rendu", texte: "Le sol est peint une seule fois au chargement : l'altitude est lissée par un flou, les climats (tempéré, tropical, désert, toundra, glace) se fondent les uns dans les autres, un ombrage calculé sur la pente éclaire les reliefs depuis le nord-ouest, et un bruit léger donne du grain. La carte est une image de la taille de la grille : seules les cases qui changent sont repeintes. Les noms sont placés au point le plus éloigné des frontières de chaque pays (une carte des distances recalculée chaque seconde), et leur taille suit la place disponible, comme dans OpenFront." }
 ],
 extraits: [
 { titre: "L'avancée d'un front", fichier: "jeu.js", cherche: "function avancerAttaques() {", texte: "On note les cases de chaque cible qui touchent notre territoire et combien de nos cases les entourent, puis chaque case a une chance d'être prise si l'attaque peut payer son coût." },
