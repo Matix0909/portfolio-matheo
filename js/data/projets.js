@@ -521,7 +521,7 @@ images: []
       { auto: "lignes", lbl: "lignes de code" }
     ],
     jeu: {
-      src: "../pokedex/index.html?v=1",
+      src: "../pokedex/index.html?v=2",
       ratio: 1.3,
       titre: "Essayer",
       bouton: "Allumer le Pokédex",

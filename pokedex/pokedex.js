@@ -54,19 +54,55 @@ const STATS = [['hp', 'PV'], ['attack', 'Attaque'], ['defense', 'Défense'], ['s
 
 // ---------- Petits outils ----------
 const sansAccent = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const num = (id) => '#' + String(id).padStart(4, '0');
+const num = (id) => '#' + String(entier(id, 0, MAX_ID)).padStart(4, '0');
 const majuscule = (s) => s.split('-').map((m) => m.charAt(0).toUpperCase() + m.slice(1)).join(' ');
 const echapper = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nettoyer = (t) => (t || '').replace(/[\f\n\r­]+/g, ' ').replace(/\s+/g, ' ').trim();
-const idUrl = (u) => +u.replace(/\/$/, '').split('/').pop();
+// ---------- Sécurité ----------
+// Tout ce qui vient de l'extérieur (API, cache du navigateur, adresse de la page) est vérifié et nettoyé
+// avant d'être affiché : seuls des nombres bornés, des types connus et du texte court et échappé passent.
+const entier = (v, min, max) => { const n = Number(v); return Number.isInteger(n) && n >= min && n <= max ? n : 0; };
+const texte = (v, max) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';
+const typeConnu = (t) => typeof t === 'string' && Object.prototype.hasOwnProperty.call(TYPES, t);
+const MAX_ID = 20000;
+// l'identifiant au bout d'une adresse PokeAPI (« …/pokemon-species/25/ » → 25), 0 si l'adresse est inattendue
+const idUrl = (u) => { const m = typeof u === 'string' && /^https:\/\/pokeapi\.co\/api\/v2\/[a-z-]+\/(\d{1,5})\/?$/.exec(u); return m ? entier(m[1], 1, MAX_ID) : 0; };
+const URL_CHAINE = /^https:\/\/pokeapi\.co\/api\/v2\/evolution-chain\/\d{1,5}\/?$/;
+function propre(p) {
+  if (!p || typeof p !== 'object') return null;
+  const id = entier(p.id, 1, MAX_ID);
+  if (!id) return null;
+  const types = Array.isArray(p.types) ? p.types.filter(typeConnu).slice(0, 2) : [];
+  const stats = Array.isArray(p.stats) ? p.stats.slice(0, 6).map((v) => entier(v, 0, 255)) : null;
+  const en = texte(p.en, 40) || 'Pokémon ' + id;
+  return {
+    id, en, nom: texte(p.nom, 40) || en, genre: texte(p.genre, 60), texte: texte(p.texte, 500),
+    gen: entier(p.gen, 0, REGIONS.length - 1), types,
+    stats: stats && stats.length === 6 ? stats : null, taille: entier(p.taille, 0, 100000), poids: entier(p.poids, 0, 100000),
+    chaine: entier(p.chaine, 0, MAX_ID), de: entier(p.de, 0, MAX_ID), leg: p.leg === true, myth: p.myth === true,
+    partiel: p.partiel === true, chaineUrl: typeof p.chaineUrl === 'string' && URL_CHAINE.test(p.chaineUrl) ? p.chaineUrl : ''
+  };
+}
 function puceType(t, extra) {
-  const T = TYPES[t] || [t, '#777'];
+  const T = TYPES[t] || ['?', '#777'];
   return '<span class="type" style="background:' + T[1] + '">' + T[0] + (extra || '') + '</span>';
 }
+// Requêtes : seulement vers PokeAPI, sans cookies, avec un délai maximum et une taille de réponse bornée
+const SERVEURS = ['https://pokeapi.co/api/v2/', 'https://graphql.pokeapi.co/v1beta2'];
 async function json(url, corps) {
-  const r = await fetch(url, corps ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) } : undefined);
-  if (!r.ok) throw new Error('HTTP ' + r.status + ' sur ' + url);
-  return r.json();
+  if (!SERVEURS.some((s) => url.startsWith(s))) throw new Error('Adresse refusée : ' + url);
+  const ctl = new AbortController(), minuteur = setTimeout(() => ctl.abort(), 25000);
+  try {
+    const r = await fetch(url, {
+      method: corps ? 'POST' : 'GET', credentials: 'omit', mode: 'cors', redirect: 'error', referrerPolicy: 'no-referrer', signal: ctl.signal,
+      headers: corps ? { 'content-type': 'application/json' } : undefined, body: corps ? JSON.stringify(corps) : undefined
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    if (!/json/i.test(r.headers.get('content-type') || '')) throw new Error('Réponse inattendue');
+    const brut = await r.text();
+    if (brut.length > 12e6) throw new Error('Réponse trop grosse');
+    return JSON.parse(brut);
+  } finally { clearTimeout(minuteur); }
 }
 
 // ---------- État ----------
@@ -102,34 +138,41 @@ async function chargerGraphQL() {
   const r = await json('https://graphql.pokeapi.co/v1beta2', { query: REQUETE, variables: null, operationName: 'pokedex' });
   if (r.errors || !r.data || !r.data.pokemonspecies) throw new Error('GraphQL : ' + JSON.stringify(r.errors || 'réponse vide').slice(0, 200));
   progression(0.85, 'DÉCODAGE…');
+  if (!Array.isArray(r.data.pokemonspecies)) throw new Error('GraphQL : format inattendu');
   return r.data.pokemonspecies.map((s) => {
-    const fr = s.pokemonspeciesnames[0] || {}, p = s.pokemons[0] || { pokemontypes: [], pokemonstats: [] };
+    if (!s || typeof s !== 'object') return null;
+    s.pokemonspeciesnames = Array.isArray(s.pokemonspeciesnames) ? s.pokemonspeciesnames : [];
+    s.pokemonspeciesflavortexts = Array.isArray(s.pokemonspeciesflavortexts) ? s.pokemonspeciesflavortexts : [];
+    s.pokemons = Array.isArray(s.pokemons) ? s.pokemons : [];
+    const fr = s.pokemonspeciesnames[0] || {}, p = s.pokemons[0] || {};
     const st = {};
-    for (const x of p.pokemonstats) st[x.stat.name] = x.base_stat;
-    return {
-      id: s.id, en: majuscule(s.name), nom: fr.name || majuscule(s.name), genre: fr.genus || '',
-      gen: s.generation_id, types: p.pokemontypes.map((t) => t.type.name),
+    for (const x of Array.isArray(p.pokemonstats) ? p.pokemonstats : []) if (x && x.stat && typeof x.stat.name === 'string') st[x.stat.name] = x.base_stat;
+    const types = (Array.isArray(p.pokemontypes) ? p.pokemontypes : []).map((t) => t && t.type && t.type.name);
+    return propre({
+      id: s.id, en: majuscule(texte(s.name, 40)), nom: fr.name || majuscule(s.name), genre: fr.genus || '',
+      gen: s.generation_id, types,
       stats: STATS.map(([k]) => st[k] || 0), taille: p.height, poids: p.weight,
-      texte: nettoyer(s.pokemonspeciesflavortexts[0] && s.pokemonspeciesflavortexts[0].flavor_text),
-      chaine: s.evolution_chain_id, de: s.evolves_from_species_id || 0, leg: s.is_legendary || s.is_mythical, myth: s.is_mythical
-    };
-  });
+      texte: nettoyer(texte((s.pokemonspeciesflavortexts[0] || {}).flavor_text, 600)),
+      chaine: s.evolution_chain_id, de: s.evolves_from_species_id || 0, leg: s.is_legendary === true || s.is_mythical === true, myth: s.is_mythical === true
+    });
+  }).filter(Boolean);
 }
 
 // Plan B : l'API REST. Les types (18 requêtes) et les régions (9 requêtes) suffisent pour la liste et les filtres.
 async function chargerREST() {
   progression(0.1, 'MODE SECOURS…');
   const liste = await json('https://pokeapi.co/api/v2/pokemon-species?limit=2000');
-  const res = liste.results.map((x) => { const id = idUrl(x.url); return { id, en: majuscule(x.name), nom: majuscule(x.name), types: [], gen: 0, leg: false, partiel: true }; });
+  if (!liste || !Array.isArray(liste.results)) throw new Error('REST : format inattendu');
+  const res = liste.results.map((x) => { const id = idUrl(x && x.url), n = majuscule(texte(x && x.name, 40)); return id ? { id, en: n, nom: n, types: [], gen: 0, leg: false, partiel: true } : null; }).filter(Boolean);
   const m = new Map(res.map((p) => [p.id, p]));
   const taches = [];
   Object.keys(TYPES).forEach((t) => taches.push(async () => {
     const d = await json('https://pokeapi.co/api/v2/type/' + t);
-    for (const e of d.pokemon) { const p = m.get(idUrl(e.pokemon.url)); if (p) p.types[e.slot - 1] = t; }
+    for (const e of Array.isArray(d.pokemon) ? d.pokemon : []) { const p = e && e.pokemon && m.get(idUrl(e.pokemon.url)), sl = entier(e && e.slot, 1, 2); if (p && sl) p.types[sl - 1] = t; }
   }));
   for (let g = 1; g < REGIONS.length; g++) taches.push(async () => {
     const d = await json('https://pokeapi.co/api/v2/generation/' + g);
-    for (const s of d.pokemon_species) { const p = m.get(idUrl(s.url)); if (p) p.gen = g; }
+    for (const s of Array.isArray(d.pokemon_species) ? d.pokemon_species : []) { const p = m.get(idUrl(s && s.url)); if (p) p.gen = g; }
   });
   let faites = 0;
   // 6 requêtes à la fois, pour être gentil avec le serveur
@@ -137,8 +180,7 @@ async function chargerREST() {
   await Promise.all(Array.from({ length: 6 }, async () => {
     while (file.length) { await file.shift()(); progression(0.1 + 0.85 * (++faites / taches.length)); }
   }));
-  for (const p of res) p.types = p.types.filter(Boolean);
-  return res.sort((a, b) => a.id - b.id);
+  return res.map((p) => propre({ ...p, types: p.types.filter(Boolean) })).filter(Boolean).sort((a, b) => a.id - b.id);
 }
 
 // Détails manquants (mode secours) : chargés quand on ouvre la fiche
@@ -148,18 +190,24 @@ function completer(p) {
   if (enCours.has(p.id)) return enCours.get(p.id);
   const pr = (async () => {
     const [s, f] = await Promise.all([json('https://pokeapi.co/api/v2/pokemon-species/' + p.id), json('https://pokeapi.co/api/v2/pokemon/' + p.id)]);
-    const fr = s.names.find((n) => n.language.name === 'fr'), g = s.genera.find((n) => n.language.name === 'fr');
-    const textes = s.flavor_text_entries.filter((t) => t.language.name === 'fr');
-    p.nom = fr ? fr.name : p.nom; p.genre = g ? g.genus : '';
-    p.texte = nettoyer(textes.length ? textes[textes.length - 1].flavor_text : '');
-    p.leg = s.is_legendary || s.is_mythical; p.myth = s.is_mythical;
-    p.de = s.evolves_from_species ? idUrl(s.evolves_from_species.url) : 0;
-    p.chaineUrl = s.evolution_chain && s.evolution_chain.url;
+    const liste = (v) => Array.isArray(v) ? v : [];
+    const enFr = (x) => x && x.language && x.language.name === 'fr';
+    const fr = liste(s.names).find(enFr), g = liste(s.genera).find(enFr);
+    const textes = liste(s.flavor_text_entries).filter(enFr);
     const st = {};
-    for (const x of f.stats) st[x.stat.name] = x.base_stat;
-    p.stats = STATS.map(([k]) => st[k] || 0); p.taille = f.height; p.poids = f.weight;
-    p.types = f.types.sort((a, b) => a.slot - b.slot).map((t) => t.type.name);
-    p.partiel = false;
+    for (const x of liste(f.stats)) if (x && x.stat && typeof x.stat.name === 'string') st[x.stat.name] = x.base_stat;
+    const q = propre({
+      id: p.id, en: p.en, nom: fr && fr.name || p.nom, genre: g && g.genus,
+      texte: nettoyer(texte(textes.length ? textes[textes.length - 1].flavor_text : '', 600)),
+      gen: p.gen, leg: s.is_legendary === true || s.is_mythical === true, myth: s.is_mythical === true,
+      de: s.evolves_from_species ? idUrl(s.evolves_from_species.url) : 0,
+      chaineUrl: s.evolution_chain && s.evolution_chain.url,
+      stats: STATS.map(([k]) => st[k] || 0), taille: f.height, poids: f.weight,
+      types: liste(f.types).slice().sort((a, b) => (a && a.slot) - (b && b.slot)).map((t) => t && t.type && t.type.name),
+      partiel: false
+    });
+    if (!q) throw new Error('Fiche invalide');
+    Object.assign(p, q);
     p.recherche = sansAccent(p.nom + ' ' + p.en);
     const carte = cartes.get(p.id);
     if (carte) carte.querySelector('b').textContent = p.nom;
@@ -171,14 +219,15 @@ function completer(p) {
   return pr;
 }
 async function chaineREST(p) {
-  if (!p.chaineUrl) return [p];
+  if (!p.chaineUrl || !URL_CHAINE.test(p.chaineUrl)) return [p];
   const d = await json(p.chaineUrl), l = [];
   l.parents = new Map();
-  (function parcourir(n, de) {
+  (function parcourir(n, de, prof) {
+    if (!n || !n.species || prof > 8 || l.length > 30) return;
     const id = idUrl(n.species.url), q = parId.get(id);
-    if (q) { l.parents.set(id, de); l.push(q); }
-    for (const e of n.evolves_to) parcourir(e, id);
-  })(d.chain, 0);
+    if (q && !l.parents.has(id)) { l.parents.set(id, de); l.push(q); }
+    for (const e of Array.isArray(n.evolves_to) ? n.evolves_to : []) parcourir(e, id, prof + 1);
+  })(d && d.chain, 0, 0);
   return l;
 }
 
@@ -188,7 +237,10 @@ function enregistrer() {
 function lireCache() {
   try {
     const c = JSON.parse(localStorage.getItem(CLE) || 'null');
-    if (c && Date.now() - c.t < DUREE_CACHE && c.poke && c.poke.length > 100) return c;
+    if (c && typeof c.t === 'number' && Date.now() - c.t < DUREE_CACHE && Array.isArray(c.poke) && c.poke.length > 100 && c.poke.length <= MAX_ID) {
+      const poke = c.poke.map(propre).filter(Boolean);
+      if (poke.length > 100) return { poke, complet: c.complet === true };
+    }
   } catch (e) { /* cache abîmé */ }
   return null;
 }
@@ -206,8 +258,11 @@ async function charger() {
     }
   }
   if (!ok) { erreurChargement(); return; }
-  POKE = poke;
-  for (const p of POKE) { p.recherche = sansAccent(p.nom + ' ' + p.en); parId.set(p.id, p); }
+  POKE = [];
+  parId.clear();
+  for (const p of poke) if (p && !parId.has(p.id)) { p.recherche = sansAccent(p.nom + ' ' + p.en); parId.set(p.id, p); POKE.push(p); }
+  POKE.sort((a, b) => a.id - b.id);
+  if (!POKE.length) { erreurChargement(); return; }
   if (!c) enregistrer();
   progression(1, 'PRÊT !');
   $('led').classList.remove('charge');
@@ -217,11 +272,14 @@ async function charger() {
   appliquer();
   if (choisi < 0 && visibles.length) choisir(visibles[0].id, false);
 }
+let dernierEssai = 0;
 function erreurChargement() {
   $('lcdMsg').innerHTML = 'PAS DE SIGNAL<br>…';
   $('compte').textContent = '';
   $('liste').innerHTML = '<li class="rien"><div class="erreur">Impossible de joindre PokeAPI (pas d’internet, ou le serveur fait une pause).<br><button type="button" id="reessayer">Réessayer</button></div></li>';
-  $('reessayer').onclick = () => { $('liste').innerHTML = ''; $('lcdMsg').innerHTML = 'ALLUMAGE…<div class="barre"><span id="lcdBarre"></span></div>'; charger(); };
+  $('reessayer').onclick = () => {
+    if (Date.now() - dernierEssai < 5000) return;
+    dernierEssai = Date.now(); $('liste').innerHTML = ''; $('lcdMsg').innerHTML = 'ALLUMAGE…<div class="barre"><span id="lcdBarre"></span></div>'; charger(); };
 }
 
 // ---------- La liste ----------
@@ -234,7 +292,7 @@ function construireListe() {
     li.setAttribute('role', 'button');
     li.innerHTML = '<span class="n">' + num(p.id) + '</span>' + (p.leg ? '<span class="etoile" title="' + (p.myth ? 'Fabuleux' : 'Légendaire') + '">★</span>' : '') +
       '<img loading="lazy" decoding="async" alt="" width="84" height="84" src="' + SPRITE(p.id) + '">' +
-      '<b>' + echapper(p.nom) + '</b><span class="mini">' + p.types.map((t) => '<i style="background:' + (TYPES[t] || ['', '#777'])[1] + '" title="' + (TYPES[t] || [t])[0] + '"></i>').join('') + '</span>';
+      '<b>' + echapper(p.nom) + '</b><span class="mini">' + p.types.filter(typeConnu).map((t) => '<i style="background:' + TYPES[t][1] + '" title="' + TYPES[t][0] + '"></i>').join('') + '</span>';
     li.querySelector('img').onerror = function () { this.onerror = null; this.style.visibility = 'hidden'; };
     cartes.set(p.id, li);
     frag.append(li);
@@ -321,7 +379,7 @@ async function choisir(id, defiler) {
 function afficherEcran(p) {
   $('lcdMsg').hidden = true;
   $('lcdNum').hidden = false; $('lcdNum').textContent = 'N°' + String(p.id).padStart(4, '0');
-  $('lcdTypes').innerHTML = p.types.map((t) => '<span>' + (TYPES[t] || [t])[0].toUpperCase() + '</span>').join('');
+  $('lcdTypes').innerHTML = p.types.filter(typeConnu).map((t) => '<span>' + TYPES[t][0].toUpperCase() + '</span>').join('');
   const img = $('lcdImg');
   img.hidden = false;
   img.classList.remove('pixel');
@@ -418,12 +476,22 @@ document.addEventListener('keydown', (e) => {
 });
 
 // Un lien du type pokedex/#25 ouvre directement la fiche
+const idAdresse = () => { const m = /^#(\d{1,5})$/.exec(location.hash); return m ? entier(m[1], 1, MAX_ID) : 0; };
 function lireAdresse() {
-  const id = +location.hash.slice(1);
+  const id = idAdresse();
   if (id && parId.has(id)) choisir(id, true);
 }
-window.addEventListener('hashchange', () => { const id = +location.hash.slice(1); if (id && id !== choisi && parId.has(id)) choisir(id, true); });
+window.addEventListener('hashchange', () => { const id = idAdresse(); if (id && id !== choisi && parId.has(id)) choisir(id, true); });
 
+// Seul le portfolio lui-même a le droit d'afficher le Pokédex dans un cadre (protection contre le « clickjacking »)
+function cadreAutorise() {
+  if (window.top === window.self) return true;
+  try { return window.top.location.origin === location.origin; } catch (e) { return false; }
+}
+if (!cadreAutorise()) {
+  document.body.innerHTML = '<p style="padding:30px;text-align:center;font:600 16px system-ui">Ce Pokédex ne peut pas être affiché ici. <a href="' + location.href.split('#')[0] + '" target="_blank" rel="noopener">L’ouvrir dans un nouvel onglet</a></p>';
+  return;
+}
 construireFiltres();
 charger();
 })();
