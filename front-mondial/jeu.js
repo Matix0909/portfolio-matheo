@@ -43,6 +43,7 @@ const ICONES = {
   muet: 'M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6',
   centrer: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   quitter: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
+  cible: 'M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16M12 8.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7M12 1v5M12 18v5M1 12h5M18 12h5',
   emoji: 'M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18M8.5 14.5c1 1.4 2.2 2.1 3.5 2.1s2.5-.7 3.5-2.1M9 9.5h.01M15 9.5h.01'
 };
 const CHEMINS = {};
@@ -305,7 +306,7 @@ function nouvellePartie(opts) {
     marque: new Int32Array(N), tampon: 1, compteur: new Uint8Array(N), prec: new Int32Array(N),
     alliances: new Map(), demandes: [], irrListe: [], chronos: { etiq: 0, enclaves: 2, relations: 0, fin: 0 },
     stats: { conquises: 0, vaincus: 0, bateaux: 0, bombes: 0, commerce: 0, pic: 0 }, dernierAvert: {},
-    emojis: [], histo: [], chronoHisto: 0
+    emojis: [], histo: [], chronoHisto: 0, cible: -1, mission: 0, eclat: new Float32Array(N), eclatType: new Uint8Array(N), eclats: [], iEclat: 0
   };
   const P = 1 + d.nations + d.micros;
   G.rel = new Float32Array(P * P);
@@ -402,12 +403,60 @@ function donnerCase(k, id) {
     if (id >= 0) { G.j[id].nb[b.type]++; b.recharge = Math.max(b.recharge, 8); }
     else G.bat.delete(k);
   }
+  // les cases que tu gagnes (ou perds) scintillent un instant
+  if ((id === 0 || ancien === 0) && G.phase === 'jeu' && !G.demo) {
+    G.eclat[k] = G.temps + 0.7; G.eclatType[k] = id === 0 ? 1 : 2; G.eclats.push(k);
+  }
   salir(k);
   majBord(k);
   voisins(k, (w) => { salir(w); if (G.own[w] >= 0) majBord(w); });
+  if (ancien >= 0 && G.j[ancien].capitale === k && G.phase === 'jeu') capitaleTombee(G.j[ancien], id);
   // la rangée intérieure de la frontière se colore à deux cases de distance
   if (x > 1) salir(k - 2); if (x < L - 2) salir(k + 2); if (y > 1) salir(k - 2 * L); if (y < G.H - 2) salir(k + 2 * L);
   if (ancien >= 0 && G.j[ancien].cases <= 0) eliminer(G.j[ancien], id);
+}
+
+// ==================== LES MISSIONS ====================
+// Une suite d'objectifs, un à la fois, avec de l'or en récompense
+const MISSIONS = [
+  { txt: 'Atteins 1 % des terres', or: 400, val: (m) => m.cases / G.carte.terres, but: 0.01, pct: true },
+  { txt: 'Construis une ville', or: 500, val: (m) => m.nb.ville, but: 1 },
+  { txt: 'Construis un port', or: 500, val: (m) => m.nb.port, but: 1 },
+  { txt: 'Signe une alliance', or: 700, val: (m) => G.j.some((o) => allies(0, o.id)) ? 1 : 0, but: 1 },
+  { txt: 'Construis un centre de données', or: 900, val: (m) => m.nb.data, but: 1 },
+  { txt: 'Raye une nation de la carte', or: 1500, val: () => G.stats.vaincus, but: 1 },
+  { txt: 'Atteins 5 % des terres', or: 2000, val: (m) => m.cases / G.carte.terres, but: 0.05, pct: true },
+  { txt: 'Possède 3 villes', or: 2500, val: (m) => m.nb.ville, but: 3 },
+  { txt: 'Raye 3 nations de la carte', or: 4000, val: () => G.stats.vaincus, but: 3 },
+  { txt: 'Atteins 15 % des terres', or: 6000, val: (m) => m.cases / G.carte.terres, but: 0.15, pct: true },
+  { txt: 'Deviens 1er du classement', or: 8000, val: (m) => rang(m) === 0 ? 1 : 0, but: 1 },
+  { txt: 'Atteins 40 % des terres', or: 15000, val: (m) => m.cases / G.carte.terres, but: 0.4, pct: true }
+];
+function verifierMission() {
+  const moi = G.j[0], m = MISSIONS[G.mission];
+  if (!m || !moi.vivant || !moi.place) return;
+  if (m.val(moi) < m.but) return;
+  moi.or += m.or;
+  G.mission++;
+  annonce('Mission réussie : ' + m.txt.toLowerCase() + ' ! +' + fmt(m.or) + ' or', 'or', false, null, 6);
+  Son.jouer('victoireCourte');
+  const zone = $('mission');
+  zone.classList.remove('reussie'); void zone.offsetWidth; zone.classList.add('reussie');
+}
+
+// ==================== LES CAPITALES ====================
+// Perdre sa capitale coûte un quart de ses troupes ; une nouvelle capitale est choisie au cœur du pays
+function capitaleTombee(a, parId) {
+  a.capitale = -1;
+  if (a.cases <= 1 || !a.vivant) return;
+  a.troupes *= 0.75;
+  const e = G.etiquettes[a.id];
+  a.capitale = e && G.own[e.k] === a.id ? e.k : trouverCase(a, null);
+  const par = parId >= 0 ? G.j[parId] : null;
+  if (G.demo || (a.cases < 25 && !a.humain)) return; // un pays presque rayé : pas la peine d'en faire une annonce
+  if (a.humain) { annonce('Ta capitale est tombée' + (par ? ' aux mains de ' + par.nom : '') + ' ! Tu perds un quart de tes troupes.', 'mal', true); Son.jouer('alerte'); }
+  else if (par && par.humain) { annonce('Tu as pris la capitale de ' + a.nom + ' : ses troupes s’effondrent !', 'bon'); emoji(a.id, hasardDe(['😱', '😭', '🏳️']), 0, true); Son.jouer('victoireCourte'); }
+  if (a.capitale >= 0) effet(a.capitale, a.rgb, 1);
 }
 
 // ==================== NAISSANCE DES NATIONS ====================
@@ -1339,7 +1388,8 @@ function penserBot(r) {
     if (!e.vivant || allies(r.id, id)) continue;
     if (e.humain && surJoueur >= d.surJoueur && !enCours(0)) continue;
     const force = t / Math.max(1, e.troupes);
-    const v = force * 1.4 - rel(r.id, id) / 60 + (traitre(e) ? 0.6 : 0) + (e.type === 'micro' ? 0.5 : 0) + (e.cases <= PETIT_PAYS * 3 ? 0.4 : 0) - 0.2 * Math.min(4, e.nb.base) + Math.min(1, n / 60) * 0.3
+    const ordre = G.cible === id && allies(r.id, 0) ? 1.6 : 0; // le joueur a désigné cette cible à ses alliés
+    const v = ordre + force * 1.4 - rel(r.id, id) / 60 + (traitre(e) ? 0.6 : 0) + (e.type === 'micro' ? 0.5 : 0) + (e.cases <= PETIT_PAYS * 3 ? 0.4 : 0) - 0.2 * Math.min(4, e.nb.base) + Math.min(1, n / 60) * 0.3
       - (e.humain ? d.repit : 0) + G.rnd() * 0.5;
     if (v > note) { note = v; meilleur = e; }
   }
@@ -1435,6 +1485,16 @@ function miseAJour(dt) {
     G.histo.push([moi / G.carte.terres, chef / G.carte.terres]);
     G.stats.pic = Math.max(G.stats.pic, moi / G.carte.terres);
   }
+  if (G.eclats.length) {
+    // le scintillement s'estompe : on repeint ces cases à chaque pas jusqu'à ce qu'il soit fini
+    let i = G.iEclat;
+    for (let n = i; n < G.eclats.length; n++) salir(G.eclats[n]);
+    while (i < G.eclats.length && G.eclat[G.eclats[i]] <= G.temps) i++;
+    if (i > 5000 || i >= G.eclats.length) { G.eclats = G.eclats.slice(i); i = 0; }
+    G.iEclat = i;
+  }
+  if (G.cible >= 0 && !G.j[G.cible].vivant) G.cible = -1;
+  if (!G.demo && G.phase === 'jeu') verifierMission();
   if (G.emojis.length && G.emojis[0].fin < G.temps) G.emojis = G.emojis.filter((e) => e.fin >= G.temps);
 }
 function radiations() {
@@ -1562,6 +1622,10 @@ function peindreCase(k) {
       const a = interieur ? 0.7 : 0.55;
       r = r * (1 - a) + j.rgb[0] * a; g = g * (1 - a) + j.rgb[1] * a; b = b * (1 - a) + j.rgb[2] * a;
     }
+  }
+  if (p >= 0 && G.eclat[k] > G.temps) {
+    const a = 0.55 * (G.eclat[k] - G.temps) / 0.7, c = G.eclatType[k] === 1 ? [255, 255, 235] : [255, 70, 70];
+    r = r * (1 - a) + c[0] * a; g = g * (1 - a) + c[1] * a; b = b * (1 - a) + c[2] * a;
   }
   const irr = G.irr[k];
   if (irr) { const a = irr / 255 * 0.65; r = r * (1 - a) + 92 * a; g = g * (1 - a) + 118 * a; b = b * (1 - a) + 52 * a; }
@@ -1834,6 +1898,26 @@ function dessiner(horloge) {
     c.beginPath(); c.arc(sx, sy, 4 * dpr, 0, TAU); c.fillStyle = '#fff'; c.fill();
     c.beginPath(); c.arc(sx, sy, 7 * dpr, 0, TAU); c.strokeStyle = '#ff5a5f'; c.lineWidth = 2 * dpr; c.stroke();
   }
+  // capitales : une étoile (la tienne toujours, les autres quand on zoome)
+  for (const r of G.j) {
+    if (!r.vivant || r.capitale < 0 || G.own[r.capitale] !== r.id || (!r.humain && cam.s < 1.6 * dpr)) continue;
+    const [x, y] = versEcran(r.capitale % G.L + 0.5, ((r.capitale / G.L) | 0) + 0.5);
+    if (!visible(x, y, 20)) continue;
+    const R = borne(cam.s * 2.2, 6 * dpr, 13 * dpr);
+    c.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? R * 0.45 : R; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+    c.closePath(); c.fillStyle = '#ffd35a'; c.fill(); c.lineWidth = 1.6 * dpr; c.strokeStyle = rgba(r.bordRgb, 1); c.stroke();
+  }
+  // la cible désignée à tes alliés
+  if (G.cible >= 0 && G.etiquettes[G.cible] && !G.demo) {
+    const e = G.etiquettes[G.cible], [x, y] = versEcran(e.k % G.L + 0.5, ((e.k / G.L) | 0) + 0.5);
+    const R = Math.max(18 * dpr, Math.min(70 * dpr, e.d * cam.s * 0.9)), a = horloge * 1.2;
+    c.save(); c.translate(x, y); c.rotate(a);
+    c.strokeStyle = 'rgba(255,90,95,.95)'; c.lineWidth = 2.5 * dpr;
+    c.beginPath(); c.arc(0, 0, R, 0, TAU); c.stroke();
+    for (let i = 0; i < 4; i++) { c.rotate(Math.PI / 2); c.beginPath(); c.moveTo(R - 7 * dpr, 0); c.lineTo(R + 9 * dpr, 0); c.stroke(); }
+    c.restore();
+  }
   // noms et troupes
   c.lineJoin = 'round';
   for (const r of G.j) {
@@ -2088,6 +2172,21 @@ function majInterface() {
       el('small', { texte: court(r.troupes) })
     ])));
   }
+  const m = MISSIONS[G.mission], montrerMission = jeu && moi.vivant && moi.place && (!G.fini || G.libre);
+  $('mission').hidden = !montrerMission;
+  if (montrerMission) {
+    if (m) {
+      const v = Math.min(m.but, m.val(moi));
+      ecrire('mNum', 'Mission ' + (G.mission + 1) + '/' + MISSIONS.length);
+      ecrire('mTxt', m.txt);
+      ecrire('mOr', '+' + court(m.or) + ' or');
+      ecrire('mProg', m.but > 1 || m.pct ? (m.pct ? pct(v) + ' / ' + pct(m.but) : v + ' / ' + m.but) : '');
+      $('mBarre').style.width = (v / m.but * 100) + '%';
+    } else {
+      ecrire('mNum', 'Missions'); ecrire('mTxt', 'Toutes réussies : conquiers 80 % du monde !'); ecrire('mOr', ''); ecrire('mProg', '');
+      $('mBarre').style.width = '100%';
+    }
+  }
   $('bas').hidden = G.demo;
   $('classement').hidden = G.demo;
   $('hautDroite').hidden = G.demo;
@@ -2220,6 +2319,16 @@ function ouvrirRadial(k, px, py, sousMenu) {
           actions.push({ ico: 'or', txt: 'Or', titre: 'Donner 25 % de ton or', off: moi.or < 100, fn: faire(() => { const t = moi.or * 0.25; moi.or -= t; r.or += t; changerRel(p, 0, Math.min(30, t / 100)); annonce('Tu donnes ' + fmt(t) + ' or à ' + r.nom + '.', 'or'); Son.jouer('clic'); }) });
           actions.push({ ico: 'rompre', txt: 'Rompre', rouge: true, fn: faire(() => rompre(0, p)) });
         } else actions.push({ ico: 'alliance', txt: 'Alliance', fn: faire(() => { const e = proposer(0, p); if (signaler(e, 'clic')) annonce('Tu proposes une alliance à ' + r.nom + '…', 'info'); }) });
+        if (!ami) actions.push({ ico: 'cible', txt: G.cible === p ? 'Annuler' : 'Cibler', titre: G.cible === p ? 'Ne plus désigner ' + r.nom : 'Désigner ' + r.nom + ' comme cible : tes alliés l’attaqueront', fn: faire(() => {
+          if (G.cible === p) { G.cible = -1; annonce('Tu ne désignes plus de cible.', 'info'); }
+          else {
+            G.cible = p;
+            const n = G.j.filter((o) => o.vivant && allies(0, o.id)).length;
+            annonce('Cible désignée : ' + r.nom + (n ? '. Tes ' + n + ' allié' + (n > 1 ? 's vont' : ' va') + ' l’attaquer dès qu’ils le pourront.' : '. Fais-toi des alliés pour qu’ils t’aident !'), 'info');
+            for (const o of G.j) if (o.vivant && allies(0, o.id)) emoji(o.id, hasardDe(['🫡', '👍', '⚔️']), G.rnd(), true);
+          }
+          Son.jouer('clic');
+        }) });
         actions.push({ ico: 'emoji', txt: 'Émoji', titre: 'Envoyer un émoji à ' + r.nom, fn: () => ouvrirRadial(k, px, py, 'emoji') });
       }
       if (G.opts.bombes && moi.nb.silo) for (const a of ['bombeA', 'bombeH']) {

@@ -445,7 +445,7 @@ chiffres: [
 { auto: "lignes", lbl: "lignes de code" }
 ],
 jeu: {
-src: "../front-mondial/index.html?v=5",
+src: "../front-mondial/index.html?v=6",
 ratio: 1.6,
 commandes: [
 { t: ["Clic"], a: "s'étendre / attaquer" },
@@ -466,6 +466,7 @@ etapes: [
 { titre: "La mer", texte: "Les bateaux de transport partent de la côte la plus proche, les navires de commerce relient les ports d'une même mer, et les navires de guerre patrouillent et coulent les bateaux ennemis. Leurs routes sont calculées avec l'algorithme A* sur les cases d'eau, avec un tas binaire et un cache des routes." },
 { titre: "La diplomatie", texte: "Chaque pays a des sympathies de départ envers les autres. Les attaques, les bombes et les trahisons font baisser ces relations, les alliances et les dons les font monter. Les pays proposent et acceptent des alliances, et peuvent trahir en difficulté Difficile." },
 { titre: "Fronts, émojis et fin de partie", texte: "Chaque attaque affiche sur la carte une étiquette avec ses troupes, là où le front avance (les tiennes, celles contre toi, et toutes quand on zoome). Comme dans OpenFront, les pays réagissent avec des émojis (colère quand on les attaque, poignée de main pour une alliance, poignard quand ils trahissent), et on peut leur en envoyer pour changer un peu ce qu'ils pensent de nous. Après 4 minutes, l'ordinateur devient de plus en plus offensif pour que la partie ne s'enlise pas, et l'écran de fin trace la courbe de ta part des terres face au pays en tête." },
+{ titre: "Missions, capitales et cibles", texte: "Douze missions guident la partie (construire sa première ville, signer une alliance, rayer une nation, devenir 1er…) et rapportent de l'or. Chaque pays a une capitale marquée d'une étoile : la perdre coûte un quart de ses troupes. On peut aussi désigner une cible à ses alliés, qui l'attaquent en priorité, et les cases qu'on gagne ou qu'on perd scintillent un instant." },
 { titre: "Le rendu", texte: "La carte est une image de la taille de la grille : seules les cases qui changent sont repeintes. Les noms sont placés au point le plus éloigné des frontières de chaque pays (une carte des distances recalculée chaque seconde), et leur taille suit la place disponible, comme dans OpenFront." }
 ],
 extraits: [
