@@ -80,6 +80,11 @@ const MICRO_NOMS = ['République du Wi-Fi', 'Principauté du Télétravail', 'Em
   'Émirat du Wifi gratuit', 'Ordre des Développeurs', 'République du Recyclage', 'Confédération du Drive', 'Hameau du Hashtag',
   'Sultanat du Smartphone', 'Atoll des Abonnés', 'Bourg des Bobos', 'Cité du Coworking', 'Seigneurie du Sans-gluten',
   'Plateau de la Fibre', 'Vallée des Vlogueurs', 'Contrée des Codes promo', 'Enclave des Écouteurs'];
+// Les bots : de toutes petites bandes très faibles qui remplissent les terres vides (comme dans OpenFront)
+const BOT_DEBUT = ['Clan', 'Tribu', 'Bande', 'Coloc', 'Squad', 'Commune', 'Collectif', 'Club', 'Amicale', 'Gang'];
+const BOT_FIN = ['des Pigeons', 'du Lundi', 'des Chaussettes', 'de la Sieste', 'du Wi-Fi lent', 'des Trottinettes', 'du Kebab', 'des Mèmes',
+  'de la Batterie à 1 %', 'des Bouchons', 'du Micro-ondes', 'des Raviolis', 'du Bus en retard', 'des Tongs', 'du Canapé', 'des Notifs',
+  'de la Pizza froide', 'des Câbles USB', 'du Réveil', 'des Selfies', 'du Goûter', 'des Mots de passe', 'du Frigo vide', 'des Lunettes'];
 const COULEURS = ['#e63946', '#3a86ff', '#2ec4b6', '#ff9f1c', '#8338ec', '#06d6a0', '#ff006e', '#8ac926',
   '#fb5607', '#4361ee', '#f72585', '#00b4d8', '#ffbe0b', '#7209b7', '#43aa8b', '#f94144',
   '#577590', '#f3722c', '#90be6d', '#4d908e', '#c77dff', '#ef476f', '#118ab2', '#e9c46a',
@@ -88,19 +93,19 @@ const COULEURS = ['#e63946', '#3a86ff', '#2ec4b6', '#ff9f1c', '#8338ec', '#06d6a
 const COULEURS_JOUEUR = ['#3a86ff', '#e63946', '#06d6a0', '#ff9f1c', '#8338ec', '#ff006e', '#00b4d8', '#ffbe0b', '#f72585', '#8ac926', '#ffffff', '#fb5607'];
 
 const DIFFICULTES = {
-  facile: { nom: 'Facile', info: '18 pays et 14 micro-États, calmes', nations: 18, micros: 14, croissance: 0.85, or: 0.85, agress: 0.6, reflexion: 2.4, repit: 1.2, surJoueur: 1, treve: 90, bombes: false, tempsBombe: 1e9, chanceBombe: 0, trahison: 0 },
-  normal: { nom: 'Normal', info: '32 pays et 24 micro-États', nations: 32, micros: 24, croissance: 1, or: 1, agress: 1, reflexion: 1.7, repit: 0.6, surJoueur: 2, treve: 60, bombes: true, tempsBombe: 600, chanceBombe: 0.06, trahison: 0.004 },
-  difficile: { nom: 'Difficile', info: 'Tous les pays, plus agressifs, trahisons', nations: 60, micros: 32, croissance: 1.12, or: 1.15, agress: 1.4, reflexion: 1.15, repit: 0.15, surJoueur: 3, treve: 45, bombes: true, tempsBombe: 360, chanceBombe: 0.12, trahison: 0.012 }
+  facile: { nom: 'Facile', info: '18 pays, 14 micro-États et 30 bots, calmes', nations: 18, micros: 14, bots: 30, croissance: 0.85, or: 0.85, agress: 0.6, reflexion: 2.4, repit: 1.2, surJoueur: 1, treve: 90, bombes: false, tempsBombe: 1e9, chanceBombe: 0, trahison: 0 },
+  normal: { nom: 'Normal', info: '32 pays, 24 micro-États et 45 bots', nations: 32, micros: 24, bots: 45, croissance: 1, or: 1, agress: 1, reflexion: 1.7, repit: 0.6, surJoueur: 2, treve: 60, bombes: true, tempsBombe: 600, chanceBombe: 0.06, trahison: 0.004 },
+  difficile: { nom: 'Difficile', info: 'Tous les pays, 60 bots, plus agressifs, trahisons', nations: 60, micros: 32, bots: 60, croissance: 1.12, or: 1.15, agress: 1.4, reflexion: 1.15, repit: 0.15, surJoueur: 3, treve: 45, bombes: true, tempsBombe: 360, chanceBombe: 0.12, trahison: 0.012 }
 };
 
 // ==================== BÂTIMENTS ET ARMES ====================
 const OBJETS = {
-  ville: { nom: 'Ville', touche: '1', prix: 1000, hausse: 1.45, plafond: 40, info: '+25 000 troupes maximum.' },
+  ville: { nom: 'Ville', touche: '1', prix: 1000, hausse: 1.45, plafond: 40, info: '+25 000 troupes maximum par niveau.' },
   port: { nom: 'Port', touche: '2', prix: 900, hausse: 1.45, plafond: 25, info: 'Sur la côte : envoie des navires de commerce (de l’or pour les deux pays) et construit les navires de guerre.' },
-  base: { nom: 'Base militaire', court: 'Base', touche: '3', prix: 450, hausse: 1.25, plafond: 20, info: 'Triple le coût des attaques et les ralentit fortement à moins de 14 cases.' },
-  data: { nom: 'Centre de données', court: 'Data center', touche: '4', prix: 1200, hausse: 1.45, plafond: 30, info: '+20 or par seconde.' },
-  silo: { nom: 'Silo à missiles', court: 'Silo', touche: '5', prix: 4000, hausse: 1.6, plafond: 10, info: 'Permet de lancer des bombes A et H (une toutes les 20 s par silo).' },
-  sam: { nom: 'Défense antimissile', court: 'Antimissile', touche: '6', prix: 2500, hausse: 1.5, plafond: 12, info: 'Intercepte les bombes qui visent une zone à moins de 26 cases (une toutes les 12 s).' },
+  base: { nom: 'Base militaire', court: 'Base', touche: '3', prix: 450, hausse: 1.25, plafond: 20, info: 'Triple le coût des attaques et les ralentit fortement à moins de 14 cases (plus fort et plus large à chaque niveau).' },
+  data: { nom: 'Centre de données', court: 'Data center', touche: '4', prix: 1200, hausse: 1.45, plafond: 30, info: '+20 or par seconde par niveau.' },
+  silo: { nom: 'Silo à missiles', court: 'Silo', touche: '5', prix: 4000, hausse: 1.6, plafond: 10, info: 'Permet de lancer des bombes A et H (une toutes les 20 s par silo, plus vite à chaque niveau).' },
+  sam: { nom: 'Défense antimissile', court: 'Antimissile', touche: '6', prix: 2500, hausse: 1.5, plafond: 12, info: 'Intercepte les bombes qui visent une zone à moins de 26 cases (une toutes les 12 s ; portée et cadence montent avec le niveau).' },
   navire: { nom: 'Navire de guerre', court: 'Navire', touche: '7', prix: 1500, hausse: 1.25, plafond: 8, info: 'Part de ton port, patrouille et coule les bateaux ennemis.', unite: true },
   bombeA: { nom: 'Bombe A', touche: '8', prix: 5000, hausse: 1, info: 'Rase une petite zone (rayon 9).', arme: true, rayon: 9 },
   bombeH: { nom: 'Bombe H', touche: '9', prix: 15000, hausse: 1, info: 'Rase une grande zone (rayon 22).', arme: true, rayon: 22 }
@@ -108,6 +113,11 @@ const OBJETS = {
 const ORDRE = ['ville', 'port', 'base', 'data', 'silo', 'sam', 'navire', 'bombeA', 'bombeH'];
 const BATIMENTS = ['ville', 'port', 'base', 'data', 'silo', 'sam'];
 const RAYON_BASE = 14, RAYON_SAM = 26;
+const NIV_MAX = 10;                     // un bâtiment se monte jusqu'au niveau 10 en reconstruisant dessus
+const niv = (b) => (b && b.niv) || 1;
+// effets d'un niveau : plus de portée et des recharges plus courtes
+const rayonBase = (n) => RAYON_BASE + 3 * (n - 1), rayonSam = (n) => RAYON_SAM + 4 * (n - 1);
+const rechargeSilo = (n) => 20 / (1 + 0.5 * (n - 1)), rechargeSam = (n) => 12 / (1 + 0.5 * (n - 1));
 const PETIT_PAYS = 30;                  // un pays plus petit que ça tombe d'un coup face à une armée supérieure
 const PLURIELS = { ville: ['ville', 'villes'], port: ['port', 'ports'], base: ['base', 'bases'], data: ['data center', 'data centers'], silo: ['silo', 'silos'], sam: ['antimissile', 'antimissiles'] };
 
@@ -134,6 +144,11 @@ function enregistrer() { try { localStorage.setItem(CLE, JSON.stringify(sauvegar
 function hasard(graine) {
   let s = graine >>> 0 || 1;
   return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; };
+}
+function hslEnHex(h, s, l) {
+  s /= 100; l /= 100;
+  const f = (n) => { const k = (n + h / 30) % 12, c = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(c * 255).toString(16).padStart(2, '0'); };
+  return '#' + f(0) + f(8) + f(4);
 }
 const hexEnRgb = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 const rgba = (rgb, a) => 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + a + ')';
@@ -352,7 +367,7 @@ function nouvellePartie(opts) {
     stats: { conquises: 0, vaincus: 0, bateaux: 0, bombes: 0, commerce: 0, pic: 0 }, dernierAvert: {},
     emojis: [], histo: [], chronoHisto: 0, cible: -1, mission: 0, eclat: new Float32Array(N), eclatType: new Uint8Array(N), eclats: [], iEclat: 0
   };
-  const P = 1 + d.nations + d.micros;
+  const P = 1 + d.nations + d.micros + d.bots;
   G.rel = new Float32Array(P * P);
   G.aff = new Float32Array(P * P);
   G.conflit = new Float32Array(P * P).fill(-1e9);
@@ -362,11 +377,19 @@ function nouvellePartie(opts) {
   nations.forEach((n, i) => { const r = ajouterJoueur(n[0], libres[i % libres.length], 'nation'); r.origine = n[2] * G.L + n[1]; });
   const noms = MICRO_NOMS.slice().sort(() => G.rnd() - 0.5);
   for (let i = 0; i < d.micros; i++) ajouterJoueur(noms[i % noms.length], libres[(i + nations.length) % libres.length], 'micro');
+  // les bots : couleurs ternes pour qu'on les distingue des vrais pays ; ils apparaissent au début de la partie
+  const nomsBots = [];
+  for (const a of BOT_DEBUT) for (const b of BOT_FIN) nomsBots.push(a + ' ' + b);
+  nomsBots.sort(() => G.rnd() - 0.5);
+  for (let i = 0; i < d.bots; i++) {
+    const h = Math.floor(G.rnd() * 360), sat = 18 + G.rnd() * 22, lum = 42 + G.rnd() * 18;
+    ajouterJoueur(nomsBots[i % nomsBots.length], hslEnHex(h, sat, lum), 'bot');
+  }
   // chaque pays a des sympathies et des antipathies de départ
   const Pj = G.j.length;
   for (let a = 0; a < Pj; a++) for (let b = a + 1; b < Pj; b++) {
-    const micro = G.j[a].type === 'micro' || G.j[b].type === 'micro';
-    const v = (G.rnd() * 70 - 25) - (micro ? 15 : 0);
+    const micro = G.j[a].type === 'micro' || G.j[b].type === 'micro', bot = G.j[a].type === 'bot' || G.j[b].type === 'bot';
+    const v = (G.rnd() * 70 - 25) - (micro ? 15 : 0) - (bot ? 30 : 0);
     G.aff[a * Pj + b] = v + G.rnd() * 10; G.aff[b * Pj + a] = v + G.rnd() * 10;
   }
   G.rel.set(G.aff);
@@ -443,8 +466,8 @@ function donnerCase(k, id) {
   if (id >= 0) { const r = G.j[id]; r.cases++; r.valeur += v; r.sx += x; r.sy += y; }
   const b = G.bat.get(k);
   if (b) {
-    if (ancien >= 0) G.j[ancien].nb[b.type]--;
-    if (id >= 0) { G.j[id].nb[b.type]++; b.recharge = Math.max(b.recharge, 8); }
+    if (ancien >= 0) G.j[ancien].nb[b.type] -= niv(b);
+    if (id >= 0) { G.j[id].nb[b.type] += niv(b); b.recharge = Math.max(b.recharge, 8); }
     else G.bat.delete(k);
   }
   // les cases que tu gagnes (ou perds) scintillent un instant
@@ -470,7 +493,7 @@ const MISSIONS = [
   { txt: 'Construis un centre de données', or: 900, val: (m) => m.nb.data, but: 1 },
   { txt: 'Raye une nation de la carte', or: 1500, val: () => G.stats.vaincus, but: 1 },
   { txt: 'Atteins 5 % des terres', or: 2000, val: (m) => m.cases / G.carte.terres, but: 0.05, pct: true },
-  { txt: 'Possède 3 villes', or: 2500, val: (m) => m.nb.ville, but: 3 },
+  { txt: 'Atteins 3 niveaux de ville (nouvelles villes ou améliorations)', or: 2500, val: (m) => m.nb.ville, but: 3 },
   { txt: 'Raye 3 nations de la carte', or: 4000, val: () => G.stats.vaincus, but: 3 },
   { txt: 'Atteins 15 % des terres', or: 6000, val: (m) => m.cases / G.carte.terres, but: 0.15, pct: true },
   { txt: 'Deviens 1er du classement', or: 8000, val: (m) => rang(m) === 0 ? 1 : 0, but: 1 },
@@ -497,7 +520,7 @@ function capitaleTombee(a, parId) {
   const e = G.etiquettes[a.id];
   a.capitale = e && G.own[e.k] === a.id ? e.k : trouverCase(a, null);
   const par = parId >= 0 ? G.j[parId] : null;
-  if (G.demo || (a.cases < 25 && !a.humain)) return; // un pays presque rayé : pas la peine d'en faire une annonce
+  if (G.demo || a.type === 'bot' || (a.cases < 25 && !a.humain)) return; // un pays presque rayé : pas la peine d'en faire une annonce
   if (a.humain) { annonce('Ta capitale est tombée' + (par ? ' aux mains de ' + par.nom : '') + ' ! Tu perds un quart de tes troupes.', 'mal', true); Son.jouer('alerte'); }
   else if (par && par.humain) { annonce('Tu as pris la capitale de ' + a.nom + ' : ses troupes s’effondrent !', 'bon'); emoji(a.id, hasardDe(['😱', '😭', '🏳️']), 0, true); Son.jouer('victoireCourte'); }
   if (a.capitale >= 0) effet(a.capitale, a.rgb, 1);
@@ -505,7 +528,7 @@ function capitaleTombee(a, parId) {
 
 // ==================== NAISSANCE DES NATIONS ====================
 function fonder(r, centre) {
-  const L = G.L, cx = centre % L, cy = (centre - cx) / L, R = 4;
+  const L = G.L, cx = centre % L, cy = (centre - cx) / L, R = r.type === 'bot' ? 2 : 4;
   for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
     if (dx * dx + dy * dy > R * R + 2) continue;
     const x = cx + dx, y = cy + dy;
@@ -515,14 +538,17 @@ function fonder(r, centre) {
   }
   r.capitale = centre;
   r.place = true;
+  if (r.humain) { r.casesDepart = []; for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const x = cx + dx, y = cy + dy; if (x >= 0 && y >= 0 && x < L && y < G.H && G.own[y * L + x] === r.id) r.casesDepart.push(y * L + x); } }
   r.vivant = true;
-  r.troupes = r.humain ? 6000 : 5000;
-  r.or = 250;
+  r.troupes = r.humain ? 6000 : r.type === 'bot' ? 1200 : 5000;
+  r.or = r.type === 'bot' ? 0 : 250;
   r.max = maxTroupes(r);
 }
 function defaire(r) {
   r.place = false; // d'abord : sinon, en retirant sa dernière case, la nation est considérée comme « tombée »
-  for (let k = 0; k < G.N; k++) if (G.own[k] === r.id) donnerCase(k, -1);
+  const l = r.casesDepart || [];
+  for (const k of l) if (G.own[k] === r.id) donnerCase(k, -1);
+  if (r.cases > 0) for (let k = 0; k < G.N; k++) if (G.own[k] === r.id) donnerCase(k, -1);
   r.vivant = true;
   r.capitale = -1;
 }
@@ -564,6 +590,9 @@ function placerJoueur(k) {
   const moi = G.j[0];
   if (moi.place) defaire(moi);
   fonder(moi, k);
+  // le nom et le repère « TOI » suivent tout de suite (sans attendre le recalcul des étiquettes)
+  G.etiquettes[0] = { k, d: 4 };
+  etiquettesAJour = true;
   return '';
 }
 
@@ -575,17 +604,31 @@ function commencer() {
     if (k >= 0) { fonder(moi, k); viserCase(k, 3); voirMoiJusque = horloge + 4; annonce('Ta capitale a été posée pour toi : la voici (repère « TOI »).', 'info'); }
   }
   if (G.demo) { moi.vivant = false; moi.place = false; }
+  placerBots();
   G.phase = 'jeu';
   if (!G.demo) {
-    annonce('La partie commence : ' + (G.j.filter((r) => r.vivant && r.place).length - 1) + ' nations face à toi sur ' + G.carte.nom.replace(/^L[ae’]\s?/, (s) => s.toLowerCase()) + '.', 'info');
+    annonce('La partie commence : ' + (G.j.filter((r) => r.vivant && r.place && r.type !== 'bot').length - 1) + ' nations face à toi (et ' + G.j.filter((r) => r.place && r.type === 'bot').length + ' petits bots) sur ' + G.carte.nom.replace(/^L[ae’]\s?/, (s) => s.toLowerCase()) + '.', 'info');
     annonce('Trêve de ' + G.diff.treve + ' s : personne ne peut encore attaquer une nation. Étends-toi vite !', 'or');
     Son.jouer('debut');
   }
 }
 
+// Les bots se posent dans les terres encore vides, loin des capitales (et surtout pas sur toi)
+function placerBots() {
+  const bots = G.j.filter((r) => r.type === 'bot' && !r.place);
+  if (!bots.length) return;
+  const ecart = Math.max(6, Math.round(Math.sqrt(G.carte.terres / (G.j.length * 4))));
+  for (const r of bots) {
+    let k = caseDeDepart(ecart);
+    if (k < 0) k = caseDeDepart(ecart * 0.6);
+    if (k >= 0) fonder(r, k); else r.vivant = false;
+  }
+  etiquettesAJour = true;
+}
+
 // ==================== ÉCONOMIE ====================
-const maxTroupes = (r) => Math.round(6000 + 950 * Math.pow(Math.max(0, r.valeur), 0.6) + 25000 * r.nb.ville);
-const multBot = (r, cle) => r.humain ? 1 : r.type === 'micro' ? G.diff[cle] * 0.8 : G.diff[cle];
+const maxTroupes = (r) => Math.round((6000 + 950 * Math.pow(Math.max(0, r.valeur), 0.6) + 25000 * r.nb.ville) * (r.type === 'bot' ? 0.35 : 1));
+const multBot = (r, cle) => r.humain ? 1 : r.type === 'bot' ? (cle === 'or' ? 0.2 : 0.45) : r.type === 'micro' ? G.diff[cle] * 0.8 : G.diff[cle];
 function croissance(r) {
   if (r.troupes >= r.max) return -(r.troupes - r.max) * 0.03;
   return (40 + 0.95 * Math.pow(r.troupes, 0.72)) * (1 - r.troupes / r.max) * multBot(r, 'croissance');
@@ -641,6 +684,7 @@ function accepte(b, a) {
   const B = G.j[b], A = G.j[a];
   if (!B.vivant || !A.vivant || allies(a, b)) return false;
   if (enConflit(a, b, 60) || traitre(A)) return false;
+  if (B.type === 'bot') return false;
   if (B.type === 'micro') return G.rnd() < 0.4;
   const ennemiCommun = G.j.some((e) => e.vivant && e.id !== a && e.id !== b && hostile(b, e.id) && hostile(a, e.id));
   const plusFort = A.cases > B.cases * 3 && A.cases > 300;
@@ -713,7 +757,7 @@ function emojiPourTous(i) {
 const hasardDe = (l) => l[Math.floor(G.rnd() * l.length)];
 function emoji(id, txt, delai, force) {
   const r = G.j[id];
-  if (!r || !r.vivant || G.demo) return;
+  if (!r || !r.vivant || G.demo || r.type === 'bot') return;
   if (!force && G.temps - r.dernierEmoji < 5) return;
   r.dernierEmoji = G.temps;
   G.emojis = G.emojis.filter((e) => e.id !== id || e.debut > G.temps + (delai || 0));
@@ -789,8 +833,9 @@ function protection(k, id) {
   const r = G.j[id];
   const f = traitre(r) ? 0.6 : 1;
   if (!r.nb.base) return f;
-  for (const kb of basesDe(id)) if (dist2(kb, k) <= RAYON_BASE * RAYON_BASE) return f * 3;
-  return f;
+  let m = 1;
+  for (const kb of basesDe(id)) { const n = niv(G.bat.get(kb)), R = rayonBase(n); if (dist2(kb, k) <= R * R) m = Math.max(m, 2 + n); }
+  return f * m;
 }
 
 function avancerAttaques() {
@@ -888,6 +933,7 @@ function eliminer(r, parId) {
   if (par) par.or += r.or * 0.6;
   r.or = 0;
   if (G.demo) return;
+  if (r.type === 'bot') { if (par && par.humain) Son.jouer('clic'); return; }
   if (par && par.humain) { G.stats.vaincus++; Son.jouer('victoireCourte'); }
   if (r.humain) { annonce('Ta nation est tombée…', 'mal'); finPartie(false); }
   else {
@@ -1078,7 +1124,7 @@ function commerce(dt) {
     if (b.type !== 'port') continue;
     b.prochain = (b.prochain === undefined ? 4 + G.rnd() * 10 : b.prochain) - dt;
     if (b.prochain > 0) continue;
-    b.prochain = 10 + G.rnd() * 12;
+    b.prochain = (10 + G.rnd() * 12) / (1 + 0.6 * (niv(b) - 1));
     const j = G.own[k];
     if (j < 0) continue;
     const mer = merDe(k), ports = [];
@@ -1197,7 +1243,7 @@ function lancerBombe(r, type, k) {
   const s = siloPret(r, k);
   if (s < 0) return 'Tes silos se rechargent.';
   r.or -= prix;
-  G.bat.get(s).recharge = 20;
+  { const bs = G.bat.get(s); bs.recharge = bs.rmax = rechargeSilo(niv(bs)); }
   const [x0, y0] = xy(s), [x1, y1] = xy(k), d = Math.hypot(x1 - x0, y1 - y0);
   G.unites.push({ type: 'bombe', j: r.id, arme: type, x0, y0, x1, y1, t: 0, duree: Math.max(4, 2 + d / 40), cible: k, teste: false });
   const p = G.own[k];
@@ -1224,8 +1270,8 @@ function avancerBombe(u, dt) {
       const o = G.own[kb];
       if (o < 0 || o === u.j || allies(o, u.j)) continue;
       if (o !== p && !allies(o, p)) continue;
-      if (dist2(kb, u.cible) > RAYON_SAM * RAYON_SAM) continue;
-      b.recharge = 12;
+      if (dist2(kb, u.cible) > rayonSam(niv(b)) ** 2) continue;
+      b.recharge = b.rmax = rechargeSam(niv(b));
       u.mort = true;
       const f = u.t / u.duree, [px, py] = posBombe(u, f);
       G.effets.push({ type: 'interception', x: px, y: py, xs: kb % G.L, ys: (kb / G.L) | 0, vie: 0.9, max: 0.9 });
@@ -1256,7 +1302,7 @@ function exploser(u) {
     if (d > 0.72 && G.rnd() > 0.55) continue;
     const p = G.own[k];
     const b = G.bat.get(k);
-    if (b) { if (p >= 0) G.j[p].nb[b.type]--; G.bat.delete(k); }
+    if (b) { if (p >= 0) G.j[p].nb[b.type] -= niv(b); G.bat.delete(k); }
     if (p >= 0) { pertes.set(p, (pertes.get(p) || 0) + 1); donnerCase(k, -1); }
     const v = Math.round(255 * (1 - d * 0.55));
     if (G.irr[k] < v) { if (!G.irr[k]) G.irrListe.push(k); G.irr[k] = v; salir(k); }
@@ -1284,24 +1330,41 @@ function prixDe(r, type) {
   if (o.arme) return o.prix;
   return Math.round(o.prix * Math.min(o.plafond, Math.pow(o.hausse, r.nb[type])) / 50) * 50;
 }
-function peutBatir(r, type, k) {
-  if (k < 0 || !G.ter[k] || G.own[k] !== r.id) return 'Choisis une case de ton territoire.';
-  if (G.bat.has(k)) return 'Il y a déjà un bâtiment ici.';
-  if (type === 'port' && !G.carte.cote[k]) return 'Un port doit être sur la côte.';
-  for (const kb of G.bat.keys()) if (dist2(kb, k) <= 9) return 'Trop près d’un autre bâtiment.';
-  if (type === 'silo' && !G.opts.bombes) return 'Les armes nucléaires sont désactivées.';
-  if (r.or < prixDe(r, type)) return 'Pas assez d’or.';
+// Où et comment construire : sur une case vide, ou PAR-DESSUS un bâtiment du même type pour le monter d'un niveau
+// (un clic à moins de 3 cases d'un bâtiment compte comme un clic dessus).
+function planBatir(r, type, k) {
+  if (k < 0 || !G.ter[k] || G.own[k] !== r.id) return { err: 'Choisis une case de ton territoire.' };
+  let kb = G.bat.has(k) ? k : -1, bd = 10;
+  if (kb < 0) for (const c of G.bat.keys()) { const d = dist2(c, k); if (d <= 9 && d < bd) { bd = d; kb = c; } }
+  if (kb >= 0) {
+    const b = G.bat.get(kb);
+    if (b.type !== type || G.own[kb] !== r.id) return { err: b.type !== type ? 'Il y a déjà ' + (b.type === 'ville' || b.type === 'base' ? 'une ' : 'un ') + (OBJETS[b.type].court || OBJETS[b.type].nom).toLowerCase() + ' ici : choisis le même type pour l’améliorer.' : 'Trop près d’un autre bâtiment.', k: kb };
+    if (niv(b) >= NIV_MAX) return { err: (OBJETS[type].court || OBJETS[type].nom) + ' déjà au niveau maximum (' + NIV_MAX + ').', k: kb };
+    if (r.or < prixDe(r, type)) return { err: 'Pas assez d’or pour le niveau ' + (niv(b) + 1) + '.', k: kb, amelio: true };
+    return { err: '', k: kb, amelio: true, niv: niv(b) + 1 };
+  }
+  if (type === 'port' && !G.carte.cote[k]) return { err: 'Un port doit être sur la côte.' };
+  if (type === 'silo' && !G.opts.bombes) return { err: 'Les armes nucléaires sont désactivées.' };
+  if (r.or < prixDe(r, type)) return { err: 'Pas assez d’or.' };
+  return { err: '', k, amelio: false, niv: 1 };
+}
+const peutBatir = (r, type, k) => planBatir(r, type, k).err;
+function batir(r, type, k) {
+  const p = planBatir(r, type, k);
+  if (p.err) return p.err;
+  r.or -= prixDe(r, type);
+  if (p.amelio) { G.bat.get(p.k).niv = p.niv; }
+  else G.bat.set(p.k, { type, recharge: 0, niv: 1 });
+  r.nb[type]++;
+  salir(p.k);
+  if (r.humain) { Son.jouer('construire'); effet(p.k, p.amelio ? [255, 207, 74] : [255, 255, 255], p.amelio ? 0.9 : 0.6); G.dernierBati = p; }
   return '';
 }
-function batir(r, type, k) {
-  const err = peutBatir(r, type, k);
-  if (err) return err;
-  r.or -= prixDe(r, type);
-  G.bat.set(k, { type, recharge: 0 });
-  r.nb[type]++;
-  salir(k);
-  if (r.humain) { Son.jouer('construire'); effet(k, [255, 255, 255], 0.6); }
-  return '';
+// Texte affiché après une construction réussie du joueur
+function texteBati(type) {
+  const p = G.dernierBati, o = OBJETS[type];
+  if (p && p.amelio) return (o.court || o.nom) + ' améliorée au niveau ' + p.niv + ' !';
+  return o.nom + ' construit' + (type === 'ville' || type === 'base' ? 'e' : '') + '. Reconstruis dessus pour la monter de niveau.';
 }
 
 // ==================== TERRES ENCERCLÉES ====================
@@ -1396,6 +1459,12 @@ function construireIA(r, contacts) {
       if (ok && libreDeBatiments(c)) { k = c; break; }
     }
   } else k = trouverCase(r, (c) => G.dBord[c] >= 3 && libreDeBatiments(c));
+  // pas de place (ou une chance sur trois) : monter de niveau un bâtiment du même type
+  if ((k < 0 || G.rnd() < 0.33) && type !== 'port' && type !== 'base') {
+    let best = -1, bn = NIV_MAX;
+    for (const [kb, b] of G.bat) if (b.type === type && G.own[kb] === r.id && niv(b) < bn) { bn = niv(b); best = kb; }
+    if (best >= 0) k = best;
+  }
   if (k >= 0) batir(r, type, k);
 }
 
@@ -1417,7 +1486,23 @@ function bombeIA(r) {
   if (k >= 0 && siloPret(r, k) >= 0) lancerBombe(r, arme, k);
 }
 
+// Un bot ne fait presque rien : il grignote les terres libres et, rarement, se chamaille avec un autre bot.
+// Il n'attaque jamais un vrai pays.
+function penserBotNul(r) {
+  const t = r.troupes, max = r.max;
+  if (t < max * 0.3) return;
+  const contacts = contactsDe(r);
+  if (contacts.has(-1)) {
+    if (!r.attaques.some((a) => a.cible === -1)) lancerAttaque(r, -1, t * (0.12 + G.rnd() * 0.12));
+    return;
+  }
+  if (enTreve() || G.rnd() > 0.15) return;
+  const autres = [...contacts.keys()].filter((o) => o >= 0 && G.j[o].type === 'bot' && G.j[o].vivant && !r.attaques.some((a) => a.cible === o));
+  if (autres.length) lancerAttaque(r, autres[Math.floor(G.rnd() * autres.length)], t * 0.3);
+}
+
 function penserBot(r) {
+  if (r.type === 'bot') { penserBotNul(r); return; }
   const d = G.diff, max = r.max, t = r.troupes, contacts = contactsDe(r);
   // après 4 minutes, les pays deviennent de plus en plus offensifs : la partie ne s'enlise pas
   const furie = 1 + Math.min(0.8, Math.max(0, G.temps - 240) / 600);
@@ -1452,7 +1537,7 @@ function penserBot(r) {
     if (e.humain && surJoueur >= d.surJoueur && !enCours(0)) continue;
     const force = t / Math.max(1, e.troupes);
     const ordre = G.cible === id && allies(r.id, 0) ? 1.6 : 0; // le joueur a désigné cette cible à ses alliés
-    const v = ordre + force * 1.4 - rel(r.id, id) / 60 + (traitre(e) ? 0.6 : 0) + (e.type === 'micro' ? 0.5 : 0) + (e.cases <= PETIT_PAYS * 3 ? 0.4 : 0) - 0.2 * Math.min(4, e.nb.base) + Math.min(1, n / 60) * 0.3
+    const v = ordre + force * 1.4 - rel(r.id, id) / 60 + (traitre(e) ? 0.6 : 0) + (e.type === 'micro' ? 0.5 : e.type === 'bot' ? 1 : 0) + (e.cases <= PETIT_PAYS * 3 ? 0.4 : 0) - 0.2 * Math.min(4, e.nb.base) + Math.min(1, n / 60) * 0.3
       - (e.humain ? d.repit : 0) + G.rnd() * 0.5;
     if (v > note) { note = v; meilleur = e; }
   }
@@ -1482,7 +1567,7 @@ function penserBots(dt) {
   for (const r of G.j) {
     if (r.humain || !r.vivant || !r.place) continue;
     if ((r.reflexion -= dt) > 0) continue;
-    r.reflexion = G.diff.reflexion * (r.type === 'micro' ? 1.5 : 1) * (0.6 + G.rnd() * 0.8);
+    r.reflexion = G.diff.reflexion * (r.type === 'bot' ? 2.5 : r.type === 'micro' ? 1.5 : 1) * (0.6 + G.rnd() * 0.8);
     penserBot(r);
   }
 }
@@ -1571,7 +1656,7 @@ function radiations() {
 function verifierFin() {
   if (G.demo || G.fini || G.libre) return;
   const moi = G.j[0];
-  const autres = G.j.filter((r) => r.vivant && r.place && !r.humain);
+  const autres = G.j.filter((r) => r.vivant && r.place && !r.humain && r.type !== 'bot');
   if (moi.vivant && (moi.cases >= G.carte.terres * VICTOIRE || !autres.length)) { finPartie(true); return; }
   const chef = autres.find((r) => r.cases >= G.carte.terres * VICTOIRE);
   if (chef) { annonce(chef.nom + ' contrôle désormais ' + pct(chef.cases / G.carte.terres) + ' des terres.', 'mal', true); finPartie(false, chef); }
@@ -1875,8 +1960,17 @@ function dessiner(horloge) {
     const img = pastille(b.type, G.j[p].rgb, montrerTout ? tB : tB * 0.8);
     c.drawImage(img, x - img.width / 2, y - img.height / 2);
     if (b.recharge > 0 && (b.type === 'silo' || b.type === 'sam')) {
-      c.beginPath(); c.arc(x, y, img.width / 2, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - b.recharge / (b.type === 'silo' ? 20 : 12)));
+      c.beginPath(); c.arc(x, y, img.width / 2, -Math.PI / 2, -Math.PI / 2 + TAU * borne(1 - b.recharge / (b.rmax || (b.type === 'silo' ? 20 : 12)), 0, 1));
       c.strokeStyle = 'rgba(255,207,74,.9)'; c.lineWidth = 2 * dpr; c.stroke();
+    }
+    // niveau : une pastille dorée en bas à droite à partir du niveau 2
+    const n = niv(b);
+    if (n > 1) {
+      const rr = Math.max(6 * dpr, img.width * 0.26), bx = x + img.width * 0.36, by = y + img.height * 0.36;
+      c.beginPath(); c.arc(bx, by, rr, 0, TAU); c.fillStyle = '#ffcf4a'; c.fill();
+      c.lineWidth = 1.2 * dpr; c.strokeStyle = '#10202f'; c.stroke();
+      c.fillStyle = '#10202f'; c.font = '800 ' + Math.round(rr * 1.3) + 'px ' + POLICE; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(String(n), bx, by + dpr * 0.5);
     }
   }
   // unités
@@ -2076,7 +2170,8 @@ function dessiner(horloge) {
   }
   // aides au survol
   if (G.survol >= 0 && !G.demo) {
-    const k = G.survol, [x, y] = versEcran(k % G.L + 0.5, ((k / G.L) | 0) + 0.5);
+    const k = G.survol;
+    let [x, y] = versEcran(k % G.L + 0.5, ((k / G.L) | 0) + 0.5);
     if (G.phase === 'depart') {
       c.beginPath(); c.arc(x, y, 4.5 * cam.s, 0, TAU);
       const ok = G.ter[k] && (G.own[k] < 0 || G.own[k] === 0);
@@ -2086,7 +2181,22 @@ function dessiner(horloge) {
       const o = OBJETS[G.mode];
       let ok = true, R = 0;
       if (o.arme) { R = o.rayon; ok = G.j[0].nb.silo > 0 && G.j[0].or >= o.prix; }
-      else if (!o.unite) { ok = !peutBatir(G.j[0], G.mode, k); R = G.mode === 'base' ? RAYON_BASE : G.mode === 'sam' ? RAYON_SAM : 0; }
+      else if (!o.unite) {
+        const pl = planBatir(G.j[0], G.mode, k);
+        ok = !pl.err;
+        const nv = pl.niv || 1;
+        R = G.mode === 'base' ? rayonBase(nv) : G.mode === 'sam' ? rayonSam(nv) : 0;
+        if (pl.amelio && pl.k >= 0) {
+          // on montre le bâtiment qui va monter de niveau
+          [x, y] = versEcran(pl.k % G.L + 0.5, ((pl.k / G.L) | 0) + 0.5);
+          c.font = '800 ' + Math.round(13 * dpr) + 'px ' + POLICE; c.textAlign = 'center'; c.textBaseline = 'middle';
+          const txt = ok ? '▲ Niveau ' + pl.niv : pl.err.startsWith('Pas assez') ? 'Niveau ' + (niv(G.bat.get(pl.k)) + 1) + ' : pas assez d’or' : 'Niveau max';
+          const w = c.measureText(txt).width + 12 * dpr, h = 20 * dpr, by = y - 34 * dpr;
+          c.beginPath(); if (c.roundRect) c.roundRect(x - w / 2, by, w, h, 6 * dpr); else c.rect(x - w / 2, by, w, h);
+          c.fillStyle = ok ? 'rgba(255,207,74,.95)' : 'rgba(255,90,95,.9)'; c.fill();
+          c.fillStyle = '#10202f'; c.fillText(txt, x, by + h / 2 + dpr);
+        }
+      }
       c.beginPath(); c.arc(x, y, Math.max(7 * dpr, cam.s * 1.5), 0, TAU);
       c.strokeStyle = ok ? '#35d68f' : '#ff5a5f'; c.lineWidth = 2.5 * dpr; c.stroke();
       if (R) {
@@ -2265,7 +2375,7 @@ function majInterface() {
   }
   // classement
   const vivants = G.j.filter((r) => r.vivant && r.place).sort((a, b) => b.cases - a.cases);
-  const top = toutClassement ? vivants : vivants.slice(0, 10);
+  const top = toutClassement ? vivants : vivants.filter((r) => r.type !== 'bot').slice(0, 10);
   if (!top.includes(moi) && moi.vivant && moi.place) top.push(moi);
   const cle = top.map((r) => r.id + ':' + Math.round(r.cases / G.carte.terres * 1000) + ':' + court(r.troupes) + ':' + allies(0, r.id)).join('|');
   if (cle !== cleClassement) {
@@ -2323,9 +2433,9 @@ function majFiche() {
       '<dt>Troupes</dt><dd>' + court(r.troupes) + ' / ' + court(r.max) + '</dd>' +
       '<dt>Territoire</dt><dd>' + pct(r.cases / G.carte.terres) + ' · ' + rangTxt(r) + '</dd>' +
       '<dt>Or</dt><dd>' + court(r.or) + '</dd>' +
-      '<dt>Bâtiments</dt><dd>' + (BATIMENTS.map((t) => r.nb[t] ? r.nb[t] + ' ' + PLURIELS[t][r.nb[t] > 1 ? 1 : 0] : '').filter(Boolean).join(', ') || 'aucun') + '</dd>' +
+      (r.type === 'bot' ? '<dt>Type</dt><dd>Bot (très faible)</dd>' : '<dt>Bâtiments</dt><dd>' + (BATIMENTS.map((t) => r.nb[t] ? r.nb[t] + ' niv. de ' + PLURIELS[t][0] : '').filter(Boolean).join(', ') || 'aucun') + '</dd>') +
       (al.length ? '<dt>Alliés</dt><dd>' + echapper(al.slice(0, 3).join(', ') + (al.length > 3 ? '…' : '')) + '</dd>' : '') +
-      '<dt>Terrain</dt><dd>' + nomTerrain(G.ter[k]) + (b ? ' · ' + OBJETS[b.type].nom : '') + '</dd></dl>';
+      '<dt>Terrain</dt><dd>' + nomTerrain(G.ter[k]) + (b ? ' · ' + (OBJETS[b.type].court || OBJETS[b.type].nom) + ' niv. ' + niv(b) : '') + '</dd></dl>';
   }
   html('fiche', contenu);
   f.hidden = false;
@@ -2368,7 +2478,7 @@ function agir(k) {
   if (G.mode) {
     const o = OBJETS[G.mode];
     const err = o.arme ? lancerBombe(moi, G.mode, G.ter[k] ? k : -1) : batir(moi, G.mode, k);
-    if (signaler(err)) { if (!o.arme) annonce(o.nom + ' construit' + (G.mode === 'ville' || G.mode === 'base' ? 'e' : '') + '.', 'bon'); G.mode = null; }
+    if (signaler(err)) { if (!o.arme) annonce(texteBati(G.mode), 'bon'); G.mode = null; }
     return;
   }
   attaquerCase(k, false);
@@ -2401,8 +2511,8 @@ function ouvrirRadial(k, px, py, sousMenu) {
   if (sousMenu === 'construire') {
     for (const t of BATIMENTS) {
       if ((t === 'silo' || t === 'sam') && !G.opts.bombes) continue;
-      const err = peutBatir(moi, t, k);
-      actions.push({ ico: t, txt: OBJETS[t].court || OBJETS[t].nom, prix: prixDe(moi, t), off: !!err, titre: err || OBJETS[t].info, fn: faire(() => { if (signaler(batir(moi, t, k))) annonce(OBJETS[t].nom + ' construit' + (t === 'ville' || t === 'base' ? 'e' : '') + '.', 'bon'); }) });
+      const pl = planBatir(moi, t, k), err = pl.err;
+      actions.push({ ico: t, txt: pl.amelio ? 'Niv. ' + (niv(G.bat.get(pl.k)) + 1 > NIV_MAX ? 'max' : niv(G.bat.get(pl.k)) + 1) : OBJETS[t].court || OBJETS[t].nom, prix: prixDe(moi, t), off: !!err, titre: err || (pl.amelio ? 'Améliorer : ' : '') + OBJETS[t].info, fn: faire(() => { if (signaler(batir(moi, t, k))) annonce(texteBati(t), 'bon'); }) });
     }
     actions.push({ ico: 'retour', txt: 'Retour', fn: () => ouvrirRadial(k, px, py) });
   } else if (sousMenu === 'emoji' && r) {
@@ -2690,6 +2800,7 @@ $('nom').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.prevent
 // ==================== BOUCLE ====================
 let dernier = performance.now(), reserve = 0, horloge = 0, dernierHud = 0, dernierEtiq = 0;
 let voirMoiJusque = 0;
+let etiquettesAJour = false;
 function boucle(t) {
   const dt = Math.min(0.25, (t - dernier) / 1000);
   dernier = t;
@@ -2706,7 +2817,8 @@ function boucle(t) {
   if (G) {
     for (const f of G.effets) f.vie -= dt;
     if (G.effets.length) G.effets = G.effets.filter((f) => f.vie > 0);
-    if (t - dernierEtiq > 700) { dernierEtiq = t; calculerEtiquettes(); }
+    if (etiquettesAJour && G.phase !== 'depart') { etiquettesAJour = false; dernierEtiq = t; calculerEtiquettes(); }
+    else if (G.phase === 'depart' ? t - dernierEtiq > 2500 : t - dernierEtiq > 700) { dernierEtiq = t; etiquettesAJour = false; calculerEtiquettes(); }
   }
   try { ajusterCanvas(); dessiner(horloge); } catch (e) { signalerErreur(e); }
   if (t - dernierHud > 150) { dernierHud = t; try { majInterface(); } catch (e) { signalerErreur(e); } }
