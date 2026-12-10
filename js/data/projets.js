@@ -445,7 +445,7 @@ chiffres: [
 { auto: "lignes", lbl: "lignes de code" }
 ],
 jeu: {
-src: "../front-mondial/index.html?v=9",
+src: "../front-mondial/index.html?v=10",
 ratio: 1.6,
 commandes: [
 { t: ["Clic"], a: "s'étendre / attaquer" },

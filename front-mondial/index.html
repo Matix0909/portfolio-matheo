@@ -97,9 +97,12 @@ ol#liste { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-di
 .bat span { font-size: 12px; font-weight: 700; line-height: 1.1; text-align: center; }
 .bat small { font-size: 12px; font-weight: 800; color: var(--or); font-variant-numeric: tabular-nums; }
 .bat kbd { position: absolute; top: 2px; left: 5px; font: 700 10px var(--corps); color: var(--doux); }
-.bat:hover:not(:disabled), .bat:focus-visible { border-color: var(--trait2); background: rgba(255,255,255,.09); outline: none; }
+.bat:hover:not(.off), .bat:focus-visible { border-color: var(--trait2); background: rgba(255,255,255,.09); outline: none; }
 .bat.choisi { border-color: var(--signal); background: rgba(53, 214, 143, .18); box-shadow: 0 0 12px rgba(53, 214, 143, .35); }
-.bat:disabled { opacity: .38; cursor: not-allowed; }
+.bat.off { opacity: .38; cursor: help; }
+.bat.choisi { opacity: 1; transform: translateY(-3px); }
+.bat.refus { animation: refus .35s; }
+@keyframes refus { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); border-color: var(--alerte); } 75% { transform: translateX(4px); border-color: var(--alerte); } }
 .bat.arme .ico { color: #ffb0b2; }
 
 #attaques { left: 50%; bottom: 138px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; max-width: min(900px, calc(100% - 20px)); pointer-events: none; }
@@ -311,6 +314,6 @@ details.regles summary { cursor: pointer; font: 700 20px var(--titre); text-tran
 </div>
 
 <script src="cartes.js?v=2"></script>
-<script src="jeu.js?v=9"></script>
+<script src="jeu.js?v=10"></script>
 </body>
 </html>

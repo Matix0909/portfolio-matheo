@@ -850,11 +850,12 @@ function avancerAttaques() {
         if (cible && cible.cases <= seuil && a.troupes > cible.troupes * 1.2) { a.troupes -= cible.troupes; capituler(cible, r); a.fini = true; break; }
       }
       // le « front » : là où l'armée avance en ce moment (sert à afficher l'attaque sur la carte)
-      if (fn) {
-        const px = fx / fn, py = fy / fn;
-        if (a.fx === undefined || (px - a.fx) ** 2 + (py - a.fy) ** 2 > 900) { a.fx = px; a.fy = py; }
-        else { a.fx += (px - a.fx) * 0.2; a.fy += (py - a.fy) * 0.2; }
-        a.vu = G.temps;
+      // moyenne glissante sur environ 2 secondes de toutes les cases prises : le point ne saute plus d'un bout à l'autre du front
+      a.sx = (a.sx || 0) * 0.95 + fx; a.sy = (a.sy || 0) * 0.95 + fy; a.sn = (a.sn || 0) * 0.95 + fn;
+      if (fn) a.vu = G.temps;
+      if (a.sn > 0.5) {
+        const px = a.sx / a.sn, py = a.sy / a.sn;
+        if (a.fx === undefined) { a.fx = px; a.fy = py; } else { a.fx += (px - a.fx) * 0.08; a.fy += (py - a.fy) * 0.08; }
       }
     }
     if (r.attaques.some((a) => a.fini || a.troupes < 1)) {
@@ -2031,10 +2032,11 @@ function dessiner(horloge) {
     for (const r of G.j) {
       if (!r.vivant) continue;
       for (const a of r.attaques) {
-        if (a.fx === undefined || G.temps - a.vu > 2.5) continue;
+        if (a.fx === undefined || G.temps - a.vu > 3) continue;
         const contreMoi = a.cible === 0, aMoi = r.humain;
         if (!aMoi && !contreMoi && (!proche || a.cible < 0)) continue;
-        const [x, y] = versEcran(a.fx + 0.5, a.fy + 0.5);
+        if (a.ex === undefined) { a.ex = a.fx; a.ey = a.fy; } else { a.ex += (a.fx - a.ex) * 0.12; a.ey += (a.fy - a.ey) * 0.12; }
+        const [x, y] = versEcran(a.ex + 0.5, a.ey + 0.5);
         if (!visible(x, y, 60)) continue;
         const puls = 0.5 + 0.5 * Math.sin(horloge * 6 + r.id);
         c.beginPath(); c.arc(x, y, (7 + puls * 7) * dpr, 0, TAU);
@@ -2174,9 +2176,30 @@ function construireBarre() {
   $('palette').replaceChildren(...EMOJIS_JOUEUR.map(([txt, nom], i) => el('button', { type: 'button', title: nom, 'aria-label': nom, texte: txt, onclick: () => { emojiPourTous(i); $('palette').hidden = true; Son.jouer('clic'); } })));
   html('btnQuitter', svg('quitter'));
 }
+// Pourquoi un bâtiment ou une arme ne peut pas être choisi en ce moment ('' = possible)
+function raisonBouton(type) {
+  const moi = G.j[0], o = OBJETS[type], prix = prixDe(moi, type);
+  if (G.phase !== 'jeu') return 'Attends le début de la partie.';
+  if ((o.arme || type === 'silo' || type === 'sam') && !G.opts.bombes) return 'Les armes nucléaires sont désactivées dans cette partie.';
+  if (type === 'navire' && !moi.nb.port) return 'Il te faut d’abord un port (touche 2).';
+  if (o.arme && !moi.nb.silo) return 'Il te faut d’abord un silo à missiles (touche 5).';
+  if (o.arme && enTreve()) return 'Pas de bombes pendant la trêve.';
+  if (moi.or < prix) return (o.court || o.nom) + ' : il te manque ' + court(prix - moi.or) + ' or (prix ' + court(prix) + ').';
+  return '';
+}
 function choisirMode(type) {
   if (!G || G.phase !== 'jeu' || G.fini && !G.libre || !G.j[0].vivant) return;
   Son.init();
+  if (G.mode !== type) {
+    const raison = raisonBouton(type);
+    if (raison) {
+      const b = $('b_' + type);
+      if (b) { b.classList.remove('refus'); void b.offsetWidth; b.classList.add('refus'); }
+      if (G.temps - (G.dernierRefus || -9) > 0.8 || G.refusType !== type) { annonce(raison, 'mal', false, null, 4); G.dernierRefus = G.temps; G.refusType = type; }
+      Son.jouer('non');
+      return;
+    }
+  }
   if (type === 'navire') {
     const err = construireNavire(G.j[0]);
     if (err) { annonce(err, 'mal'); Son.jouer('non'); } else annonce('Un navire de guerre quitte ton port.', 'bon');
@@ -2217,10 +2240,11 @@ function majInterface() {
     if (type === 'navire') ok = ok && moi.nb.port > 0;
     if (o.arme || type === 'silo' || type === 'sam') ok = ok && G.opts.bombes;
     if (o.arme) ok = ok && moi.nb.silo > 0 && !treve;
-    b.disabled = !ok;
+    // bouton grisé mais toujours cliquable : un clic explique ce qui manque
+    b.classList.toggle('off', !ok); b.setAttribute('aria-disabled', String(!ok));
     b.classList.toggle('choisi', G.mode === type);
   }
-  if (G.mode && $('b_' + G.mode).disabled && G.mode !== 'navire') G.mode = null;
+  if (G.mode && $('b_' + G.mode).classList.contains('off') && G.mode !== 'navire') { annonce('Plus assez d’or pour ' + (OBJETS[G.mode].court || OBJETS[G.mode].nom).toLowerCase() + '.', 'mal', false, null, 4); G.mode = null; }
   // attaques en cours
   const puces = [];
   moi.attaques.forEach((a, i) => {
