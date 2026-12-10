@@ -127,6 +127,9 @@ ol#liste { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-di
 .principal:hover, .principal:focus-visible { filter: brightness(1.1); outline: 2px solid #fff; outline-offset: 2px; }
 
 /* ---- Menu radial ---- */
+#palette { right: 10px; top: 64px; z-index: 6; display: grid; grid-template-columns: repeat(6, 44px); gap: 4px; padding: 8px; }
+#palette button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid transparent; background: rgba(255,255,255,.05); font-size: 24px; line-height: 1; cursor: pointer; transition: transform .1s; }
+#palette button:hover, #palette button:focus-visible { background: rgba(255,255,255,.14); border-color: var(--trait2); transform: scale(1.15); outline: none; }
 #radial { position: fixed; width: 0; height: 0; z-index: 5; }
 #radial .centre { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); width: 96px; height: 96px; border-radius: 50%; background: var(--verre2); border: 1px solid var(--trait2); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
 #radial .centre b { font: 700 15px/1.05 var(--titre); max-width: 82px; overflow: hidden; text-overflow: ellipsis; }
@@ -234,6 +237,7 @@ details.regles summary { cursor: pointer; font: 700 20px var(--titre); text-tran
   <button class="bouton" type="button" id="btnPause" title="Pause (Espace)"></button>
   <button class="bouton" type="button" id="btnVitesse" title="Vitesse (V)">×1</button>
   <button class="bouton" type="button" id="btnSon" title="Son (M)"></button>
+  <button class="bouton" type="button" id="btnEmoji" title="Envoyer un émoji (J)" aria-label="Envoyer un émoji"></button>
   <button class="bouton" type="button" id="btnMaison" title="Revenir sur ma nation (H)" aria-label="Revenir sur ma nation"></button>
   <button class="bouton cache-mobile" type="button" id="btnCentrer" title="Voir toute la carte (C)"></button>
   <button class="bouton danger" type="button" id="btnQuitter" title="Quitter la partie"></button>
@@ -259,6 +263,7 @@ details.regles summary { cursor: pointer; font: 700 20px var(--titre); text-tran
 </section>
 
 <div id="radial" hidden></div>
+<div class="panneau" id="palette" hidden aria-label="Émojis"></div>
 
 <div class="calque" id="menu">
   <form class="carton" id="formMenu" novalidate>
@@ -280,6 +285,7 @@ details.regles summary { cursor: pointer; font: 700 20px var(--titre); text-tran
         <li><b>La mer</b> : clique sur une côte de l’autre côté de l’eau : un bateau de transport part de ta côte la plus proche (3 à la fois). Les navires de guerre ennemis peuvent le couler.</li>
         <li><b>Les troupes</b> poussent toutes seules, plus vite quand tu n’es pas au maximum. Les villes augmentent le maximum, les centres de données rapportent de l’or, les ports lancent des navires de commerce qui enrichissent les deux pays.</li>
         <li><b>Clic droit</b> (ou appui long) : menu d’actions — construire, bateau, alliance, dons à un allié, bombes. Touches 1 à 9 pour construire ou viser directement.</li>
+        <li><b>Émojis</b> : bouton 😀 en haut à droite (touche J) pour en lancer un à tes voisins, ou clic droit sur un pays → Émoji pour lui en envoyer un. Les gentils améliorent vos relations, les menaces les abîment.</li>
         <li><b>Alliances</b> : un allié ne peut pas t’attaquer. Rompre une alliance fait de toi un traître : tout le monde se méfie et tes défenses baissent un moment.</li>
         <li><b>Bombes</b> : un silo lance des bombes A ou H qui rasent une zone ; une défense antimissile proche intercepte les bombes qui arrivent. Tout le monde déteste ceux qui s’en servent.</li>
         <li><b>Les terres encerclées</b> par une seule nation finissent par lui revenir. <b>Gagner</b> : posséder 80 % des terres, ou être le dernier debout.</li>
@@ -305,6 +311,6 @@ details.regles summary { cursor: pointer; font: 700 20px var(--titre); text-tran
 </div>
 
 <script src="cartes.js?v=2"></script>
-<script src="jeu.js?v=7"></script>
+<script src="jeu.js?v=8"></script>
 </body>
 </html>

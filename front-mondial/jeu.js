@@ -649,7 +649,24 @@ function majRelations(dt) {
 
 // ==================== ÉMOJIS (comme dans OpenFront) ====================
 // Une bulle s'affiche au-dessus du nom d'un pays pendant quelques secondes
-const EMOJIS_JOUEUR = [['👍', 'Pouce', 3], ['❤️', 'Cœur', 5], ['🤝', 'Paix', 4], ['😂', 'Rire', 0], ['😡', 'Colère', -6], ['💀', 'Menace', -8]];
+const EMOJIS_JOUEUR = [['👍', 'Pouce', 3], ['❤️', 'Cœur', 5], ['🤝', 'Paix', 4], ['😂', 'Rire', 0], ['😎', 'Classe', 0], ['🥳', 'Fête', 2],
+  ['😭', 'Pleure', 1], ['🤔', 'Hmm', 0], ['👋', 'Salut', 2], ['🔥', 'Feu', 0], ['😡', 'Colère', -6], ['💀', 'Menace', -8]];
+// Émoji lancé « à tout le monde » (bouton 😀 ou touche J) : il s'affiche sur ta nation et tes voisins réagissent
+function emojiPourTous(i) {
+  if (!G || G.demo || G.phase !== 'jeu' || !G.j[0].vivant || !G.j[0].place) return;
+  const [txt, , effetRel] = EMOJIS_JOUEUR[i];
+  emoji(0, txt, 0, true);
+  const voisinsListe = [...contactsDe(G.j[0]).keys()].filter((o) => o > 0 && G.j[o].vivant).sort(() => G.rnd() - 0.5).slice(0, 3);
+  voisinsListe.forEach((o, n) => {
+    const r = G.j[o];
+    if (G.temps - r.dernierMot < 4) return;
+    r.dernierMot = G.temps;
+    if (effetRel) changerRel(o, 0, effetRel / 2);
+    const v = rel(o, 0);
+    const reponse = effetRel < 0 ? hasardDe(['😒', '🙄', '😤', '🤬']) : v > 25 ? hasardDe(['❤️', '😊', '👍', txt]) : v < -30 ? hasardDe(['🙄', '😒', '😑']) : hasardDe(['🙂', '👍', '🤔', txt]);
+    emoji(o, reponse, 0.8 + n * 0.5, true);
+  });
+}
 const hasardDe = (l) => l[Math.floor(G.rnd() * l.length)];
 function emoji(id, txt, delai, force) {
   const r = G.j[id];
@@ -2110,6 +2127,8 @@ function construireBarre() {
   });
   html('btnCentrer', svg('centrer'));
   html('btnMaison', svg('maison'));
+  html('btnEmoji', svg('emoji'));
+  $('palette').replaceChildren(...EMOJIS_JOUEUR.map(([txt, nom], i) => el('button', { type: 'button', title: nom, 'aria-label': nom, texte: txt, onclick: () => { emojiPourTous(i); $('palette').hidden = true; Son.jouer('clic'); } })));
   html('btnQuitter', svg('quitter'));
 }
 function choisirMode(type) {
@@ -2359,7 +2378,7 @@ function ouvrirRadial(k, px, py, sousMenu) {
   }
   const zone = $('radial');
   zone.replaceChildren();
-  const w = window.innerWidth, h = window.innerHeight, R = actions.length > 6 ? 92 : 80;
+  const w = window.innerWidth, h = window.innerHeight, R = actions.length > 10 ? 128 : actions.length > 6 ? 92 : 80;
   const cx = borne(px, R + 40, w - R - 40), cy = borne(py, R + 40, h - R - 40);
   zone.style.left = cx + 'px'; zone.style.top = cy + 'px';
   const titre = !terre ? 'Océan' : r ? r.nom : 'Terre libre';
@@ -2383,6 +2402,7 @@ const posCanvas = (e) => [e.clientX * dpr, e.clientY * dpr];
 cv.addEventListener('pointerdown', (e) => {
   if (!G) return;
   fermerRadial();
+  $('palette').hidden = true;
   cv.setPointerCapture(e.pointerId);
   pointeurs.set(e.pointerId, posCanvas(e));
   clearTimeout(appuiLong);
@@ -2438,7 +2458,9 @@ cv.addEventListener('wheel', (e) => {
   e.preventDefault();
   fermerRadial();
   if (e.shiftKey) { changerRatio(G.ratio + (e.deltaY < 0 ? 0.05 : -0.05)); return; }
-  zoomer(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX * dpr, e.clientY * dpr);
+  // zoom doux : proportionnel au mouvement de la molette (un cran ≈ +10 %), plafonné pour les pavés tactiles
+  const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+  zoomer(Math.exp(borne(-delta * 0.001, -0.1, 0.1)), e.clientX * dpr, e.clientY * dpr);
 }, { passive: false });
 
 document.addEventListener('keydown', (e) => {
@@ -2446,7 +2468,7 @@ document.addEventListener('keydown', (e) => {
   if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
   if (!$('menu').hidden) return;
   const t = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (t === 'Escape') { if (!$('radial').hidden) fermerRadial(); else G.mode = null; return; }
+  if (t === 'Escape') { if (!$('palette').hidden) $('palette').hidden = true; else if (!$('radial').hidden) fermerRadial(); else G.mode = null; return; }
   if (t === ' ') { e.preventDefault(); if (G.phase === 'depart') commencer(); else basculerPause(); return; }
   if (t === 'm') { basculerSon(); return; }
   const i = ['1', '2', '3', '4', '5', '6', '7', '8', '9'].indexOf(t);
@@ -2456,6 +2478,7 @@ document.addEventListener('keydown', (e) => {
   if (t === 'v') { changerVitesse(); return; }
   if (t === 'c') { recentrer(); voirMoiJusque = horloge + 4; return; }
   if (t === 'h') { allerChezMoi(); return; }
+  if (t === 'j') { basculerPalette(); return; }
   const pas = 80 * dpr;
   if (t === 'ArrowLeft' || t === 'a') { cam.ox += pas; bornerCamera(); }
   if (t === 'ArrowRight' || t === 'd') { cam.ox -= pas; bornerCamera(); }
@@ -2478,6 +2501,13 @@ $('btnVitesse').addEventListener('click', changerVitesse);
 $('btnSon').addEventListener('click', basculerSon);
 $('btnCentrer').addEventListener('click', recentrer);
 $('btnMaison').addEventListener('click', allerChezMoi);
+$('btnEmoji').addEventListener('click', basculerPalette);
+function basculerPalette() {
+  if (!G || G.demo) return;
+  if (G.phase !== 'jeu' || !G.j[0].vivant) { annonce('Les émojis s’envoient une fois la partie commencée.', 'info'); return; }
+  $('palette').hidden = !$('palette').hidden;
+  Son.jouer('clic');
+}
 // Bouton maison (touche H) : la caméra revient sur ta nation
 function allerChezMoi() {
   if (!G || G.demo) return;

@@ -445,7 +445,7 @@ chiffres: [
 { auto: "lignes", lbl: "lignes de code" }
 ],
 jeu: {
-src: "../front-mondial/index.html?v=7",
+src: "../front-mondial/index.html?v=8",
 ratio: 1.6,
 commandes: [
 { t: ["Clic"], a: "s'étendre / attaquer" },
@@ -456,7 +456,8 @@ commandes: [
 { t: ["Molette"], a: "zoomer" },
 { t: ["Espace"], a: "pause" },
 { t: ["V"], a: "vitesse ×1 ×2 ×4" },
-{ t: ["H"], a: "revenir sur ma nation" }
+{ t: ["H"], a: "revenir sur ma nation" },
+{ t: ["J"], a: "envoyer un émoji" }
 ],
 mobile: "Sur téléphone et tablette : touche une terre pour l'attaquer, appuie longtemps pour le menu d'actions, glisse pour déplacer la carte et pince pour zoomer."
 },
