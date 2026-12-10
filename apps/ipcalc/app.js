@@ -184,5 +184,4 @@ function vlsm() {
 entree.addEventListener('input', maj);
 selCidr.addEventListener('change', maj);
 maj(); decouper(); vlsm();
-window.__ipcalc = { calculer, lire, versIp, versEntier };
 })();

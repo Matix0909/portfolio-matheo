@@ -172,7 +172,7 @@ var PROJETS = [
       { titre: "Le portage en Python", texte: "J'ai réécrit le jeu avec pygame en gardant les mêmes règles. Il a fallu adapter le dessin (pygame n'a pas de dégradés ni d'ombres tout faits comme le Canvas), le clavier et les menus, qui sont entièrement dessinés à la main." }
     ],
     extraits: [
-      { titre: "La boucle de jeu", fichier: "esquive-cosmique.html", cherche: "function boucle(ts)", texte: "Le cœur du jeu dans le navigateur. Le temps écoulé s'accumule dans une réserve, et on fait autant de mises à jour de 1/60 de seconde que nécessaire avant de dessiner. Résultat : le jeu va à la même vitesse sur un écran 60 Hz ou 144 Hz." },
+      { titre: "La boucle de jeu", fichier: "esquive-cosmique.js", cherche: "function boucle(ts)", texte: "Le cœur du jeu dans le navigateur. Le temps écoulé s'accumule dans une réserve, et on fait autant de mises à jour de 1/60 de seconde que nécessaire avant de dessiner. Résultat : le jeu va à la même vitesse sur un écran 60 Hz ou 144 Hz." },
       { titre: "Quand le vaisseau est touché", fichier: "esquive.py", cherche: "def toucher(self):", max: 32, texte: "Cette fonction décide de ce qui se passe à chaque choc : rien si le vaisseau est invincible ou en pleine ruée, le bouclier absorbe le coup s'il y en a un, sinon on perd une vie. Chaque mode a sa règle : en Zen on ne perd rien, en Contre la montre on perd des points." },
       { titre: "Les attaques du boss", fichier: "esquive.py", cherche: "def maj_boss(self, tm):", max: 34, texte: "Le boss suit un cycle de 4 attaques. La petite fonction passe(n) sert de minuterie : elle renvoie vrai une fois toutes les n images, ce qui règle la cadence de tir. Plus le boss perd de vie, plus il passe à une phase rapide." },
       { titre: "Le même défi pour tout le monde", fichier: "esquive.py", cherche: "def nouvelle_partie(self):", max: 10, texte: "Pour le Défi du jour, le générateur de hasard reçoit une « graine » fabriquée avec la date. Le même jour, tout le monde a donc exactement les mêmes obstacles au même moment." },
@@ -180,7 +180,8 @@ var PROJETS = [
       { titre: "La sauvegarde du profil", fichier: "esquive.py", cherche: "def charger_profil():", texte: "Le profil est relu depuis un fichier JSON. On part toujours d'un profil vierge qu'on complète avec ce qui a été enregistré : si une nouvelle option apparaît dans une mise à jour, les anciennes sauvegardes continuent de marcher." }
     ],
     code: [
-      { nom: "esquive-cosmique.html", src: "../esquive-cosmique.html", langage: "html", note: "Version navigateur" },
+      { nom: "esquive-cosmique.js", src: "../esquive-cosmique.js", langage: "js", note: "Version navigateur (le jeu)" },
+      { nom: "esquive-cosmique.html", src: "../esquive-cosmique.html", langage: "html", note: "Version navigateur (la page)" },
       { nom: "esquive.py", src: "../esquive.py", langage: "python", note: "Version Python (pygame)" }
     ],
     resultats: [
@@ -251,7 +252,8 @@ var PROJETS = [
       { titre: "La gravité du trou noir", fichier: "pong.py", cherche: "def gravite_trou_noir(self", texte: "Dans la variante Gravité, la balle est attirée vers le trou noir à chaque image. Il faut en tenir compte pour viser." }
     ],
     code: [
-      { nom: "pong.html", src: "../pong.html", langage: "html", note: "Version navigateur" },
+      { nom: "pong.js", src: "../pong.js", langage: "js", note: "Version navigateur (le jeu)" },
+      { nom: "pong.html", src: "../pong.html", langage: "html", note: "Version navigateur (la page)" },
       { nom: "pong.py", src: "../pong.py", langage: "python", note: "Version Python (pygame)" }
     ],
     resultats: [

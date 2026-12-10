@@ -181,5 +181,4 @@ app.append(h('div', { classe: 'grille g2' },
     ].map((t) => h('li', { texte: t }))))));
 tester(); produire();
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === document.body) produire(); });
-window.__securepass = { generer, phrase, evaluer, hasard };
 })();

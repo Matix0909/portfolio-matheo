@@ -1596,14 +1596,9 @@ function miseAJour(dt) {
   const avant = G.temps;
   G.temps += dt;
   if (avant < G.diff.treve && G.temps >= G.diff.treve && !G.demo) { annonce('Fin de la trêve : les nations peuvent s’attaquer !', 'mal', true); Son.jouer('alerte'); }
-  const PR = window.__prof, T = PR ? performance.now() : 0;
   economie(dt);
-  const T1 = PR ? performance.now() : 0;
   penserBots(dt);
-  const T2 = PR ? performance.now() : 0;
   avancerAttaques();
-  const T3 = PR ? performance.now() : 0;
-  if (PR) { PR.eco = (PR.eco || 0) + T1 - T; PR.bots = (PR.bots || 0) + T2 - T1; PR.att = (PR.att || 0) + T3 - T2; }
   traiterDemandes();
   for (const u of G.unites) {
     if (u.mort) continue;
@@ -1629,15 +1624,10 @@ function miseAJour(dt) {
   }
   if (G.unites.some((u) => u.mort)) G.unites = G.unites.filter((u) => !u.mort);
   for (const b of G.bat.values()) if (b.recharge > 0) b.recharge -= dt;
-  const T4 = PR ? performance.now() : 0;
   commerce(dt);
   const ch = G.chronos;
-  const T5 = PR ? performance.now() : 0;
   if ((ch.relations -= dt) <= 0) { ch.relations = 1; majRelations(1); radiations(); }
-  const T6 = PR ? performance.now() : 0;
   if ((ch.enclaves -= dt) <= 0) { ch.enclaves = 4; annexerEnclaves(); }
-  const T7 = PR ? performance.now() : 0;
-  if (PR) { PR.unites = (PR.unites || 0) + T4 - T3; PR.com = (PR.com || 0) + T5 - T4; PR.rel = (PR.rel || 0) + T6 - T5; PR.encl = (PR.encl || 0) + T7 - T6; }
   if ((ch.fin -= dt) <= 0) { ch.fin = 1; verifierFin(); }
   if ((G.chronoHisto -= dt) <= 0 && !G.demo) {
     G.chronoHisto = 5;
@@ -2847,8 +2837,6 @@ function signalerErreur(e) {
   console.error('[Front Mondial]', e);
 }
 
-// Hooks de test (sans effet sur la partie)
-window.__frontMondial = { etat: () => G, pas: (n) => { for (let i = 0; i < n; i++) miseAJour(PAS); }, lancer, agir, commencer, ouvrirRadial, viserCase, ecran: (k) => { const [x, y] = versEcran(k % G.L + 0.5, ((k / G.L) | 0) + 0.5); return [x / dpr, y / dpr]; }, batir: (t, k) => batir(G.j[0], t, k), bombe: (t, k) => lancerBombe(G.j[0], t, k), bateau: (k) => envoyerBateau(G.j[0], k, G.j[0].troupes * G.ratio) };
 
 construireBarre();
 construireMenu();

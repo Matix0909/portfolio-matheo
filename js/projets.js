@@ -1,7 +1,7 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var has = function (v) { return Array.isArray(v) ? v.length > 0 : !!(v && String(v).trim()); };
-  var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); };
   var fmt = function (n) { return Number(n).toLocaleString('fr-FR'); };
   var uid = 0, jeuActuel = null, codeActuel = null;
 
