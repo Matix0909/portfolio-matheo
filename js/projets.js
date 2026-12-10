@@ -156,37 +156,9 @@ saut: function (p) {
         '</svg>';
     },
     front: function (p) {
-      // Conquête façon OpenFront, version d'aujourd'hui : une carte satellite où des pays colorés se partagent les continents
-      var k = 'v' + (++uid);
-      var pays = function (d, coul) { return '<path d="' + d + '" fill="' + coul + '" fill-opacity=".72" stroke="' + coul + '" stroke-width="2.5" stroke-linejoin="round"/>'; };
-      var pastille = function (x, y, coul, ico) {
-        return '<g transform="translate(' + x + ' ' + y + ')"><circle r="8" fill="' + coul + '" stroke="#fff" stroke-width="1.5"/><path d="' + ico + '" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(-5 -5) scale(.42)"/></g>';
-      };
-      var ville = 'M3 21V11l5-3v13M8 21V4h8v17M16 21v-9l5 2v7', ancre = 'M12 5v16M8 11h8M4 14c0 4 4 7 8 7s8-3 8-7';
-      var nom = function (x, y, t, n) {
-        return '<text x="' + x + '" y="' + y + '" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="13" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="3" paint-order="stroke" text-anchor="middle">' + t + '</text>' +
-          '<text x="' + x + '" y="' + (y + 12) + '" font-family="Arial, sans-serif" font-weight="700" font-size="9.5" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="2.5" paint-order="stroke" text-anchor="middle">' + n + '</text>';
-      };
-      return '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
-        '<radialGradient id="' + k + 'm" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="#2b6688"/><stop offset="1" stop-color="#0c1d30"/></radialGradient>' +
-        '</defs><rect width="400" height="200" fill="url(#' + k + 'm)"/>' +
-        '<path d="M20 40 L80 26 L150 34 L176 70 L150 98 L110 104 L84 130 L52 116 L30 84 Z" fill="#6a9a50"/>' +
-        '<path d="M96 126 L130 120 L142 150 L126 184 L104 176 Z" fill="#6a9a50"/>' +
-        '<path d="M206 30 L290 20 L380 36 L384 92 L330 110 L280 100 L240 112 L214 84 Z" fill="#6a9a50"/>' +
-        '<path d="M222 112 L272 110 L290 140 L266 178 L236 168 L218 136 Z" fill="#d9c08a"/>' +
-        '<path d="M0 194 Q100 184 200 190 T400 188 V200 H0 Z" fill="#e8eef5"/>' +
-        pays('M20 40 L80 26 L104 60 L84 92 L30 84 Z', '#e63946') +
-        pays('M80 26 L150 34 L176 70 L150 98 L110 104 L84 92 L104 60 Z', '#3a86ff') +
-        pays('M206 30 L290 20 L300 70 L262 96 L214 84 Z', '#2ec4b6') +
-        pays('M290 20 L380 36 L384 92 L330 110 L300 70 Z', '#ff9f1c') +
-        pays('M222 112 L272 110 L290 140 L266 178 L236 168 L218 136 Z', '#8338ec') +
-        pastille(60, 104, '#8c1f27', ville) + pastille(132, 60, '#1f4c99', ville) + pastille(160, 86, '#1f4c99', ancre) + pastille(340, 64, '#995c10', ville) + pastille(250, 140, '#4b2088', ville) +
-        '<path d="M176 92 Q200 70 214 84" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.4" stroke-dasharray="3 3"/>' +
-        '<path d="M184 88 L196 85 L199 89 L196 93 L184 93 Z" fill="#3a86ff" stroke="#000" stroke-opacity=".6"/>' +
-        '<path d="M330 104 Q300 60 262 88" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.3"/>' +
-        '<circle cx="262" cy="88" r="16" fill="rgba(255,60,60,.18)" stroke="#ff5a5f" stroke-width="1.4" stroke-dasharray="4 3"/><circle cx="300" cy="66" r="3" fill="#fff"/>' +
-        nom(52, 76, 'Canada', '320 k') + nom(130, 82, 'Ma nation', '412 k') + nom(250, 74, 'Russie', '508 k') + nom(350, 86, 'Chine', '461 k') +
-        '</svg>';
+      // une vraie capture du jeu (Europe en pleine guerre), mise à jour en décembre 2026
+      return '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+        '<image href="../front-mondial/apercu.jpg?v=1" x="0" y="0" width="400" height="200" preserveAspectRatio="xMidYMid slice"/></svg>';
     },
     esquive: function (p) {
       var r = seed(p.id), k = 'v' + (++uid);

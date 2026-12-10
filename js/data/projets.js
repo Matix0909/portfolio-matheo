@@ -433,7 +433,7 @@ annee: "2026",
 contexte: "Projet perso",
 duree: "",
 role: "Seul",
-resume: "Un jeu de conquête inspiré d'OpenFront, dans le monde d'aujourd'hui : on pose sa capitale sur une vraie carte (le monde avec l'Antarctique, l'Europe ou l'Amérique du Nord), on s'étend case par case, on attaque ses voisins, on traverse la mer en bateau, on fait du commerce entre ports, on noue des alliances… et on peut même lancer des bombes. Jusqu'à 90 nations jouées par l'ordinateur, des vrais pays et des micro-États un peu absurdes. Il se joue directement dans la page.",
+resume: "Un jeu de conquête inspiré d'OpenFront, dans le monde d'aujourd'hui : on pose sa capitale sur une vraie carte (le monde avec l'Antarctique, l'Europe ou l'Amérique du Nord), on s'étend case par case, on attaque ses voisins, on traverse la mer en bateau, on fait du commerce entre ports, on noue des alliances… et on peut même lancer des bombes. Jusqu'à 90 nations jouées par l'ordinateur, des vrais pays et des micro-États un peu absurdes, plus des petits bots qui remplissent les terres vides. Les bâtiments montent jusqu'au niveau 10. Il se joue directement dans la page.",
 stack: ["JavaScript", "Canvas 2D", "HTML / CSS", "Web Audio", "Python (cartes)"],
 image: "",
 vedette: false,
@@ -445,7 +445,7 @@ chiffres: [
 { auto: "lignes", lbl: "lignes de code" }
 ],
 jeu: {
-src: "../front-mondial/index.html?v=10",
+src: "../front-mondial/index.html?v=12",
 ratio: 1.6,
 commandes: [
 { t: ["Clic"], a: "s'étendre / attaquer" },
